@@ -190,6 +190,11 @@ export const api = {
     request(`/api/admin/users/${userId}/role`, { method: 'PATCH', body: JSON.stringify({ role }) }),
   setUserActive: (userId, active) =>
     request(`/api/admin/users/${userId}/active`, { method: 'PATCH', body: JSON.stringify({ active }) }),
+  setUserMealsBlocked: (userId, mealsBlocked) =>
+    request(`/api/admin/users/${userId}/meals-blocked`, {
+      method: 'PATCH',
+      body: JSON.stringify({ meals_blocked: mealsBlocked }),
+    }),
   setUserPreferredName: (userId, preferredName) =>
     request(`/api/admin/users/${userId}/preferred-name`, {
       method: 'PATCH',

@@ -93,13 +93,21 @@ function useAuthValue() {
 
     async function loadProfile(userId) {
       for (let i = 0; i < 3; i++) {
-        const { data } = await supabase
+        let { data, error } = await supabase
           .from('profiles')
-          .select('id, full_name, preferred_name, role, email, active')
+          .select('id, full_name, preferred_name, role, email, active, meals_blocked')
           .eq('id', userId)
           .maybeSingle();
+        if (error && /meals_blocked/i.test(error.message || '')) {
+          const retry = await supabase
+            .from('profiles')
+            .select('id, full_name, preferred_name, role, email, active')
+            .eq('id', userId)
+            .maybeSingle();
+          data = retry.data ? { ...retry.data, meals_blocked: false } : null;
+        }
         if (data) {
-          if (!cancelled) setProfile(data);
+          if (!cancelled) setProfile({ ...data, meals_blocked: Boolean(data.meals_blocked) });
           return;
         }
         if (i < 2) await new Promise((r) => setTimeout(r, 1200));

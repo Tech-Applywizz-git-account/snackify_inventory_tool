@@ -482,6 +482,7 @@ export default function MealBooking() {
   const navigate = useNavigate();
   const isManager = ['facility_manager', 'finance', 'leadership'].includes(profile?.role);
   const canBookGuest = ['leadership', 'office_boy', 'facility_manager', 'finance'].includes(profile?.role);
+  const mealsBlocked = Boolean(profile?.meals_blocked);
   const [guestDialogOpen, setGuestDialogOpen] = useState(false);
 
   const now = new Date(new Date().toLocaleString('en-US', { timeZone: 'Asia/Kolkata' }));
@@ -617,6 +618,13 @@ export default function MealBooking() {
 
   // Step 1: User taps a choice → show confirmation sheet
   function requestBook(dateStr, choice) {
+    if (mealsBlocked) {
+      setToast({
+        message: 'Meal booking is blocked for your account. Contact admin to unblock.',
+        type: 'error',
+      });
+      return;
+    }
     const existing = getBookingForDate(dateStr);
     if (existing && existing.onion_slices) {
       setOnionSlices(existing.onion_slices);
@@ -629,6 +637,14 @@ export default function MealBooking() {
   // Step 2: User confirms → call API
   async function confirmBook() {
     if (!confirmData) return;
+    if (mealsBlocked) {
+      setToast({
+        message: 'Meal booking is blocked for your account. Contact admin to unblock.',
+        type: 'error',
+      });
+      setConfirmData(null);
+      return;
+    }
     const { dateStr, choice } = confirmData;
     const coins = choice === 'skip' ? 0 : mealCoins(dateStr);
     setBooking(true);
@@ -689,8 +705,21 @@ export default function MealBooking() {
         )}
       </AnimatePresence>
 
+      {/* Admin meal block banner */}
+      {mealsBlocked && (
+        <div className="rounded-2xl border-2 border-rose-300 bg-rose-50 p-4 flex items-start gap-3">
+          <div className="text-2xl shrink-0">🚫</div>
+          <div className="flex-1 min-w-0">
+            <div className="font-bold text-rose-900 text-sm">Meal booking blocked</div>
+            <p className="text-xs text-rose-700 mt-0.5 leading-relaxed">
+              An admin has blocked meal booking for your account. You cannot book or skip meals until they unblock you.
+            </p>
+          </div>
+        </div>
+      )}
+
       {/* Meal Review Required Banner */}
-      {reviewRequired && (
+      {reviewRequired && !mealsBlocked && (
         <div className="rounded-2xl border-2 border-amber-300 bg-amber-50 p-4 flex flex-col sm:flex-row items-start sm:items-center gap-3">
           <div className="text-2xl shrink-0">📝</div>
           <div className="flex-1 min-w-0">
@@ -848,11 +877,13 @@ export default function MealBooking() {
             const isPast = dateMidnightIST < today;
             const isToday = dateMidnightIST.getTime() === today.getTime();
             const isSelected = selectedDate === dateStr;
-            const bStatus = userPrefsLoading
-              ? { canBook: false, canSkip: false, reason: 'loading' }
-              : getBookingStatus(dateStr, userPrefs.shift, now);
+            const bStatus = mealsBlocked
+              ? { canBook: false, canSkip: false, reason: 'meals_blocked' }
+              : userPrefsLoading
+                ? { canBook: false, canSkip: false, reason: 'loading' }
+                : getBookingStatus(dateStr, userPrefs.shift, now);
             const isBookable = bStatus.canBook || bStatus.canSkip;
-            const isBlocked = bStatus.reason === 'blocked';
+            const isBlocked = bStatus.reason === 'blocked' || bStatus.reason === 'meals_blocked';
             const ui = b ? CHOICE_UI[b.choice] : null;
 
             return (
@@ -875,6 +906,8 @@ export default function MealBooking() {
                 </span>
                 {b ? (
                   <span className="text-base">{ui?.emoji}</span>
+                ) : bStatus.reason === 'meals_blocked' ? (
+                  <span className="text-[9px] text-rose-500 font-bold">Blocked</span>
                 ) : isBlocked ? (
                   <span className="text-[9px] text-slate-400 font-bold">Closed</span>
                 ) : isBookable ? (
@@ -933,9 +966,11 @@ export default function MealBooking() {
             const dow = dateObj.getDay();
             const dayOpts = DAY_OPTIONS[dow] || [];
             const isPast = dateObj < today;
-            const bStatus = userPrefsLoading
-              ? { canBook: false, canSkip: false, reason: 'loading' }
-              : getBookingStatus(selectedDate, userPrefs.shift, now);
+            const bStatus = mealsBlocked
+              ? { canBook: false, canSkip: false, reason: 'meals_blocked' }
+              : userPrefsLoading
+                ? { canBook: false, canSkip: false, reason: 'loading' }
+                : getBookingStatus(selectedDate, userPrefs.shift, now);
             const canBook = bStatus.canBook;
             const canSkip = bStatus.canSkip;
             const isBookable = canBook || canSkip;
@@ -995,6 +1030,24 @@ export default function MealBooking() {
 
             // Future but not currently bookable (time window / blocked / locked)
             if (!isBookable) {
+              if (bStatus.reason === 'meals_blocked') {
+                return (
+                  <div className="p-4 rounded-xl bg-rose-50 border border-rose-200 text-center space-y-1">
+                    <span className="text-lg">🚫</span>
+                    <div className="text-sm font-semibold text-rose-700">Meal booking blocked</div>
+                    <div className="text-xs text-rose-600 font-medium leading-relaxed px-2 py-1">
+                      An admin has blocked meal booking for your account. Contact admin to unblock.
+                    </div>
+                    {b && (
+                      <div className={`mt-2 p-2 rounded-lg ${CHOICE_UI[b.choice]?.bg}`}>
+                        <span className="text-sm font-semibold">
+                          {CHOICE_UI[b.choice]?.emoji} {CHOICE_UI[b.choice]?.label}
+                        </span>
+                      </div>
+                    )}
+                  </div>
+                );
+              }
               if (bStatus.reason === 'blocked') {
                 return (
                   <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 text-center space-y-1">

@@ -885,6 +885,32 @@ export default function Admin() {
     }
   }
 
+  async function onToggleUserMealsBlocked(user) {
+    const nextBlocked = !user.meals_blocked;
+    const userLabel = user.full_name || user.email || 'this user';
+    if (
+      nextBlocked &&
+      !window.confirm(
+        `Block meals for ${userLabel}? They will not be able to book or skip meals until you unblock them.`,
+      )
+    ) {
+      return;
+    }
+
+    setBusy(true);
+    setErr('');
+    setOkMsg('');
+    try {
+      await api.setUserMealsBlocked(user.id, nextBlocked);
+      setOkMsg(`Meals ${nextBlocked ? 'blocked' : 'unblocked'} for ${userLabel}.`);
+      await load();
+    } catch (e) {
+      setErr(e.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function onConfirmViewAs() {
     if (!viewAsTarget) return;
     const gate = canViewAsUser(profile, viewAsTarget, { alreadyImpersonating: isImpersonating });
@@ -1112,12 +1138,16 @@ export default function Admin() {
       setErr('Select a user for the late meal booking.');
       return;
     }
+    const selected = users.find((u) => u.id === lateMealUserId);
+    if (selected?.meals_blocked) {
+      setErr('Meal booking is blocked for this user. Unblock meals first.');
+      return;
+    }
     setBusy(true);
     setErr('');
     setOkMsg('');
     try {
       const result = await api.lateMealBooking({ user_id: lateMealUserId, choice: lateMealChoice, meal_date: adminMealDate });
-      const selected = users.find((u) => u.id === lateMealUserId);
       setOkMsg(`Meal booked for ${selected?.full_name || selected?.email || 'user'} for ${result.meal_date}. Token: ${result.booking.token_number}.`);
       await loadMealOverview();
     } catch (e) {
@@ -1171,6 +1201,10 @@ export default function Admin() {
   }
 
   function onSelectLateMealUser(user) {
+    if (user.meals_blocked) {
+      setErr('Meal booking is blocked for this user. Unblock meals first.');
+      return;
+    }
     setLateMealSelectedUser(user);
     setLateMealUserId(user.id);
     setLateMealSearch(user.full_name || user.email || '');
@@ -1494,11 +1528,27 @@ export default function Admin() {
                       <button
                         key={user.id}
                         type="button"
-                        className="block w-full border-b border-slate-100 px-3 py-2 text-left last:border-0 hover:bg-slate-50"
-                        onClick={() => onSelectLateMealUser(user)}
+                        className={`block w-full border-b border-slate-100 px-3 py-2 text-left last:border-0 ${
+                          user.meals_blocked
+                            ? 'cursor-not-allowed bg-rose-50/60 opacity-80'
+                            : 'hover:bg-slate-50'
+                        }`}
+                        disabled={Boolean(user.meals_blocked)}
+                        title={
+                          user.meals_blocked
+                            ? 'Meals are blocked for this user. Unblock meals first.'
+                            : undefined
+                        }
+                        onClick={() => {
+                          if (user.meals_blocked) return;
+                          onSelectLateMealUser(user);
+                        }}
                       >
                         <span className="block font-medium text-slate-900">{user.full_name || user.email}</span>
                         {user.email && <span className="block text-xs text-slate-500">{user.email}</span>}
+                        {user.meals_blocked && (
+                          <span className="mt-0.5 block text-xs font-medium text-rose-600">Meals blocked</span>
+                        )}
                       </button>
                     ))
                   ) : (
@@ -1722,6 +1772,7 @@ export default function Admin() {
                 <th className="py-2 pr-3">Assigned cabin</th>
                 <th className="py-2 pr-3">Role</th>
                 <th className="py-2 pr-3">Account status</th>
+                <th className="py-2 pr-3">Meal status</th>
                 <th className="py-2 pr-3">Change to</th>
                 <th className="py-2 pr-3">Actions</th>
                 <th className="py-2 pr-3">Joined</th>
@@ -1803,6 +1854,17 @@ export default function Admin() {
                       </span>
                     </td>
                     <td className="py-2 pr-3">
+                      <span
+                        className={`inline-flex rounded-full px-2 py-1 text-xs font-medium ${
+                          u.meals_blocked
+                            ? 'bg-rose-100 text-rose-700'
+                            : 'bg-emerald-100 text-emerald-700'
+                        }`}
+                      >
+                        {u.meals_blocked ? 'Meals blocked' : 'Meals allowed'}
+                      </span>
+                    </td>
+                    <td className="py-2 pr-3">
                       <select
                         className="input min-w-[140px] py-1 text-xs"
                         value={u.role}
@@ -1865,6 +1927,23 @@ export default function Admin() {
                             onClick={() => onToggleUserActive(u)}
                           >
                             {u.active ? 'Deactivate account' : 'Reactivate account'}
+                          </button>
+                        )}
+                        {u.role !== 'vendor' && (
+                          <button
+                            type="button"
+                            className={`btn-secondary text-xs px-3 py-1.5 disabled:opacity-50 ${
+                              u.meals_blocked ? 'text-emerald-700' : 'text-rose-700'
+                            }`}
+                            disabled={busy}
+                            title={
+                              u.meals_blocked
+                                ? 'Allow this person to book meals again'
+                                : 'Stop this person from booking meals'
+                            }
+                            onClick={() => onToggleUserMealsBlocked(u)}
+                          >
+                            {u.meals_blocked ? 'Unblock meals' : 'Block meals'}
                           </button>
                         )}
                         {u.role === 'vendor' && (

@@ -24,11 +24,21 @@ export async function authMiddleware(req, res, next) {
       return res.status(401).json({ error: 'Invalid or expired token' });
     }
 
-    const { data: profile, error: profileErr } = await supabaseAdmin
+    let { data: profile, error: profileErr } = await supabaseAdmin
       .from('profiles')
-      .select('id, full_name, preferred_name, role, active')
+      .select('id, full_name, preferred_name, role, active, meals_blocked')
       .eq('id', userData.user.id)
       .single();
+
+    if (profileErr && /meals_blocked/i.test(profileErr.message || '')) {
+      const retry = await supabaseAdmin
+        .from('profiles')
+        .select('id, full_name, preferred_name, role, active')
+        .eq('id', userData.user.id)
+        .single();
+      profile = retry.data ? { ...retry.data, meals_blocked: false } : null;
+      profileErr = retry.error;
+    }
 
     if (profileErr || !profile) {
       return res.status(403).json({ error: 'No profile found for user' });
@@ -38,7 +48,12 @@ export async function authMiddleware(req, res, next) {
       return res.status(403).json({ error: 'Account is disabled.' });
     }
 
-    req.user = { id: userData.user.id, email: userData.user.email, ...profile };
+    req.user = {
+      id: userData.user.id,
+      email: userData.user.email,
+      ...profile,
+      meals_blocked: Boolean(profile.meals_blocked),
+    };
     req.jwt = token;
     next();
   } catch (err) {

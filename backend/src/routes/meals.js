@@ -92,6 +92,15 @@ function isBlockedMealDate(dateStr) {
   return BLOCKED_MEAL_DATES.has(String(dateStr || ''));
 }
 
+const MEALS_BLOCKED_RESPONSE = {
+  error: 'Meal booking is blocked for your account. Contact admin to unblock.',
+  code: 'MEALS_BLOCKED',
+};
+
+function isUserMealsBlocked(user) {
+  return Boolean(user?.meals_blocked);
+}
+
 function formatUTCDateStr(d) {
   const yyyy = d.getUTCFullYear();
   const mm = String(d.getUTCMonth() + 1).padStart(2, '0');
@@ -247,6 +256,7 @@ function getNightWindowMeta(nowDate = new Date()) {
 // Clients must poll or reopen every reopen_after_seconds until already_responded.
 router.get('/booking-prompt', async (req, res, next) => {
   try {
+    const mealsBlocked = isUserMealsBlocked(req.user);
     const { data: prefs } = await supabaseAdmin
       .from('employee_cafeteria_preferences')
       .select('shift')
@@ -262,11 +272,17 @@ router.get('/booking-prompt', async (req, res, next) => {
     const isNight = userShift === 'night';
 
     let skipReason = null;
-    if (!isNight) skipReason = 'not_night_shift';
+    if (mealsBlocked) skipReason = 'meals_blocked';
+    else if (!isNight) skipReason = 'not_night_shift';
     else if (!window.in_window) skipReason = actions.reason || 'outside_window';
     else if (alreadyResponded) skipReason = booking.choice === 'skip' ? 'already_skipped' : 'already_booked';
 
-    const showPopup = isNight && window.in_window && !alreadyResponded && (actions.canBook || actions.canSkip);
+    const showPopup =
+      !mealsBlocked &&
+      isNight &&
+      window.in_window &&
+      !alreadyResponded &&
+      (actions.canBook || actions.canSkip);
 
     let tokenPrice = null;
     let wallet = null;
@@ -283,13 +299,16 @@ router.get('/booking-prompt', async (req, res, next) => {
       already_skipped: alreadyResponded && booking?.choice === 'skip',
       show_popup: showPopup,
       skip_reason: skipReason,
+      meals_blocked: mealsBlocked,
       can_book: showPopup ? actions.canBook : false,
       can_skip: showPopup ? actions.canSkip : false,
-      reason: alreadyResponded
-        ? booking?.choice === 'skip'
-          ? 'already_skipped'
-          : 'already_booked'
-        : actions.reason,
+      reason: mealsBlocked
+        ? 'meals_blocked'
+        : alreadyResponded
+          ? booking?.choice === 'skip'
+            ? 'already_skipped'
+            : 'already_booked'
+          : actions.reason,
       options,
       choices: [
         ...options.map((value) => ({ value, label: CHOICE_LABELS[value] || value, kind: 'meal' })),
@@ -312,6 +331,7 @@ router.get('/booking-prompt', async (req, res, next) => {
 router.get('/options', async (req, res, next) => {
   try {
     let { date } = req.query;
+    const mealsBlocked = isUserMealsBlocked(req.user);
 
     const { data: prefs } = await supabaseAdmin
       .from('employee_cafeteria_preferences')
@@ -330,7 +350,8 @@ router.get('/options', async (req, res, next) => {
         booking: null,
         canBook: false,
         canSkip: false,
-        reason: 'weekend',
+        meals_blocked: mealsBlocked,
+        reason: mealsBlocked ? 'meals_blocked' : 'weekend',
       });
     }
 
@@ -345,6 +366,22 @@ router.get('/options', async (req, res, next) => {
     } catch (_) {}
 
     const alreadyBooked = Boolean(booking?.choice && booking.choice !== 'skip');
+    if (mealsBlocked) {
+      return res.json({
+        working_day: true,
+        meal_date: date,
+        options,
+        booking: booking || null,
+        already_booked: alreadyBooked,
+        canBook: false,
+        canSkip: false,
+        meals_blocked: true,
+        reason: 'meals_blocked',
+        token_price: tokenPrice,
+        wallet,
+      });
+    }
+
     res.json({
       working_day: true,
       meal_date: date,
@@ -354,6 +391,7 @@ router.get('/options', async (req, res, next) => {
       already_booked: alreadyBooked,
       canBook: alreadyBooked ? false : actions.canBook,
       canSkip: alreadyBooked ? actions.canSkip : actions.canSkip,
+      meals_blocked: false,
       reason: alreadyBooked ? 'already_booked' : actions.reason,
       token_price: tokenPrice,
       wallet,
@@ -370,6 +408,11 @@ router.post('/book', async (req, res, next) => {
     const { date, choice: rawChoice, meal_type, onion_slices } = req.body;
     const choice = rawChoice || meal_type;
     if (!date || !choice) return res.status(400).json({ error: 'date and choice required' });
+
+    // Strict admin meal block — no book or skip until unblocked.
+    if (isUserMealsBlocked(req.user)) {
+      return res.status(403).json(MEALS_BLOCKED_RESPONSE);
+    }
 
     // Validate working day
     if (!isWorkingDay(date)) {

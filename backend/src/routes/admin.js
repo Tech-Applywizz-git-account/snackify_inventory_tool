@@ -675,15 +675,32 @@ export function createAdminRouter(overrides = {}) {
     try {
       let { data: profiles, error: pErr } = await d.supabaseAdmin
         .from('profiles')
-        .select('id, full_name, role, preferred_name, employee_code, consumer_report, created_at, cafeteria_card_number, active')
+        .select('id, full_name, role, preferred_name, employee_code, consumer_report, created_at, cafeteria_card_number, active, meals_blocked')
         .order('created_at', { ascending: true });
+      if (pErr && /meals_blocked/i.test(pErr.message || '')) {
+        const retry = await d.supabaseAdmin
+          .from('profiles')
+          .select('id, full_name, role, preferred_name, employee_code, consumer_report, created_at, cafeteria_card_number, active')
+          .order('created_at', { ascending: true });
+        profiles = (retry.data || []).map((row) => ({ ...row, meals_blocked: false }));
+        pErr = retry.error;
+      }
       if (pErr && /cafeteria_card_number/i.test(pErr.message || '')) {
         const retry = await d.supabaseAdmin
           .from('profiles')
-          .select('id, full_name, role, preferred_name, employee_code, consumer_report, created_at, active')
+          .select('id, full_name, role, preferred_name, employee_code, consumer_report, created_at, active, meals_blocked')
           .order('created_at', { ascending: true });
-        profiles = retry.data;
-        pErr = retry.error;
+        if (retry.error && /meals_blocked/i.test(retry.error.message || '')) {
+          const retry2 = await d.supabaseAdmin
+            .from('profiles')
+            .select('id, full_name, role, preferred_name, employee_code, consumer_report, created_at, active')
+            .order('created_at', { ascending: true });
+          profiles = (retry2.data || []).map((row) => ({ ...row, meals_blocked: false }));
+          pErr = retry2.error;
+        } else {
+          profiles = retry.data;
+          pErr = retry.error;
+        }
       }
       if (pErr) throw pErr;
 
@@ -709,6 +726,7 @@ export function createAdminRouter(overrides = {}) {
 
       const rows = profiles.map((p) => ({
         ...p,
+        meals_blocked: Boolean(p.meals_blocked),
         shift: shiftByUserId.get(p.id) || 'morning',
         cabin: getCabinName(preferenceByUserId.get(p.id)?.cabin, preferenceByUserId.get(p.id)?.preferred_location),
         email: authUserById.get(p.id)?.email || null,
@@ -1011,6 +1029,56 @@ export function createAdminRouter(overrides = {}) {
           role: existing.role,
         },
         new_value: { active },
+      });
+
+      res.json(data);
+    } catch (e) {
+      next(e);
+    }
+  });
+
+  // PATCH /api/admin/users/:id/meals-blocked — block / unblock meal booking for a person
+  router.patch('/users/:id/meals-blocked', async (req, res, next) => {
+    try {
+      const schema = z.object({ meals_blocked: z.boolean() });
+      const { meals_blocked } = schema.parse(req.body);
+
+      const { data: existing, error: existingErr } = await d.supabaseAdmin
+        .from('profiles')
+        .select('id, full_name, role, meals_blocked')
+        .eq('id', req.params.id)
+        .maybeSingle();
+      if (existingErr) {
+        if (/meals_blocked/i.test(existingErr.message || '')) {
+          return res.status(503).json({
+            error: 'Meal block is not available yet. Apply migration 0059_profiles_meals_blocked.sql first.',
+          });
+        }
+        throw existingErr;
+      }
+      if (!existing) return res.status(404).json({ error: 'User not found.' });
+
+      const { data, error } = await d.supabaseAdmin
+        .from('profiles')
+        .update({ meals_blocked })
+        .eq('id', req.params.id)
+        .select(
+          'id, full_name, role, active, meals_blocked, preferred_name, employee_code, consumer_report, created_at, cafeteria_card_number',
+        )
+        .single();
+      if (error) throw error;
+
+      await d.supabaseAdmin.from('audit_logs').insert({
+        user_id: req.user.id,
+        action: meals_blocked ? 'USER_MEALS_BLOCKED' : 'USER_MEALS_UNBLOCKED',
+        entity_type: 'profile',
+        entity_id: req.params.id,
+        old_value: {
+          meals_blocked: Boolean(existing.meals_blocked),
+          full_name: existing.full_name,
+          role: existing.role,
+        },
+        new_value: { meals_blocked },
       });
 
       res.json(data);
@@ -1541,13 +1609,28 @@ export function createAdminRouter(overrides = {}) {
         return res.status(400).json({ error: `${choice} is not available for today.` });
       }
 
-      const { data: target, error: targetErr } = await d.supabaseAdmin
+      let { data: target, error: targetErr } = await d.supabaseAdmin
         .from('profiles')
-        .select('id, full_name, preferred_name, active')
+        .select('id, full_name, preferred_name, active, meals_blocked')
         .eq('id', user_id)
         .maybeSingle();
+      if (targetErr && /meals_blocked/i.test(targetErr.message || '')) {
+        const retry = await d.supabaseAdmin
+          .from('profiles')
+          .select('id, full_name, preferred_name, active')
+          .eq('id', user_id)
+          .maybeSingle();
+        target = retry.data ? { ...retry.data, meals_blocked: false } : null;
+        targetErr = retry.error;
+      }
       if (targetErr) throw targetErr;
       if (!target || !target.active) return res.status(404).json({ error: 'Active user not found.' });
+      if (target.meals_blocked) {
+        return res.status(403).json({
+          error: 'Meal booking is blocked for this user. Unblock meals on the Admin page first.',
+          code: 'MEALS_BLOCKED',
+        });
+      }
 
       const { data: targetPreference, error: targetPreferenceErr } = await d.supabaseAdmin
         .from('employee_cafeteria_preferences')
