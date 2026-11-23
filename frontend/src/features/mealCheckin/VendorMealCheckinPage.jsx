@@ -1,5 +1,5 @@
 import { BrowserMultiFormatReader } from '@zxing/browser';
-import { Camera, CameraOff, MessageSquareText, RefreshCw, ScanLine, Users } from 'lucide-react';
+import { ArrowLeft, Camera, CameraOff, MessageSquareText, RefreshCw, ScanLine, Users } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import ImpersonationBanner from '../../components/ImpersonationBanner.jsx';
@@ -266,6 +266,17 @@ export default function VendorMealCheckinPage() {
         </div>
       </header>
       <main className="mx-auto w-full max-w-7xl px-3 py-5 sm:px-6 sm:py-7 lg:px-8">
+        <button
+          type="button"
+          onClick={() => {
+            stopCamera();
+            if (Number(window.history.state?.idx) > 0) navigate(-1);
+            else navigate('/');
+          }}
+          className="mb-4 inline-flex min-h-11 items-center gap-2 rounded-md border border-slate-300 bg-white px-3 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-50"
+        >
+          <ArrowLeft size={17} aria-hidden="true" /> Back
+        </button>
         <div className="flex flex-col items-stretch justify-between gap-4 border-b border-slate-200 pb-5 sm:flex-row sm:items-end sm:gap-5 sm:pb-6">
           <div className="min-w-0">
             <p className="text-xs font-bold uppercase tracking-wider text-emerald-800">

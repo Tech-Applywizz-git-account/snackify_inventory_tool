@@ -1,4 +1,6 @@
 import { Router } from 'express';
+import { createDailyMealReportRouter } from './dailyMealReport.js';
+import { createAdminMealBookingsRouter } from './adminMealBookings.js';
 import { createHash, randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import { supabaseAdmin, supabaseAnon } from '../lib/supabase.js';
@@ -332,6 +334,8 @@ export function createAdminRouter(overrides = {}) {
 
   // Every admin route is leadership-only.
   router.use(requireRole('leadership'));
+  router.use('/daily-meal-report', createDailyMealReportRouter({ supabase: d.supabaseAdmin }));
+  router.use('/meal-bookings', createAdminMealBookingsRouter({ supabase: d.supabaseAdmin }));
 
   router.get('/meal-settings', async (_req, res, next) => {
     try {
