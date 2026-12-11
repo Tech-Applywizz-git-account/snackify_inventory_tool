@@ -3,14 +3,9 @@ import { supabaseAdmin } from '../lib/supabase.js';
 import { authMiddleware, requireRole } from '../middleware/auth.js';
 import { sendGuestMealNotificationEmail } from '../lib/microsoftGraph.js';
 import { CABIN_PRINT_ORDER } from './cron.js';
+import { GUEST_POOL } from '../lib/guestProfiles.js';
 
 const router = Router();
-
-// Pool of guest user profile UUIDs.
-// We start with the profile ID you created. You can add more guest profile UUIDs here if needed.
-const GUEST_POOL = [
-  '3d168a5b-ea4c-4622-a02c-a4d36edd9da2'
-];
 
 // ── Helpers ────────────────────────────────────────────────────────────────────
 

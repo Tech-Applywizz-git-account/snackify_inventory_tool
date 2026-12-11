@@ -1,6 +1,7 @@
-import { Download, Search, Users } from 'lucide-react';
+import { ArrowLeft, Download, Search, Users } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import DailyMealReport from '../components/DailyMealReport.jsx';
 import ImpersonationBanner from '../components/ImpersonationBanner.jsx';
 import { useAuth } from '../hooks/useAuth.js';
 import { api } from '../lib/api.js';
@@ -20,7 +21,8 @@ const LISTS = [
   {
     key: 'rarely_book',
     label: 'Rarely book',
-    meaning: 'Active people who booked a meal on fewer than half of the working days in this range.',
+    meaning:
+      'Active people who booked a meal on fewer than half of the working days in this range.',
   },
   {
     key: 'booked_no_collect',
@@ -73,7 +75,8 @@ function formatChoice(choice) {
 
 function matchesQuery(row, query) {
   if (!query) return true;
-  const haystack = `${row.name || ''} ${row.email || ''} ${row.employee_code || ''}`.toLocaleLowerCase();
+  const haystack =
+    `${row.name || ''} ${row.email || ''} ${row.employee_code || ''}`.toLocaleLowerCase();
   return haystack.includes(query);
 }
 
@@ -328,7 +331,8 @@ function ShiftPanel({
             <h3 className="font-bold text-slate-950">People lists</h3>
           </div>
           <p className="mt-1 text-sm text-slate-500">
-            Open a list to see names. The blue note under the tabs always explains what you are looking at.
+            Open a list to see names. The blue note under the tabs always explains what you are
+            looking at.
           </p>
         </div>
 
@@ -488,12 +492,11 @@ export default function MealAttendanceReportPage() {
   const { profile, isImpersonating } = useAuth();
   const navigate = useNavigate();
   const today = getISTDateString();
-  const [fromDate, setFromDate] = useState(() =>
-    clampFromDate(addDaysIso(today, -13), today)
-  );
+  const [fromDate, setFromDate] = useState(() => clampFromDate(addDaysIso(today, -13), today));
   const [toDate, setToDate] = useState(() =>
     today < MEAL_CHECKIN_DATA_START ? MEAL_CHECKIN_DATA_START : today
   );
+  const [reportView, setReportView] = useState('daily');
   const [mealShift, setMealShift] = useState('day');
   const [listKey, setListKey] = useState('summary');
   const [query, setQuery] = useState('');
@@ -514,6 +517,7 @@ export default function MealAttendanceReportPage() {
   );
 
   useEffect(() => {
+    if (reportView !== 'pdf') return undefined;
     if (!fromDate || !toDate || fromDate > toDate) {
       setPreview(null);
       setPreviewError(fromDate > toDate ? 'From date must be on or before To date.' : '');
@@ -559,8 +563,9 @@ export default function MealAttendanceReportPage() {
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [fromDate, toDate]);
+  }, [fromDate, toDate, reportView]);
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: Reset list navigation when the selected PDF filters change.
   useEffect(() => {
     setListKey('summary');
     setQuery('');
@@ -624,129 +629,202 @@ export default function MealAttendanceReportPage() {
       </header>
 
       <main className="mx-auto w-full max-w-7xl px-3 py-5 sm:px-6 sm:py-7 lg:px-8">
-        <div className="flex flex-col items-stretch justify-between gap-4 border-b border-slate-200 pb-5 sm:flex-row sm:items-end sm:gap-5 sm:pb-6">
-          <div className="min-w-0">
-            <p className="text-xs font-bold uppercase tracking-wider text-emerald-800">
-              Operations · Meal service
-            </p>
-            <h1 className="mt-2 text-2xl font-bold leading-tight text-slate-950 sm:text-[28px]">
-              Meal attendance reports
-            </h1>
-            <p className="mt-2 max-w-2xl text-sm text-slate-600">
-              Choose dates → pick Day or Night → read the 6 simple numbers → open a people list if
-              you need names → download PDF.
-            </p>
-            <p className="mt-2 max-w-2xl text-xs text-amber-800">
-              Attendance (collected / did not collect) is counted only from{' '}
-              <strong>{MEAL_CHECKIN_DATA_START}</strong> onward — that is when vendor QR check-in
-              was live.
-            </p>
-          </div>
-          <div className="w-full rounded-lg border border-slate-200 bg-white px-4 py-3 shadow-sm sm:w-80 sm:shrink-0">
-            <p className="text-[11px] font-bold uppercase tracking-wide text-slate-500">
-              Which dates?
-            </p>
-            <div className="mt-2 grid grid-cols-2 gap-2">
-              <label className="block">
-                <span className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">
-                  From
-                </span>
-                <input
-                  type="date"
-                  value={fromDate}
-                  min={MEAL_CHECKIN_DATA_START}
-                  max={toDate || today}
-                  onChange={(event) => {
-                    const next = event.target.value;
-                    if (!next) return;
-                    const clamped = clampFromDate(next, toDate || today);
-                    setFromDate(clamped);
-                    if (toDate && clamped > toDate) setToDate(clamped);
-                  }}
-                  className="mt-1 block w-full rounded-md border border-slate-300 bg-white px-2 py-1.5 text-sm font-bold text-slate-900"
-                />
-              </label>
-              <label className="block">
-                <span className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">
-                  To
-                </span>
-                <input
-                  type="date"
-                  value={toDate}
-                  min={fromDate < MEAL_CHECKIN_DATA_START ? MEAL_CHECKIN_DATA_START : fromDate}
-                  max={today < MEAL_CHECKIN_DATA_START ? MEAL_CHECKIN_DATA_START : today}
-                  onChange={(event) => {
-                    const next = event.target.value;
-                    if (!next) return;
-                    if (next < MEAL_CHECKIN_DATA_START) {
-                      setToDate(MEAL_CHECKIN_DATA_START);
-                      setFromDate(MEAL_CHECKIN_DATA_START);
-                      return;
-                    }
-                    if (next > today) return;
-                    setToDate(next);
-                    if (fromDate && next < fromDate) setFromDate(clampFromDate(next, next));
-                  }}
-                  className="mt-1 block w-full rounded-md border border-slate-300 bg-white px-2 py-1.5 text-sm font-bold text-slate-900"
-                />
-              </label>
-            </div>
-            <p className="mt-2 text-xs font-medium text-slate-600">{rangeLabel}</p>
-            <p className="mt-1 text-[11px] text-slate-500">
-              Earliest From date: {MEAL_CHECKIN_DATA_START}
-            </p>
-          </div>
-        </div>
-
-        <div className="mt-4 overflow-x-auto border-b border-slate-200 sm:mt-5">
-          <div className="flex min-w-max gap-1" role="tablist" aria-label="Shift">
-            {[
-              { key: 'day', label: 'Day shift' },
-              { key: 'night', label: 'Night shift' },
-            ].map((tab) => (
-              <button
-                key={tab.key}
-                type="button"
-                role="tab"
-                aria-selected={mealShift === tab.key}
-                onClick={() => setMealShift(tab.key)}
-                className={`min-h-11 rounded-t-md px-4 text-sm font-bold transition-colors ${
-                  mealShift === tab.key
-                    ? 'bg-white text-emerald-900 shadow-[inset_0_-2px_0_0_#102f2d]'
-                    : 'text-slate-600 hover:bg-white/70'
-                }`}
-              >
-                {tab.label}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {(exportError || previewError) && (
-          <p
-            role="alert"
-            className="mt-4 rounded-md border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800"
-          >
-            {exportError || previewError}
+        <button
+          type="button"
+          onClick={() => {
+            if (Number(window.history.state?.idx) > 0) navigate(-1);
+            else navigate('/admin');
+          }}
+          className="mb-4 inline-flex min-h-11 items-center gap-2 rounded-md border border-slate-300 bg-white px-3 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-50"
+        >
+          <ArrowLeft size={17} /> Back
+        </button>
+        <div className="mb-5">
+          <h1 className="text-2xl font-bold tracking-tight text-slate-950 sm:text-[28px]">
+            Attendance reports
+          </h1>
+          <p className="mt-1 text-sm text-slate-600">
+            Download a daily report or review attendance across a date range.
           </p>
-        )}
+        </div>
+        <div
+          role="tablist"
+          aria-label="Report type"
+          className="mb-6 grid grid-cols-2 gap-2 rounded-xl border border-slate-200 bg-slate-100 p-1.5"
+        >
+          {[
+            { key: 'daily', label: 'Daily image report', detail: 'Single day · PDF or PNG' },
+            { key: 'pdf', label: 'Meal attendance reports', detail: 'Date range · PDF document' },
+          ].map((tab, index) => (
+            <button
+              key={tab.key}
+              id={`${tab.key}-report-tab`}
+              type="button"
+              role="tab"
+              aria-label={tab.label}
+              aria-selected={reportView === tab.key}
+              aria-controls={`${tab.key}-report-panel`}
+              tabIndex={reportView === tab.key ? 0 : -1}
+              onClick={() => setReportView(tab.key)}
+              onKeyDown={(event) => {
+                let next;
+                if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') next = 1 - index;
+                else if (event.key === 'Home') next = 0;
+                else if (event.key === 'End') next = 1;
+                else return;
+                event.preventDefault();
+                setReportView(next === 0 ? 'daily' : 'pdf');
+                document.getElementById(`${next === 0 ? 'daily' : 'pdf'}-report-tab`)?.focus();
+              }}
+              className={`min-h-16 rounded-lg px-3 py-3 text-left transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 sm:px-4 ${reportView === tab.key ? 'bg-white text-emerald-950 shadow-sm ring-1 ring-slate-200' : 'text-slate-600 hover:bg-white/60'}`}
+            >
+              <span className="block text-sm font-bold sm:text-base">{tab.label}</span>
+              <span
+                className={`mt-1 block text-xs ${reportView === tab.key ? 'text-emerald-700' : 'text-slate-500'}`}
+              >
+                {tab.detail}
+              </span>
+            </button>
+          ))}
+        </div>
+        <div
+          id="daily-report-panel"
+          role="tabpanel"
+          aria-labelledby="daily-report-tab"
+          hidden={reportView !== 'daily'}
+        >
+          <DailyMealReport />
+        </div>
+        <div
+          id="pdf-report-panel"
+          role="tabpanel"
+          aria-labelledby="pdf-report-tab"
+          hidden={reportView !== 'pdf'}
+        >
+          <div className="flex flex-col items-stretch justify-between gap-4 border-b border-slate-200 pb-5 sm:flex-row sm:items-end sm:gap-5 sm:pb-6">
+            <div className="min-w-0">
+              <p className="text-xs font-bold uppercase tracking-wider text-emerald-800">
+                Operations · Meal service
+              </p>
+              <h2 className="mt-2 text-xl font-bold leading-tight text-slate-950 sm:text-2xl">
+                Meal attendance reports
+              </h2>
+              <p className="mt-2 max-w-2xl text-sm text-slate-600">
+                Choose a date range and shift to review attendance, explore people lists and
+                download a PDF.
+              </p>
+              <p className="mt-2 max-w-2xl text-xs text-amber-800">
+                Attendance (collected / did not collect) is counted only from{' '}
+                <strong>{MEAL_CHECKIN_DATA_START}</strong> onward — that is when vendor QR check-in
+                was live.
+              </p>
+            </div>
+            <div className="w-full rounded-lg border border-slate-200 bg-white px-4 py-3 shadow-sm sm:w-80 sm:shrink-0">
+              <p className="text-[11px] font-bold uppercase tracking-wide text-slate-500">
+                Which dates?
+              </p>
+              <div className="mt-2 grid grid-cols-2 gap-2">
+                <label className="block">
+                  <span className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">
+                    From
+                  </span>
+                  <input
+                    type="date"
+                    value={fromDate}
+                    min={MEAL_CHECKIN_DATA_START}
+                    max={toDate || today}
+                    onChange={(event) => {
+                      const next = event.target.value;
+                      if (!next) return;
+                      const clamped = clampFromDate(next, toDate || today);
+                      setFromDate(clamped);
+                      if (toDate && clamped > toDate) setToDate(clamped);
+                    }}
+                    className="mt-1 block w-full rounded-md border border-slate-300 bg-white px-2 py-1.5 text-sm font-bold text-slate-900"
+                  />
+                </label>
+                <label className="block">
+                  <span className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">
+                    To
+                  </span>
+                  <input
+                    type="date"
+                    value={toDate}
+                    min={fromDate < MEAL_CHECKIN_DATA_START ? MEAL_CHECKIN_DATA_START : fromDate}
+                    max={today < MEAL_CHECKIN_DATA_START ? MEAL_CHECKIN_DATA_START : today}
+                    onChange={(event) => {
+                      const next = event.target.value;
+                      if (!next) return;
+                      if (next < MEAL_CHECKIN_DATA_START) {
+                        setToDate(MEAL_CHECKIN_DATA_START);
+                        setFromDate(MEAL_CHECKIN_DATA_START);
+                        return;
+                      }
+                      if (next > today) return;
+                      setToDate(next);
+                      if (fromDate && next < fromDate) setFromDate(clampFromDate(next, next));
+                    }}
+                    className="mt-1 block w-full rounded-md border border-slate-300 bg-white px-2 py-1.5 text-sm font-bold text-slate-900"
+                  />
+                </label>
+              </div>
+              <p className="mt-2 text-xs font-medium text-slate-600">{rangeLabel}</p>
+              <p className="mt-1 text-[11px] text-slate-500">
+                Earliest From date: {MEAL_CHECKIN_DATA_START}
+              </p>
+            </div>
+          </div>
 
-        <div className="mt-5">
-          <ShiftPanel
-            report={activeReport}
-            loading={previewLoading}
-            shift={mealShift}
-            listKey={listKey}
-            onListChange={setListKey}
-            query={query}
-            onQueryChange={setQuery}
-            onDownload={() => handleExport(mealShift)}
-            downloading={exportingShift === mealShift}
-            canDownload={canDownload}
-            rangeLabel={rangeLabel}
-            skippedNoScanDates={preview?.skipped_no_scan_dates || []}
-            includedScanDates={preview?.included_scan_dates || []}
-          />
+          <div className="mt-4 overflow-x-auto border-b border-slate-200 sm:mt-5">
+            <div className="flex min-w-max gap-1" role="tablist" aria-label="Shift">
+              {[
+                { key: 'day', label: 'Day shift' },
+                { key: 'night', label: 'Night shift' },
+              ].map((tab) => (
+                <button
+                  key={tab.key}
+                  type="button"
+                  role="tab"
+                  aria-selected={mealShift === tab.key}
+                  onClick={() => setMealShift(tab.key)}
+                  className={`min-h-11 rounded-t-md px-4 text-sm font-bold transition-colors ${
+                    mealShift === tab.key
+                      ? 'bg-white text-emerald-900 shadow-[inset_0_-2px_0_0_#102f2d]'
+                      : 'text-slate-600 hover:bg-white/70'
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {(exportError || previewError) && (
+            <p
+              role="alert"
+              className="mt-4 rounded-md border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800"
+            >
+              {exportError || previewError}
+            </p>
+          )}
+
+          <div className="mt-5">
+            <ShiftPanel
+              report={activeReport}
+              loading={previewLoading}
+              shift={mealShift}
+              listKey={listKey}
+              onListChange={setListKey}
+              query={query}
+              onQueryChange={setQuery}
+              onDownload={() => handleExport(mealShift)}
+              downloading={exportingShift === mealShift}
+              canDownload={canDownload}
+              rangeLabel={rangeLabel}
+              skippedNoScanDates={preview?.skipped_no_scan_dates || []}
+              includedScanDates={preview?.included_scan_dates || []}
+            />
+          </div>
         </div>
       </main>
     </div>

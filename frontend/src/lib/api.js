@@ -37,12 +37,13 @@ async function authHeader() {
 }
 
 async function request(path, opts = {}) {
+  const { responseType = 'json', expectedContentType = 'image/png', ...fetchOptions } = opts;
   const headers = {
     'Content-Type': 'application/json',
     ...(await authHeader()),
     ...(opts.headers || {}),
   };
-  const res = await fetch(`${BASE}${path}`, { ...opts, headers });
+  const res = await fetch(`${BASE}${path}`, { ...fetchOptions, headers });
   if (!res.ok) {
     if (res.status === 429) {
       const raw = res.headers.get('retry-after');
@@ -75,6 +76,13 @@ async function request(path, opts = {}) {
     throw error;
   }
   if (res.status === 204) return null;
+  if (responseType === 'blob') {
+    if (!res.headers.get('content-type')?.includes(expectedContentType)) {
+      const format = expectedContentType === 'application/pdf' ? 'PDF' : 'PNG';
+      throw new Error(`The server did not return a ${format} ${format === 'PDF' ? 'document' : 'image'}. Please try again.`);
+    }
+    return res.blob();
+  }
   return res.json();
 }
 
@@ -180,6 +188,18 @@ export const api = {
     }).toString();
     return request(`/api/admin/meal-attendance-report?${query}`);
   },
+  dailyMealReport: (date, shift, options = {}) =>
+    request(`/api/admin/daily-meal-report?${new URLSearchParams({ date, shift })}`, options),
+  adminMealBookings: (date, options = {}) =>
+    request(`/api/admin/meal-bookings?${new URLSearchParams({ date })}`, options),
+  adminSkipMealBooking: (id, body, requestId) =>
+    request(`/api/admin/meal-bookings/${encodeURIComponent(id)}/skip`, {
+      method: 'POST', headers: { 'Idempotency-Key': requestId }, body: JSON.stringify(body),
+    }),
+  dailyMealReportPdf: (date, shift) =>
+    request(`/api/admin/daily-meal-report/pdf?${new URLSearchParams({ date, shift })}`, { responseType: 'blob', expectedContentType: 'application/pdf' }),
+  dailyMealReportImage: (date, shift) =>
+    request(`/api/admin/daily-meal-report/image?${new URLSearchParams({ date, shift })}`, { responseType: 'blob' }),
   mealBookingAnalytics: (params) => {
     const query = new URLSearchParams(params).toString();
     return request(`/api/admin/meal-booking-analytics?${query}`);

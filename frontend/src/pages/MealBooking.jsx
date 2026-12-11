@@ -2,6 +2,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { CheckCircle2, ChevronLeft, ChevronRight, History, Ticket, XCircle } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import AdminMealBookings from '../components/AdminMealBookings.jsx';
 import { useAuth } from '../hooks/useAuth.js';
 import { api } from '../lib/api.js';
 import { supabase } from '../lib/supabase.js';
@@ -490,6 +491,7 @@ export default function MealBooking() {
   const [month, setMonth] = useState(now.getMonth());
   const [bookings, setBookings] = useState([]);
   const [summary, setSummary] = useState(null);
+  const [adminBookingRefresh, setAdminBookingRefresh] = useState(0);
   const [selectedDate, setSelectedDate] = useState(null);
   const [booking, setBooking] = useState(false);
   const [_loading, setLoading] = useState(true);
@@ -567,25 +569,36 @@ export default function MealBooking() {
       .finally(() => setUserPrefsLoading(false));
   }, [profile?.id]);
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: Refresh personal bookings after any admin change, including the admin's own meal.
   useEffect(() => {
+    let cancelled = false;
     setLoading(true);
     api
       .myMealBookings(monthStr)
-      .then(setBookings)
-      .catch(() => setBookings([]))
-      .finally(() => setLoading(false));
-  }, [monthStr]);
+      .then((data) => { if (!cancelled) setBookings(data); })
+      .catch(() => { if (!cancelled) setBookings([]); })
+      .finally(() => { if (!cancelled) setLoading(false); });
+    return () => { cancelled = true; };
+  }, [monthStr, adminBookingRefresh]);
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: Admin changes refresh the selected date summary.
   useEffect(() => {
     if (!selectedDate || !isManager) {
       setSummary(null);
       return;
     }
+    let cancelled = false;
     api
       .mealSummary(selectedDate)
-      .then(setSummary)
-      .catch(() => setSummary(null));
-  }, [selectedDate, isManager]);
+      .then((data) => { if (!cancelled) setSummary(data); })
+      .catch(() => { if (!cancelled) setSummary(null); });
+    return () => { cancelled = true; };
+  }, [selectedDate, isManager, adminBookingRefresh]);
+
+  function handleAdminBookingChanged() {
+    setAdminBookingRefresh((value) => value + 1);
+    api.tokensMe().then(setCardData).catch(() => {});
+  }
 
   function prevMonth() {
     if (month === 0) {
@@ -684,7 +697,8 @@ export default function MealBooking() {
   // Calendar grid
   const daysInMonth = getDaysInMonth(year, month);
   const firstDay = getFirstDayOfWeek(year, month);
-  const startOffset = firstDay === 0 ? 6 : firstDay - 1;
+  // Weekend starts need no padding because the calendar only shows weekdays.
+  const startOffset = firstDay >= 1 && firstDay <= 5 ? firstDay - 1 : 0;
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
 
   return (
@@ -860,7 +874,7 @@ export default function MealBooking() {
         </div>
 
         <div className="grid grid-cols-5 gap-1">
-          {Array.from({ length: Math.min(startOffset, 4) }).map((_, i) => (
+          {Array.from({ length: startOffset }).map((_, i) => (
             <div key={`empty-${i}`} className="h-16" />
           ))}
 
@@ -1242,6 +1256,10 @@ export default function MealBooking() {
           })()}
 
           {/* Summary for managers */}
+          {profile?.role === 'leadership' && (
+            <AdminMealBookings key={selectedDate} date={selectedDate} onChanged={handleAdminBookingChanged} />
+          )}
+
           {isManager && summary && (
             <div className="space-y-2 pt-2 border-t border-slate-100">
               <div className="text-xs text-slate-400 font-bold uppercase tracking-wider">
