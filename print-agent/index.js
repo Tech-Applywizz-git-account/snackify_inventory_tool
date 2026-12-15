@@ -92,11 +92,24 @@ async function getReceiptDesign() {
   return receiptDesign;
 }
 
+async function claimPrintJob(kind, id) {
+  const result = await apiFetch('/api/print/claim', {
+    method: 'POST',
+    body: JSON.stringify({ kind, id }),
+  });
+  return Boolean(result?.claimed);
+}
+
 async function pollApiOnce() {
   const payload = await apiFetch('/api/print/pending');
 
   for (const job of payload.meal_print_jobs || []) {
     try {
+      const claimed = await claimPrintJob('meal_print_job', job.id);
+      if (!claimed) {
+        console.log(`[print-agent] ⏭ meal job ${job.id} already claimed`);
+        continue;
+      }
       await executePrintJob(job);
       await apiFetch('/api/print/ack', {
         method: 'POST',
@@ -109,6 +122,11 @@ async function pollApiOnce() {
 
   for (const row of payload.token_usage || []) {
     try {
+      const claimed = await claimPrintJob('token_usage', row.id);
+      if (!claimed) {
+        console.log(`[print-agent] ⏭ token_usage ${row.id} already claimed`);
+        continue;
+      }
       const order = row.source_order || row.order || null;
       if (!order) {
         console.warn('[print-agent] token_usage missing order payload', row.id);
@@ -129,6 +147,11 @@ async function pollApiOnce() {
 
   for (const reqRow of payload.requests || []) {
     try {
+      const claimed = await claimPrintJob('request', reqRow.id);
+      if (!claimed) {
+        console.log(`[print-agent] ⏭ request ${reqRow.id} already claimed`);
+        continue;
+      }
       await printOrderReceipt(reqRow, { source: 'api_poll' });
       await apiFetch('/api/print/ack', {
         method: 'POST',
@@ -771,6 +794,11 @@ async function printOrderReceipt(order, { night = false, source = 'realtime' } =
   // has already been marked as printed/printing, skip duplicates; otherwise allow
   // the normal request flow to print once.
   if (order.token_usage_id && source !== 'token_usage') {
+    if (!supabase) {
+      // API poll mode: duplicate prevention is via /api/print/claim, not Realtime DB reads
+      console.log(`[print-agent] Skipping request print; token_usage ${order.token_usage_id} owns printing`);
+      return;
+    }
     try {
       const { data: usage } = await supabase
         .from('token_usage')
@@ -1348,6 +1376,13 @@ async function checkPrinterAndDrain() {
 // ── Main ─────────────────────────────────────────────────────────────────────
 let channel = null;
 let pollTimer = null;
+
+// Exclusive mode: never run API poll and Supabase Realtime together (duplicate prints).
+if (USE_API_POLL && SUPABASE_URL && SUPABASE_KEY) {
+  console.warn(
+    '[print-agent] Both API poll and Supabase credentials are set — using API poll only (Realtime disabled).'
+  );
+}
 
 if (USE_API_POLL) {
   pollTimer = startApiPolling();

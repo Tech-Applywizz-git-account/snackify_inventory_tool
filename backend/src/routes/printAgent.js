@@ -97,6 +97,53 @@ router.get('/pending', async (_req, res, next) => {
   }
 });
 
+/**
+ * Atomic claim: pending → printing. Prevents duplicate print when multiple agents poll.
+ */
+router.post('/claim', async (req, res, next) => {
+  try {
+    const { kind, id } = req.body || {};
+    if (!kind || !id) return res.status(400).json({ error: 'kind and id required' });
+
+    if (kind === 'request') {
+      const { data, error } = await supabaseAdmin
+        .from('requests')
+        .update({ print_status: 'printing' })
+        .eq('id', id)
+        .or('print_status.is.null,print_status.eq.pending')
+        .select('id')
+        .maybeSingle();
+      if (error) throw new Error(error.message);
+      return res.json({ ok: true, claimed: Boolean(data) });
+    }
+    if (kind === 'token_usage') {
+      const { data, error } = await supabaseAdmin
+        .from('token_usage')
+        .update({ print_status: 'printing' })
+        .eq('id', id)
+        .eq('print_status', 'pending')
+        .select('id')
+        .maybeSingle();
+      if (error) throw new Error(error.message);
+      return res.json({ ok: true, claimed: Boolean(data) });
+    }
+    if (kind === 'meal_print_job') {
+      const { data, error } = await supabaseAdmin
+        .from('meal_print_jobs')
+        .update({ status: 'printing' })
+        .eq('id', id)
+        .in('status', ['pending', 'queued'])
+        .select('id')
+        .maybeSingle();
+      if (error) throw new Error(error.message);
+      return res.json({ ok: true, claimed: Boolean(data) });
+    }
+    return res.status(400).json({ error: 'Unknown kind' });
+  } catch (err) {
+    next(err);
+  }
+});
+
 router.post('/ack', async (req, res, next) => {
   try {
     const { kind, id, status = 'printed' } = req.body || {};

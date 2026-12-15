@@ -308,8 +308,13 @@ export const api = {
   updateBillItemConversion: (id, body) =>
     request(`/api/bills/items/${id}/conversion`, { method: 'PATCH', body: JSON.stringify(body) }),
 
-    guestLogin: (email, name) =>
-      request('/api/auth/guest-login', { method: 'POST', body: JSON.stringify({ email, name }) }),
+  guestInvite: (body = {}) =>
+    request('/api/auth/guest-invite', { method: 'POST', body: JSON.stringify(body) }),
+  guestLogin: (email, name, invite_token) =>
+    request('/api/auth/guest-login', {
+      method: 'POST',
+      body: JSON.stringify({ email, name, invite_token }),
+    }),
 
    // Cafeteria
    cafeteriaItems: () => request('/api/cafeteria/items'),

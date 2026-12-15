@@ -4,6 +4,7 @@ import {
   S3Client,
 } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
+import { assertSafeBillKey } from './billUpload.js';
 
 const bucket = () => process.env.BILLS_S3_BUCKET || '';
 const region = () => process.env.AWS_REGION || process.env.AWS_DEFAULT_REGION || 'ap-south-1';
@@ -27,7 +28,7 @@ export async function uploadBillObject(path, body, contentType) {
   if (!bucket()) {
     throw new Error('BILLS_S3_BUCKET is not configured');
   }
-  const Key = String(path).replace(/^\/+/, '');
+  const Key = assertSafeBillKey(path);
   await s3().send(
     new PutObjectCommand({
       Bucket: bucket(),
@@ -41,7 +42,7 @@ export async function uploadBillObject(path, body, contentType) {
 }
 
 export async function getBillPublicUrl(path) {
-  const Key = String(path).replace(/^\/+/, '');
+  const Key = assertSafeBillKey(path);
   if (process.env.BILLS_USE_SIGNED_URLS === 'true') {
     const url = await getSignedUrl(
       s3(),
@@ -65,9 +66,14 @@ export function billsStorageBucket() {
       }
     },
     getPublicUrl(path) {
-      const Key = String(path).replace(/^\/+/, '');
-      const publicUrl = `${publicBase().replace(/\/$/, '')}/${Key}`;
-      return { data: { publicUrl } };
+      try {
+        const Key = assertSafeBillKey(path);
+        const publicUrl = `${publicBase().replace(/\/$/, '')}/${Key}`;
+        return { data: { publicUrl } };
+      } catch (err) {
+        // Keep supabase-compatible shape (data.publicUrl always present as string)
+        return { data: { publicUrl: '' }, error: { message: err.message } };
+      }
     },
   };
 }

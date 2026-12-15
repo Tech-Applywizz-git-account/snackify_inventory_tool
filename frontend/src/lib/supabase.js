@@ -125,12 +125,12 @@ export const supabase = {
         throw new Error(`Unknown storage bucket: ${bucket}`);
       }
       return {
-        async upload(path, file) {
+        async upload(_path, file) {
           const { data: sessWrap } = await sessionStore.getSession();
           const token = sessWrap?.session?.access_token;
           const form = new FormData();
           form.append('file', file);
-          form.append('path', path);
+          // Object key is generated server-side — never send client path
           const res = await fetch(`${API_BASE}/api/bills/browser-upload`, {
             method: 'POST',
             headers: token ? { Authorization: `Bearer ${token}` } : {},
@@ -139,10 +139,11 @@ export const supabase = {
           const body = await res.json().catch(() => ({}));
           if (!res.ok) return { data: null, error: { message: body.error || res.statusText } };
           return {
-            data: { path: body.path || path, publicUrl: body.publicUrl },
+            data: { path: body.path, publicUrl: body.publicUrl },
             error: null,
           };
         },
+
         getPublicUrl(path) {
           const base = import.meta.env.VITE_BILLS_PUBLIC_BASE_URL || '';
           return {
