@@ -1,12 +1,17 @@
 /**
  * Cryptographically signed, scoped guest invite + guest-meal accept tokens.
+ * Invite JTIs are single-use (redeemed server-side).
  */
 import crypto from 'node:crypto';
 import jwt from 'jsonwebtoken';
+import { query } from './db.js';
 import { getSecret } from './secrets.js';
 
 const INVITE_TTL = process.env.GUEST_INVITE_TTL || '2h';
 const MEAL_ACCEPT_TTL_SEC = Number(process.env.GUEST_MEAL_ACCEPT_TTL_SEC || 48 * 60 * 60);
+
+/** In-process fallback when guest_invite_redemptions table is unavailable (unit tests). */
+const memoryRedeemedJtis = new Set();
 
 function guestLoginSecret() {
   return getSecret('GUEST_LOGIN_SECRET');
@@ -17,23 +22,22 @@ function guestMealSecret() {
 }
 
 /**
- * Staff-minted invite: short-lived, purpose-scoped. Does not grant admin rights.
- * @param {{ issuedBy: string, maxUses?: number }} opts
+ * Staff-minted invite: short-lived, purpose-scoped, single-use (jti redeemed on login).
  */
-export function issueGuestInviteToken({ issuedBy, maxUses = 1 } = {}) {
+export function issueGuestInviteToken({ issuedBy } = {}) {
   const jti = crypto.randomBytes(16).toString('hex');
   const token = jwt.sign(
     {
       purpose: 'guest_invite',
       scope: 'guest',
       issuedBy: issuedBy || null,
-      maxUses: Math.max(1, Number(maxUses) || 1),
+      maxUses: 1,
       jti,
     },
     guestLoginSecret(),
     { expiresIn: INVITE_TTL, issuer: 'snackify', audience: 'guest-login' }
   );
-  return { token, jti, expiresIn: INVITE_TTL };
+  return { token, jti, expiresIn: INVITE_TTL, maxUses: 1 };
 }
 
 /**
@@ -48,7 +52,7 @@ export function verifyGuestInviteToken(token) {
       issuer: 'snackify',
       audience: 'guest-login',
     });
-    if (payload.purpose !== 'guest_invite' || payload.scope !== 'guest') {
+    if (payload.purpose !== 'guest_invite' || payload.scope !== 'guest' || !payload.jti) {
       return { ok: false, error: 'Invalid invite token scope' };
     }
     return { ok: true, payload };
@@ -58,6 +62,35 @@ export function verifyGuestInviteToken(token) {
     }
     return { ok: false, error: 'Invalid invite token' };
   }
+}
+
+/**
+ * Atomically mark invite jti as used. Returns false if already redeemed.
+ */
+export async function redeemGuestInviteJti(jti, { issuedBy = null } = {}) {
+  if (!jti || typeof jti !== 'string') return false;
+  try {
+    const { rows } = await query(
+      `INSERT INTO guest_invite_redemptions (jti, issued_by)
+       VALUES ($1, $2)
+       ON CONFLICT (jti) DO NOTHING
+       RETURNING jti`,
+      [jti, issuedBy]
+    );
+    return rows.length > 0;
+  } catch (err) {
+    if (process.env.NODE_ENV === 'test' || process.env.ALLOW_INSECURE_DEV_SECRETS === '1') {
+      if (memoryRedeemedJtis.has(jti)) return false;
+      memoryRedeemedJtis.add(jti);
+      return true;
+    }
+    throw err;
+  }
+}
+
+/** Test helper — clear in-memory redemption set. */
+export function _resetGuestInviteRedemptionsForTests() {
+  memoryRedeemedJtis.clear();
 }
 
 /**

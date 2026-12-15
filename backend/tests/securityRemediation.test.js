@@ -115,16 +115,23 @@ describe('production secret validation', () => {
 
 describe('guest invite tokens', () => {
   it('issues scoped invites and rejects tampered tokens', async () => {
-    const { issueGuestInviteToken, verifyGuestInviteToken } = await import(
-      '../src/lib/guestTokens.js'
-    );
-    const { token } = issueGuestInviteToken({ issuedBy: 'staff-1', maxUses: 1 });
+    const {
+      issueGuestInviteToken,
+      verifyGuestInviteToken,
+      redeemGuestInviteJti,
+      _resetGuestInviteRedemptionsForTests,
+    } = await import('../src/lib/guestTokens.js');
+    _resetGuestInviteRedemptionsForTests();
+    const { token, jti } = issueGuestInviteToken({ issuedBy: 'staff-1' });
     const ok = verifyGuestInviteToken(token);
     assert.equal(ok.ok, true);
     assert.equal(ok.payload.purpose, 'guest_invite');
     assert.equal(ok.payload.scope, 'guest');
+    assert.equal(ok.payload.jti, jti);
     assert.equal(verifyGuestInviteToken('not-a-token').ok, false);
     assert.equal(verifyGuestInviteToken(token.slice(0, -4) + 'xxxx').ok, false);
+    assert.equal(await redeemGuestInviteJti(jti), true);
+    assert.equal(await redeemGuestInviteJti(jti), false, 'invite jti must be single-use');
   });
 
   it('guest-meal accept tokens bind bookingId and expire semantics', async () => {

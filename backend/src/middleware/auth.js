@@ -55,12 +55,17 @@ export async function authMiddleware(req, res, next) {
       return res.status(403).json({ error: 'Account is disabled.' });
     }
 
+    if (payload.scope === 'guest' && profile.role !== 'guest') {
+      return res.status(403).json({ error: 'Guest token cannot access a staff account.' });
+    }
+
     req.user = {
       id: userData.user.id,
       email: userData.user.email,
       ...profile,
       meals_blocked: Boolean(profile.meals_blocked),
       aal: payload.aal || 'aal1',
+      scope: payload.scope || null,
     };
     req.jwt = token;
     next();

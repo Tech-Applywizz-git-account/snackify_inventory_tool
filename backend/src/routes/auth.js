@@ -3,7 +3,11 @@ import { timingSafeEqual } from 'node:crypto';
 import { z } from 'zod';
 import QRCode from 'qrcode';
 import { createSessionForUserId } from '../lib/authAdmin.js';
-import { issueGuestInviteToken, verifyGuestInviteToken } from '../lib/guestTokens.js';
+import {
+  issueGuestInviteToken,
+  redeemGuestInviteJti,
+  verifyGuestInviteToken,
+} from '../lib/guestTokens.js';
 import {
   buildSession,
   revokeAllSessionsForUser,
@@ -1036,10 +1040,8 @@ export function createAuthRouter(overrides = {}) {
         } catch {
           return res.status(503).json({ error: 'Guest login is not configured.' });
         }
-        const maxUses = Math.min(Number(req.body?.maxUses) || 1, 50);
-        const { token, expiresIn } = issueGuestInviteToken({
+        const { token, expiresIn, maxUses } = issueGuestInviteToken({
           issuedBy: req.user.id,
-          maxUses,
         });
         res.json({ invite_token: token, expiresIn, maxUses });
       } catch (e) {
@@ -1071,6 +1073,13 @@ export function createAuthRouter(overrides = {}) {
       const invite = verifyGuestInviteToken(parsed.invite_token);
       if (!invite.ok) {
         return res.status(401).json({ error: invite.error || 'Unauthorized' });
+      }
+
+      const redeemed = await redeemGuestInviteJti(invite.payload.jti, {
+        issuedBy: invite.payload.issuedBy || null,
+      });
+      if (!redeemed) {
+        return res.status(401).json({ error: 'Invite token already used or invalid.' });
       }
 
       const { data: existingProfile, error: profileErr } = await d.supabaseAdmin
