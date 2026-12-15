@@ -1,0 +1,12 @@
+node_modules
+.env
+.env.*
+!.env.example
+tests
+*.log
+audit_data.json
+.git
+.gitignore
+vercel.json
+railway.json
+Procfile

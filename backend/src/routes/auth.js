@@ -2,6 +2,12 @@ import { Router } from 'express';
 import { timingSafeEqual } from 'node:crypto';
 import { z } from 'zod';
 import QRCode from 'qrcode';
+import {
+  buildSession,
+  revokeRefreshToken,
+  rotateRefreshToken,
+  verifyAccessToken,
+} from '../lib/jwtSession.js';
 import { isSendMailConfigured, sendOtpEmail } from '../lib/microsoftGraph.js';
 import { cancelOtp, generateOtp, normalizeEmail, verifyOtp } from '../lib/otpService.js';
 import { supabaseAdmin, supabaseAnon, supabaseAsUser } from '../lib/supabase.js';
@@ -1087,6 +1093,61 @@ export function createAuthRouter(overrides = {}) {
       if (e instanceof z.ZodError) {
         return res.status(400).json({ error: 'Invalid email address.' });
       }
+      next(e);
+    }
+  });
+
+  // ── POST /api/auth/refresh ───────────────────────────────────────────────
+  // Rotate refresh token and mint a new access token (Snackify JWT / RDS).
+  router.post('/refresh', async (req, res, next) => {
+    try {
+      const schema = z.object({ refresh_token: z.string().min(20) });
+      const { refresh_token } = schema.parse(req.body || {});
+      const rotated = await rotateRefreshToken(refresh_token);
+      if (!rotated) {
+        return res.status(401).json({ error: 'Invalid or expired refresh token.' });
+      }
+      let aal = 'aal1';
+      const authHeader = req.header('authorization') || '';
+      if (authHeader.startsWith('Bearer ')) {
+        try {
+          const payload = verifyAccessToken(authHeader.slice(7));
+          if (payload?.aal) aal = payload.aal;
+        } catch {
+          /* expired access token is fine; refresh still proceeds */
+        }
+      }
+      const { data: userData, error: userErr } = await d.supabaseAdmin.auth.admin.getUserById(
+        rotated.userId
+      );
+      if (userErr || !userData?.user) {
+        return res.status(401).json({ error: 'User not found for refresh token.' });
+      }
+      const session = buildSession(userData.user, {
+        aal,
+        refreshToken: rotated.refreshToken,
+      });
+      res.json({
+        access_token: session.access_token,
+        refresh_token: session.refresh_token,
+        token_type: session.token_type,
+        expires_in: session.expires_in,
+        user: session.user,
+      });
+    } catch (e) {
+      if (e instanceof z.ZodError) {
+        return res.status(400).json({ error: 'refresh_token is required.' });
+      }
+      next(e);
+    }
+  });
+
+  router.post('/logout', async (req, res, next) => {
+    try {
+      const refresh = req.body?.refresh_token;
+      if (refresh) await revokeRefreshToken(refresh);
+      res.json({ ok: true });
+    } catch (e) {
       next(e);
     }
   });

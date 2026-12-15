@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import multer from 'multer';
 import { z } from 'zod';
 import { fileUrlCompletion, visionCompletion } from '../lib/openai.js';
 import { processInvoiceItems, saveConversions } from '../lib/productConversion.js';
@@ -6,6 +7,28 @@ import { supabaseAdmin } from '../lib/supabase.js';
 import { requireRole } from '../middleware/auth.js';
 
 const router = Router();
+const browserUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 20 * 1024 * 1024 },
+});
+
+/** SPA bill file upload → S3 (via storage shim). */
+router.post('/browser-upload', browserUpload.single('file'), async (req, res, next) => {
+  try {
+    if (!req.file) return res.status(400).json({ error: 'file required' });
+    const path =
+      req.body?.path ||
+      `bill_uploads/${Math.random().toString(36).slice(2)}-${Date.now()}.${(req.file.originalname || 'bin').split('.').pop()}`;
+    const { error } = await supabaseAdmin.storage.from('bills').upload(path, req.file.buffer, {
+      contentType: req.file.mimetype,
+    });
+    if (error) throw new Error(error.message);
+    const { data } = supabaseAdmin.storage.from('bills').getPublicUrl(path);
+    res.json({ path, publicUrl: data.publicUrl });
+  } catch (err) {
+    next(err);
+  }
+});
 
 const EXTRACTION_SYSTEM = `You are an Office Bill, Inventory, and Expense Extraction Assistant.
 Your job is to read vendor bills uploaded as images or PDFs and convert them into structured inventory and expense data.

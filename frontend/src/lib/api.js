@@ -36,7 +36,7 @@ async function authHeader() {
   return token ? { Authorization: `Bearer ${token}` } : {};
 }
 
-async function request(path, opts = {}) {
+async function request(path, opts = {}, _retried = false) {
   const { responseType = 'json', expectedContentType = 'image/png', ...fetchOptions } = opts;
   const headers = {
     'Content-Type': 'application/json',
@@ -67,7 +67,27 @@ async function request(path, opts = {}) {
         errorCode = body?.code;
       }
     } catch {}
-    if (res.status === 401 && (msg.toLowerCase().includes('token') || msg.toLowerCase().includes('jwt') || msg.toLowerCase().includes('expired') || msg.toLowerCase().includes('session'))) {
+    if (
+      res.status === 401 &&
+      !_retried &&
+      path !== '/api/auth/refresh' &&
+      (msg.toLowerCase().includes('token') ||
+        msg.toLowerCase().includes('jwt') ||
+        msg.toLowerCase().includes('expired') ||
+        msg.toLowerCase().includes('session'))
+    ) {
+      const refreshed = await supabase.auth.refreshSession?.();
+      if (refreshed?.data?.session?.access_token) {
+        return request(path, opts, true);
+      }
+      signOutLocallyOnAuthFailure();
+    } else if (
+      res.status === 401 &&
+      (msg.toLowerCase().includes('token') ||
+        msg.toLowerCase().includes('jwt') ||
+        msg.toLowerCase().includes('expired') ||
+        msg.toLowerCase().includes('session'))
+    ) {
       signOutLocallyOnAuthFailure();
     }
     const error = new Error(msg);

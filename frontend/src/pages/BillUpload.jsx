@@ -54,15 +54,16 @@ export default function BillUpload() {
       const fileName = `${Math.random().toString(36).substring(2)}-${Date.now()}.${fileExt}`;
       const filePath = `bill_uploads/${fileName}`;
 
-      const { data: _uploadData, error: uploadErr } = await supabase.storage
+      const { data: uploadData, error: uploadErr } = await supabase.storage
         .from('bills')
         .upload(filePath, file);
 
       if (uploadErr) throw uploadErr;
 
       const {
-        data: { publicUrl },
+        data: { publicUrl: storageUrl },
       } = supabase.storage.from('bills').getPublicUrl(filePath);
+      const publicUrl = uploadData?.publicUrl || storageUrl;
 
       // 2. Call AI Extraction API
       setUploading(false);
