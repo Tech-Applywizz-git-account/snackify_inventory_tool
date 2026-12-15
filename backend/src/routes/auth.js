@@ -2,15 +2,21 @@ import { Router } from 'express';
 import { timingSafeEqual } from 'node:crypto';
 import { z } from 'zod';
 import QRCode from 'qrcode';
+import { createSessionForUserId } from '../lib/authAdmin.js';
+import { issueGuestInviteToken, verifyGuestInviteToken } from '../lib/guestTokens.js';
 import {
   buildSession,
+  revokeAllSessionsForUser,
   revokeRefreshToken,
   rotateRefreshToken,
   verifyAccessToken,
 } from '../lib/jwtSession.js';
 import { isSendMailConfigured, sendOtpEmail } from '../lib/microsoftGraph.js';
 import { cancelOtp, generateOtp, normalizeEmail, verifyOtp } from '../lib/otpService.js';
+import { getSecret } from '../lib/secrets.js';
+import { bumpSessionVersion } from '../lib/totp.js';
 import { supabaseAdmin, supabaseAnon, supabaseAsUser } from '../lib/supabase.js';
+import { authMiddleware, requireRole } from '../middleware/auth.js';
 
 const ALLOWED_DOMAIN = 'applywizz.ai';
 const ENROLLMENT_TX_TTL_MS = 15 * 60 * 1000; // 15 min
@@ -711,8 +717,8 @@ export function createAuthRouter(overrides = {}) {
   });
 
   // ── POST /api/auth/verify-admin-password ────────────────────────────────
-  // Leadership portal access: verify the user's own Supabase Auth password
-  // (set on their account), not a shared env password.
+  // Leadership: password verifies identity only. MFA (TOTP) is always required
+  // before session tokens are issued. Does not return access/refresh tokens.
   router.post('/verify-admin-password', async (req, res, next) => {
     try {
       const schema = z.object({
@@ -736,9 +742,40 @@ export function createAuthRouter(overrides = {}) {
         return res.status(401).json({ error: 'Invalid email or password.' });
       }
 
+      // Discard password-only session tokens — never return aal1 as final auth.
+      if (signInData.session?.refresh_token) {
+        await revokeRefreshToken(signInData.session.refresh_token).catch(() => {});
+      }
+
+      const verifiedFactor = await findVerifiedTotpFactor(existingUser.id);
+      if (!verifiedFactor) {
+        return res.json({
+          nextStep: 'enrollment-required',
+          error: 'Authenticator enrollment required before leadership access.',
+        });
+      }
+
+      await d.supabaseAdmin
+        .from('login_transactions')
+        .delete()
+        .eq('email', email)
+        .lt('expires_at', new Date().toISOString());
+
+      const { data: tx, error: txErr } = await d.supabaseAdmin
+        .from('login_transactions')
+        .insert({
+          email,
+          user_id: existingUser.id,
+          factor_id: verifiedFactor.id,
+          expires_at: new Date(Date.now() + LOGIN_TX_TTL_MS).toISOString(),
+        })
+        .select('id')
+        .single();
+      if (txErr) throw txErr;
+
       return res.json({
-        access_token: signInData.session.access_token,
-        refresh_token: signInData.session.refresh_token,
+        nextStep: 'authenticator',
+        transactionId: tx.id,
       });
     } catch (e) {
       if (e instanceof z.ZodError) {
@@ -986,66 +1023,113 @@ export function createAuthRouter(overrides = {}) {
     }
   });
 
+  // ── POST /api/auth/guest-invite ──────────────────────────────────────────
+  // Staff-only: mint a short-lived signed invite required for guest-login.
+  router.post(
+    '/guest-invite',
+    authMiddleware,
+    requireRole('leadership', 'office_boy', 'facility_manager', 'admin', 'finance'),
+    async (req, res, next) => {
+      try {
+        try {
+          getSecret('GUEST_LOGIN_SECRET');
+        } catch {
+          return res.status(503).json({ error: 'Guest login is not configured.' });
+        }
+        const maxUses = Math.min(Number(req.body?.maxUses) || 1, 50);
+        const { token, expiresIn } = issueGuestInviteToken({
+          issuedBy: req.user.id,
+          maxUses,
+        });
+        res.json({ invite_token: token, expiresIn, maxUses });
+      } catch (e) {
+        next(e);
+      }
+    }
+  );
+
+  // ── POST /api/auth/guest-login ───────────────────────────────────────────
+  // Requires cryptographically signed invite_token. Issues aal1 guest-scoped
+  // session only — never elevates existing staff/admin accounts.
   router.post('/guest-login', async (req, res, next) => {
     try {
+      try {
+        getSecret('GUEST_LOGIN_SECRET');
+      } catch {
+        return res.status(503).json({ error: 'Guest login is not configured.' });
+      }
+
       const schema = z.object({
         email: z.string().email(),
         name: z.string().optional(),
+        invite_token: z.string().min(20),
       });
       const parsed = schema.parse(req.body);
       const email = d.normalizeEmail(parsed.email);
       const name = parsed.name || '';
 
-      // 1. Look up if guest profile already exists in public.profiles table by email
+      const invite = verifyGuestInviteToken(parsed.invite_token);
+      if (!invite.ok) {
+        return res.status(401).json({ error: invite.error || 'Unauthorized' });
+      }
+
       const { data: existingProfile, error: profileErr } = await d.supabaseAdmin
         .from('profiles')
         .select('id, full_name, preferred_name, role, active, email')
         .eq('email', email)
         .maybeSingle();
-
       if (profileErr) throw profileErr;
 
-      let user = null;
-      let userId = null;
-
-      if (existingProfile) {
-        userId = existingProfile.id;
-        // Find auth user associated with this profile
-        const { data: usersList, error: uErr } = await d.supabaseAdmin.auth.admin.listUsers({
-          page: 1,
-          perPage: 500,
+      // Never issue guest tokens for staff/admin/vendor accounts
+      if (
+        existingProfile &&
+        existingProfile.role &&
+        existingProfile.role !== 'guest'
+      ) {
+        return res.status(403).json({
+          error: 'This email belongs to a staff account. Use the normal login.',
         });
-        if (uErr) throw uErr;
-        user = usersList?.users?.find((u) => u.id === userId) || null;
       }
 
-      if (!user) {
-        // Create a new guest user with a dummy email ending in @applywizz.ai to satisfy triggers
+      let userId = existingProfile?.id || null;
+
+      if (!userId) {
         const dummyEmail = `guest_${Date.now()}_${Math.random().toString(36).substring(2, 7)}@applywizz.ai`;
         const { data: created, error: createErr } = await d.supabaseAdmin.auth.admin.createUser({
           email: dummyEmail,
           email_confirm: true,
+          user_metadata: { guest_display_email: email },
+          app_metadata: { role: 'guest', scope: 'guest' },
         });
         if (createErr) throw createErr;
-        user = created?.user;
-        if (!user) throw new Error('Failed to create guest user');
-        userId = user.id;
+        userId = created?.user?.id;
+        if (!userId) throw new Error('Failed to create guest user');
       }
 
-      // Always update the profile with the guest's actual email and the newly entered name.
       const displayName = name.trim() || `Guest (${email.split('@')[0]})`;
       const guestPrefName = `Guest ${name.trim() || email.split('@')[0]}`;
-      const { error: updateErr } = await d.supabaseAdmin
-        .from('profiles')
-        .update({
-          full_name: displayName,
-          preferred_name: guestPrefName,
-          email: email,
-        })
-        .eq('id', userId);
-      if (updateErr) throw updateErr;
+      const { error: upsertErr } = await d.supabaseAdmin.from('profiles').upsert({
+        id: userId,
+        full_name: displayName,
+        preferred_name: guestPrefName,
+        email,
+        role: 'guest',
+        active: true,
+      });
+      if (upsertErr) {
+        const { error: updateErr } = await d.supabaseAdmin
+          .from('profiles')
+          .update({
+            full_name: displayName,
+            preferred_name: guestPrefName,
+            email,
+            role: 'guest',
+          })
+          .eq('id', userId)
+          .eq('role', 'guest');
+        if (updateErr) throw updateErr;
+      }
 
-      // Fetch the updated profile to ensure it is active and retrieve the fields
       const { data: profile, error: fetchErr } = await d.supabaseAdmin
         .from('profiles')
         .select('id, full_name, preferred_name, role, active, email')
@@ -1053,70 +1137,59 @@ export function createAuthRouter(overrides = {}) {
         .single();
       if (fetchErr) throw fetchErr;
 
-      if (!profile.active) {
-        return res.status(403).json({ error: 'Guest account is disabled.' });
+      if (!profile.active || profile.role !== 'guest') {
+        return res.status(403).json({ error: 'Guest account is disabled or invalid.' });
       }
 
-      // Generate AAL1 session token silently (obtaining both access and refresh tokens)
-      const { data: linkData, error: linkErr } = await d.supabaseAdmin.auth.admin.generateLink({
-        type: 'magiclink',
-        email: user.email,
-      });
-      if (linkErr) throw linkErr;
-
-      const emailOtp = linkData?.properties?.email_otp;
-      if (!emailOtp) throw new Error('Failed to generate login link');
-
-      const { data: sessionData, error: sessionErr } = await d.supabaseAnon.auth.verifyOtp({
-        email: user.email,
-        token: emailOtp,
-        type: 'magiclink',
-      });
-      if (sessionErr) throw sessionErr;
-
-      const access_token = sessionData?.session?.access_token;
-      const refresh_token = sessionData?.session?.refresh_token;
+      const session = await createSessionForUserId(userId, { aal: 'aal1', scope: 'guest' });
 
       res.json({
-        access_token,
-        refresh_token,
+        access_token: session.access_token,
+        refresh_token: session.refresh_token,
         user: {
           id: userId,
           email: profile.email,
           full_name: profile.full_name,
           preferred_name: profile.preferred_name,
-          role: profile.role,
+          role: 'guest',
           active: profile.active,
+          scope: 'guest',
         },
       });
     } catch (e) {
       if (e instanceof z.ZodError) {
-        return res.status(400).json({ error: 'Invalid email address.' });
+        return res.status(400).json({ error: 'Invalid request. invite_token, email required.' });
+      }
+      if (e?.code === 'SECRET_CONFIG') {
+        return res.status(503).json({ error: 'Guest login is not configured.' });
       }
       next(e);
     }
   });
 
   // ── POST /api/auth/refresh ───────────────────────────────────────────────
-  // Rotate refresh token and mint a new access token (Snackify JWT / RDS).
+  // Rotate refresh token; preserve aal from refresh token (never downgrade aal2).
   router.post('/refresh', async (req, res, next) => {
     try {
       const schema = z.object({ refresh_token: z.string().min(20) });
       const { refresh_token } = schema.parse(req.body || {});
-      const rotated = await rotateRefreshToken(refresh_token);
+      let rotated;
+      try {
+        rotated = await rotateRefreshToken(refresh_token);
+      } catch (err) {
+        if (err?.code === 'REFRESH_REUSE') {
+          return res.status(401).json({ error: 'Refresh token reuse detected. Sign in again.' });
+        }
+        throw err;
+      }
       if (!rotated) {
         return res.status(401).json({ error: 'Invalid or expired refresh token.' });
       }
-      let aal = 'aal1';
-      const authHeader = req.header('authorization') || '';
-      if (authHeader.startsWith('Bearer ')) {
-        try {
-          const payload = verifyAccessToken(authHeader.slice(7));
-          if (payload?.aal) aal = payload.aal;
-        } catch {
-          /* expired access token is fine; refresh still proceeds */
-        }
-      }
+
+      // aal comes from the refresh token itself — do not drop aal2→aal1
+      const aal = rotated.aal === 'aal2' ? 'aal2' : 'aal1';
+      const scope = rotated.scope || null;
+
       const { data: userData, error: userErr } = await d.supabaseAdmin.auth.admin.getUserById(
         rotated.userId
       );
@@ -1126,6 +1199,7 @@ export function createAuthRouter(overrides = {}) {
       const session = buildSession(userData.user, {
         aal,
         refreshToken: rotated.refreshToken,
+        scope,
       });
       res.json({
         access_token: session.access_token,
@@ -1146,6 +1220,19 @@ export function createAuthRouter(overrides = {}) {
     try {
       const refresh = req.body?.refresh_token;
       if (refresh) await revokeRefreshToken(refresh);
+
+      const authHeader = req.header('authorization') || '';
+      if (authHeader.startsWith('Bearer ')) {
+        try {
+          const payload = verifyAccessToken(authHeader.slice(7));
+          if (payload?.sub) {
+            await revokeAllSessionsForUser(payload.sub);
+            await bumpSessionVersion(payload.sub);
+          }
+        } catch {
+          /* expired access token — refresh revoke above is still applied */
+        }
+      }
       res.json({ ok: true });
     } catch (e) {
       next(e);

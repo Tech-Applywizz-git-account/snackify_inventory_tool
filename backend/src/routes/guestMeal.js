@@ -1,9 +1,11 @@
 import { Router } from 'express';
+import { issueGuestMealAcceptToken, verifyGuestMealAcceptToken } from '../lib/guestTokens.js';
+import { GUEST_POOL } from '../lib/guestProfiles.js';
+import { sendGuestMealNotificationEmail } from '../lib/microsoftGraph.js';
+import { getSecret } from '../lib/secrets.js';
 import { supabaseAdmin } from '../lib/supabase.js';
 import { authMiddleware, requireRole } from '../middleware/auth.js';
-import { sendGuestMealNotificationEmail } from '../lib/microsoftGraph.js';
 import { CABIN_PRINT_ORDER } from './cron.js';
-import { GUEST_POOL } from '../lib/guestProfiles.js';
 
 const router = Router();
 
@@ -89,10 +91,15 @@ router.post(
       const fallbackTo = (recipients || []).map((r) => r.email).filter(Boolean);
       const { to, cc } = await getMailRecipients('guest_meal', { fallbackTo });
 
-      // Build the accept URL
+      // Build the accept URL with a per-booking signed token (not CRON_SECRET)
       const baseUrl = process.env.APP_URL || 'https://snackify-inventory-tool.onrender.com';
-      const cronSecret = process.env.CRON_SECRET || 'app_wizz_cron_secret_change_in_production';
-      const acceptUrl = `${baseUrl}/api/guest-meal/accept?bookingId=${booking.id}&secret=${cronSecret}`;
+      try {
+        getSecret('GUEST_MEAL_ACCEPT_SECRET');
+      } catch {
+        return res.status(503).json({ error: 'Guest meal accept tokens are not configured.' });
+      }
+      const { token: acceptToken } = issueGuestMealAcceptToken(booking.id);
+      const acceptUrl = `${baseUrl}/api/guest-meal/accept?bookingId=${encodeURIComponent(booking.id)}&token=${encodeURIComponent(acceptToken)}`;
 
       const bookedBy = req.user.full_name || req.user.preferred_name || req.user.email || 'Staff';
 
@@ -121,14 +128,25 @@ router.post(
 // Finds the booking by ID, assigns cabin + token, updates the database, and prints.
 router.get('/accept', async (req, res, next) => {
   try {
-    const { bookingId, secret } = req.query;
-    const cronSecret = process.env.CRON_SECRET || 'app_wizz_cron_secret_change_in_production';
+    const { bookingId, token } = req.query;
 
-    if (!secret || secret !== cronSecret) {
-      return res.status(401).send('<h2>Unauthorized — invalid secret.</h2>');
-    }
     if (!bookingId) {
       return res.status(400).send('<h2>Missing bookingId parameter.</h2>');
+    }
+
+    let acceptSecretOk = true;
+    try {
+      getSecret('GUEST_MEAL_ACCEPT_SECRET');
+    } catch {
+      acceptSecretOk = false;
+    }
+    if (!acceptSecretOk) {
+      return res.status(503).send('<h2>Guest meal accept is not configured.</h2>');
+    }
+
+    const verified = verifyGuestMealAcceptToken(token, bookingId);
+    if (!verified.ok) {
+      return res.status(401).send(`<h2>Unauthorized — ${verified.error}.</h2>`);
     }
 
     // Fetch the booking from database
@@ -142,8 +160,11 @@ router.get('/accept', async (req, res, next) => {
     if (!booking) {
       return res.status(404).send('<h2>Booking not found.</h2>');
     }
+    if (!booking.is_guest) {
+      return res.status(403).send('<h2>Not a guest meal booking.</h2>');
+    }
 
-    // If already accepted, show print receipt directly
+    // Replay-safe: already accepted → show existing token (no re-assign)
     if (booking.token_number && booking.cabin_name) {
       return res.send(buildAcceptedPage(booking, true));
     }
@@ -162,21 +183,29 @@ router.get('/accept', async (req, res, next) => {
     const seqNum = (existingCount || 0) + 1;
     const tokenNumber = generateTokenNumber(booking.meal_date, 'GUEST', seqNum);
 
-    // Update the booking row in meal_bookings
-    const { error: updateErr } = await supabaseAdmin
+    // Conditional update: only if still unaccepted (single-use semantics)
+    const { data: updatedRows, error: updateErr } = await supabaseAdmin
       .from('meal_bookings')
       .update({ token_number: tokenNumber, cabin_name: guestCabin.name })
-      .eq('id', bookingId);
+      .eq('id', bookingId)
+      .is('token_number', null)
+      .select('id, guest_name, choice, meal_date, token_number, cabin_name, is_guest');
 
     if (updateErr) throw updateErr;
 
-    const updatedBooking = {
-      ...booking,
-      token_number: tokenNumber,
-      cabin_name: guestCabin.name,
-    };
+    if (!updatedRows?.length) {
+      const { data: again } = await supabaseAdmin
+        .from('meal_bookings')
+        .select('id, guest_name, choice, meal_date, token_number, cabin_name, is_guest')
+        .eq('id', bookingId)
+        .maybeSingle();
+      if (again?.token_number) {
+        return res.send(buildAcceptedPage(again, true));
+      }
+      return res.status(409).send('<h2>Could not accept booking (conflict).</h2>');
+    }
 
-    res.send(buildAcceptedPage(updatedBooking, false));
+    res.send(buildAcceptedPage(updatedRows[0], false));
   } catch (e) {
     next(e);
   }

@@ -251,7 +251,7 @@ export const authAdmin = {
       const row = await getUserRowById(user.id);
       if (!row) return { data: null, error: { message: 'User not found' } };
       // Full session (access + refresh) — auth routes require both tokens.
-      const refresh_token = await issueRefreshToken(row.id);
+      const refresh_token = await issueRefreshToken(row.id, { aal: 'aal2' });
       const session = buildSession(mapUser(row), {
         aal: 'aal2',
         refreshToken: refresh_token,
@@ -299,7 +299,7 @@ export const authAnon = {
     await ensureTotpSecret(row.id);
     await query(`UPDATE app_users SET last_sign_in_at = now() WHERE id = $1`, [row.id]);
     const fresh = await getUserRowById(row.id);
-    const refresh = await issueRefreshToken(row.id);
+    const refresh = await issueRefreshToken(row.id, { aal: 'aal1' });
     // Password alone → aal1; TOTP challenge upgrades to aal2
     const session = buildSession(mapUser(fresh), { aal: 'aal1', refreshToken: refresh });
     return { data: { session, user: session.user }, error: null };
@@ -321,8 +321,9 @@ export const authAnon = {
     if (!row) return { data: { session: null }, error: { message: 'User not found' } };
     await ensureTotpSecret(row.id);
     const fresh = await getUserRowById(row.id);
-    const refresh = await issueRefreshToken(row.id);
-    const session = buildSession(mapUser(fresh), { aal: 'aal2', refreshToken: refresh });
+    // Magic-link alone is aal1 — must not skip MFA
+    const refresh = await issueRefreshToken(row.id, { aal: 'aal1' });
+    const session = buildSession(mapUser(fresh), { aal: 'aal1', refreshToken: refresh });
     return { data: { session, user: session.user }, error: null };
   },
 };
@@ -360,11 +361,11 @@ export function authAsUser(jwt) {
   };
 }
 
-export async function createSessionForUserId(userId, { aal = 'aal1' } = {}) {
+export async function createSessionForUserId(userId, { aal = 'aal1', scope = null } = {}) {
   const row = await getUserRowById(userId);
   if (!row) throw new Error('User not found');
-  const refresh = await issueRefreshToken(row.id);
-  return buildSession(mapUser(row), { aal, refreshToken: refresh });
+  const refresh = await issueRefreshToken(row.id, { aal, scope });
+  return buildSession(mapUser(row), { aal, refreshToken: refresh, scope });
 }
 
 export { resetMfa, revokeAllSessionsForUser, getMfaProvisioningState, deleteFactor, getVerifiedFactor };
