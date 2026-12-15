@@ -117,7 +117,9 @@ export function getDefaultPassword() {
 }
 
 function getPublicAppUrl() {
-  return (process.env.APP_PUBLIC_URL || 'https://snackify.applywizz.ai').replace(/\/+$/, '');
+  // Production must set APP_PUBLIC_URL explicitly (.env / ECS task def).
+  // Local/test fallback matches .env.example — do not silently send invites to prod.
+  return (process.env.APP_PUBLIC_URL || 'http://localhost:5173').replace(/\/+$/, '');
 }
 
 // Invite emails should always land on the canonical public app URL in production.
