@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { assertCronAuthorized } from '../lib/secrets.js';
 import { computeForecasts, getActionableForecasts } from '../lib/forecast.js';
 import { getAIDecision } from '../lib/recommendations.js';
 import { checkAndNotifyLowStock, sendDailyStockDigest } from '../lib/stockAlerts.js';
@@ -112,10 +113,7 @@ function generateTokenNumber(mealDate, cabinAbbr, sequenceNum) {
 }
 
 router.post('/ai-reminders', async (req, res) => {
-  const secret = req.query.secret || req.body?.secret || req.headers['x-cron-secret'];
-  const cronSecret = process.env.CRON_SECRET || 'app_wizz_cron_secret_change_in_production';
-
-  if (secret !== cronSecret) {
+  if (!assertCronAuthorized(req)) {
     return res.status(401).json({ error: 'Unauthorized' });
   }
 
@@ -293,10 +291,7 @@ async function createCabinMealPrintJobs({
 // Called by pg_cron at 10:59 AM IST every working day (Mon–Fri).
 // Day-shift bookings only → cabin_batch jobs around 11:00 AM IST.
 router.post('/schedule-meal-print', async (req, res) => {
-  const secret = req.query.secret || req.body?.secret || req.headers['x-cron-secret'];
-  const cronSecret = process.env.CRON_SECRET || 'app_wizz_cron_secret_change_in_production';
-
-  if (secret !== cronSecret) {
+  if (!assertCronAuthorized(req)) {
     return res.status(401).json({ error: 'Unauthorized' });
   }
 
@@ -350,10 +345,7 @@ router.post('/schedule-meal-print', async (req, res) => {
 // Called at 10:00 PM IST every working day (Mon–Fri). Skips Sat/Sun.
 // Night-shift bookings only → night_cabin_batch jobs around 10:00 PM IST.
 router.post('/schedule-night-meal-print', async (req, res) => {
-  const secret = req.query.secret || req.body?.secret || req.headers['x-cron-secret'];
-  const cronSecret = process.env.CRON_SECRET || 'app_wizz_cron_secret_change_in_production';
-
-  if (secret !== cronSecret) {
+  if (!assertCronAuthorized(req)) {
     return res.status(401).json({ error: 'Unauthorized' });
   }
 
@@ -411,10 +403,7 @@ router.post('/schedule-night-meal-print', async (req, res) => {
 // POST /api/cron/stock-alerts — daily safety net or triggered checks
 router.post('/stock-alerts', async (req, res, next) => {
   try {
-    const secret = req.query.secret || req.body?.secret || req.headers['x-cron-secret'];
-    const cronSecret = process.env.CRON_SECRET || 'app_wizz_cron_secret_change_in_production';
-
-    if (secret !== cronSecret) {
+    if (!assertCronAuthorized(req)) {
       return res.status(401).json({ error: 'Unauthorized' });
     }
 
@@ -430,10 +419,7 @@ router.post('/stock-alerts', async (req, res, next) => {
 // Telegram message to leadership; silent when nothing needs attention.
 router.post('/stock-digest', async (req, res, next) => {
   try {
-    const secret = req.query.secret || req.body?.secret || req.headers['x-cron-secret'];
-    const cronSecret = process.env.CRON_SECRET || 'app_wizz_cron_secret_change_in_production';
-
-    if (secret !== cronSecret) {
+    if (!assertCronAuthorized(req)) {
       return res.status(401).json({ error: 'Unauthorized' });
     }
 
@@ -449,10 +435,7 @@ router.post('/stock-digest', async (req, res, next) => {
 // Idempotent: re-running the same week upserts, never duplicates.
 router.post('/weekly-forecast', async (req, res, next) => {
   try {
-    const secret = req.query.secret || req.body?.secret || req.headers['x-cron-secret'];
-    const cronSecret = process.env.CRON_SECRET || 'app_wizz_cron_secret_change_in_production';
-
-    if (secret !== cronSecret) {
+    if (!assertCronAuthorized(req)) {
       return res.status(401).json({ error: 'Unauthorized' });
     }
 
@@ -522,10 +505,7 @@ async function sendWeeklyForecastDigest(items, botToken) {
 // (bookings stay open Friday evening through Sunday).
 router.post('/meal-booking-night-shift-report', async (req, res, next) => {
   try {
-    const secret = req.query.secret || req.body?.secret || req.headers['x-cron-secret'];
-    const cronSecret = process.env.CRON_SECRET || 'app_wizz_cron_secret_change_in_production';
-
-    if (secret !== cronSecret) {
+    if (!assertCronAuthorized(req)) {
       return res.status(401).json({ error: 'Unauthorized' });
     }
 
@@ -552,10 +532,7 @@ router.post('/meal-booking-night-shift-report', async (req, res, next) => {
 // Called by pg_cron at 3:30 PM IST everyday.
 router.post('/meal-booking-reminder', async (req, res, next) => {
   try {
-    const secret = req.query.secret || req.body?.secret || req.headers['x-cron-secret'];
-    const cronSecret = process.env.CRON_SECRET || 'app_wizz_cron_secret_change_in_production';
-
-    if (secret !== cronSecret) {
+    if (!assertCronAuthorized(req)) {
       return res.status(401).json({ error: 'Unauthorized' });
     }
 
@@ -679,10 +656,7 @@ router.post('/meal-booking-reminder', async (req, res, next) => {
 // Monday meals are reported on Sunday (bookings stay open Fri–Sun).
 router.post('/meal-booking-night-report', async (req, res, next) => {
   try {
-    const secret = req.query.secret || req.body?.secret || req.headers['x-cron-secret'];
-    const cronSecret = process.env.CRON_SECRET || 'app_wizz_cron_secret_change_in_production';
-
-    if (secret !== cronSecret) {
+    if (!assertCronAuthorized(req)) {
       return res.status(401).json({ error: 'Unauthorized' });
     }
 
@@ -715,10 +689,7 @@ router.post('/meal-booking-night-report', async (req, res, next) => {
 // Called by pg_cron at 7:00 PM IST everyday.
 router.post('/meal-skip-reminder', async (req, res, next) => {
   try {
-    const secret = req.query.secret || req.body?.secret || req.headers['x-cron-secret'];
-    const cronSecret = process.env.CRON_SECRET || 'app_wizz_cron_secret_change_in_production';
-
-    if (secret !== cronSecret) {
+    if (!assertCronAuthorized(req)) {
       return res.status(401).json({ error: 'Unauthorized' });
     }
 
@@ -818,10 +789,7 @@ router.post('/meal-skip-reminder', async (req, res, next) => {
 // Called by pg_cron at 8:20 PM IST everyday.
 router.post('/meal-booking-confirmation', async (req, res, next) => {
   try {
-    const secret = req.query.secret || req.body?.secret || req.headers['x-cron-secret'];
-    const cronSecret = process.env.CRON_SECRET || 'app_wizz_cron_secret_change_in_production';
-
-    if (secret !== cronSecret) {
+    if (!assertCronAuthorized(req)) {
       return res.status(401).json({ error: 'Unauthorized' });
     }
 
@@ -928,10 +896,8 @@ router.post('/meal-booking-confirmation', async (req, res, next) => {
 
 async function monthlyTokenGrant(req, res, next) {
   try {
-    const secret = req.query.secret || req.body?.secret || req.headers['x-cron-secret'];
-    const cronSecret = process.env.CRON_SECRET || 'app_wizz_cron_secret_change_in_production';
     const fromVercelCron = String(req.headers['x-vercel-cron'] || '') === '1';
-    if (!fromVercelCron && secret !== cronSecret) {
+    if (!fromVercelCron && !assertCronAuthorized(req)) {
       return res.status(401).json({ error: 'Unauthorized' });
     }
     const force = req.query.force === '1' || req.body?.force;

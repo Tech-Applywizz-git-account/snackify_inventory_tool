@@ -31,10 +31,8 @@ function getCabinName(bookingCabin, preferredLocation) {
 
 router.post('/sync-missing-cabins', async (req, res, next) => {
   try {
-    const secret = req.query.secret || req.body?.secret || req.headers['x-cron-secret'];
-    const cronSecret = process.env.CRON_SECRET || 'app_wizz_cron_secret_change_in_production';
-
-    if (secret !== cronSecret) {
+    const { assertCronAuthorized } = await import('../lib/secrets.js');
+    if (!assertCronAuthorized(req)) {
       return res.status(401).json({ error: 'Unauthorized' });
     }
 

@@ -6,6 +6,7 @@ import rateLimit from 'express-rate-limit';
 import helmet from 'helmet';
 import morgan from 'morgan';
 
+import { assertRequiredSecretsAtStartup } from './lib/secrets.js';
 import { authMiddleware } from './middleware/auth.js';
 import { errorHandler } from './middleware/errorHandler.js';
 import adminRouter from './routes/admin.js';
@@ -35,6 +36,13 @@ import supportRouter from './routes/support.js';
 import mealCheckinRouter from './features/mealCheckin/router.js';
 import printAgentRouter from './routes/printAgent.js';
 import meRouter from './routes/me.js';
+
+try {
+  assertRequiredSecretsAtStartup();
+} catch (err) {
+  console.error(err.message || err);
+  process.exit(1);
+}
 
 const app = express();
 const PORT = Number(process.env.PORT) || 3000;
