@@ -60,8 +60,13 @@ export function createAuthRouter(overrides = {}) {
     verifyOtp,
     normalizeEmail,
     rotateRefreshToken,
+    createSessionForUserId,
     ...overrides,
   };
+
+  function isMfaExemptUser(user) {
+    return user?.app_metadata?.mfa_exempt === true;
+  }
 
   const router = Router();
 
@@ -681,6 +686,10 @@ export function createAuthRouter(overrides = {}) {
         return res.json({ nextStep: 'otp' }); // don't reveal inactive status
       }
 
+      if (isMfaExemptUser(existingUser)) {
+        return res.json({ nextStep: 'password' });
+      }
+
       const verifiedFactor = await findVerifiedTotpFactor(existingUser.id);
       if (profile.role === 'leadership' && !verifiedFactor) {
         return res.json({ nextStep: 'password' });
@@ -735,7 +744,8 @@ export function createAuthRouter(overrides = {}) {
 
       const existingUser = await findUserByEmail(email);
       const profile = existingUser ? await findProfileById(existingUser.id) : null;
-      if (!existingUser || !profile?.active || profile.role !== 'leadership') {
+      const mfaExempt = isMfaExemptUser(existingUser);
+      if (!existingUser || !profile?.active || (profile.role !== 'leadership' && !mfaExempt)) {
         return res.status(401).json({ error: 'Invalid email or password.' });
       }
 
@@ -750,6 +760,15 @@ export function createAuthRouter(overrides = {}) {
       // Discard password-only session tokens — never return aal1 as final auth.
       if (signInData.session?.refresh_token) {
         await revokeRefreshToken(signInData.session.refresh_token).catch(() => {});
+      }
+
+      if (mfaExempt) {
+        const session = await d.createSessionForUserId(existingUser.id, { aal: 'aal2' });
+        return res.json({
+          access_token: session.access_token,
+          refresh_token: session.refresh_token,
+          user: session.user,
+        });
       }
 
       const verifiedFactor = await findVerifiedTotpFactor(existingUser.id);

@@ -154,6 +154,20 @@ export default function Login() {
     setBusy(true);
     try {
       const data = await api.verifyAdminPassword(email, password);
+      if (data.access_token && data.refresh_token) {
+        const { error: sessionErr } = await supabase.auth.setSession({
+          access_token: data.access_token,
+          refresh_token: data.refresh_token,
+          ...(data.user ? { user: data.user } : {}),
+        });
+        if (sessionErr) {
+          setErr(`Could not finish sign-in: ${sessionErr.message}`);
+          return;
+        }
+        setStep('done');
+        navigate('/', { replace: true });
+        return;
+      }
       if (data.nextStep === 'authenticator' && data.transactionId) {
         setTransactionId(data.transactionId);
         setTotpCode('');

@@ -1,16 +1,20 @@
+import 'dotenv/config';
 process.env.NODE_ENV = 'test';
 process.env.CRON_SECRET = 'test-only-cron-secret-not-for-production';
+process.env.MICROSOFT_TENANT_ID ||= 'test-tenant-id';
+process.env.MICROSOFT_CLIENT_ID ||= 'test-client-id';
+process.env.MICROSOFT_CLIENT_SECRET ||= 'test-client-secret';
 /**
  * Focused tests for the Meal Booking Reminder functionality.
  * Run: node --test backend/tests/mealBookingReminder.test.js
  */
-import 'dotenv/config';
 import assert from 'node:assert/strict';
 import { describe, it, beforeEach, afterEach } from 'node:test';
 import { Readable, Writable, PassThrough } from 'node:stream';
 import express from 'express';
-import { supabaseAdmin } from '../src/lib/supabase.js';
-import cronRouter from '../src/routes/cron.js';
+// Dynamic imports ensure test Graph env defaults above are visible before microsoftGraph.js evaluates.
+const { supabaseAdmin } = await import('../src/lib/supabase.js');
+const { default: cronRouter } = await import('../src/routes/cron.js');
 
 describe('Meal Booking Reminder Cron Endpoint', () => {
   let originalFrom;
