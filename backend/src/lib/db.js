@@ -60,6 +60,113 @@ export async function query(text, params = []) {
   return getPool().query(text, params);
 }
 
+/**
+ * Known json/jsonb columns & RPC args (seed for tests/cold start; augmented by
+ * lazy Postgres introspection so node-pg never formats JS arrays as `{...}`).
+ */
+const JSON_COLUMNS = new Set([
+  'app_users.app_metadata',
+  'app_users.user_metadata',
+  'audit_logs.new_value',
+  'audit_logs.old_value',
+  'bill_items.ai_suggestion',
+  'cafeteria_items.dependencies',
+  'employee_cafeteria_preferences.item_prefs',
+  'employee_daily_learning_logs.new_profile_snapshot',
+  'employee_daily_learning_logs.old_profile_snapshot',
+  'employee_daily_learning_logs.score_changes',
+  'manual_purchases.ai_extracted_json',
+  'meal_booking_duplicate_cleanup_audit.removed_booking',
+  'receipt_design.config',
+  'stock_takes.ai_counts',
+  'stock_takes.diff',
+  'token_usage.lines',
+  'vendor_events.clearance_evidence',
+  'vendor_financial_documents.services',
+  'vendor_operations.attendance_scope',
+  'vendor_operations.auth_input',
+  'vendor_operations.email_recipients',
+  'vendor_operations.email_snapshot',
+  'vendor_operations.request_input',
+  'vendor_operations.request_output',
+  'vendor_service_revisions.booking_roster',
+  'vendor_service_revisions.lines',
+  'vendor_services.lines',
+  'vendor_services.timing',
+]);
+
+const JSON_RPC_ARGS = new Set([
+  'snackify_admin_skip_meal.p_expected',
+  'snackify_spend.p_lines',
+]);
+
+let schemaLoaded = false;
+let schemaLoading = null;
+
+async function ensureJsonSchemaLoaded() {
+  if (schemaLoaded || !process.env.DATABASE_URL) return;
+  if (schemaLoading) return schemaLoading;
+  schemaLoading = (async () => {
+    try {
+      const colRes = await query(
+        `SELECT table_name, column_name
+         FROM information_schema.columns
+         WHERE table_schema = 'public' AND data_type IN ('json', 'jsonb')`
+      );
+      for (const r of colRes.rows) {
+        JSON_COLUMNS.add(`${r.table_name}.${r.column_name}`);
+      }
+      const rpcRes = await query(
+        `SELECT p.proname, p.proargnames, COALESCE(p.proallargtypes, p.proargtypes::oid[]) AS argtypes
+         FROM pg_proc p
+         JOIN pg_namespace n ON n.oid = p.pronamespace
+         WHERE n.nspname = 'public' AND p.proargnames IS NOT NULL`
+      );
+      for (const r of rpcRes.rows) {
+        const names = r.proargnames || [];
+        const types = r.argtypes || [];
+        for (let i = 0; i < names.length; i += 1) {
+          // 114 = json, 3802 = jsonb
+          if (Number(types[i]) === 114 || Number(types[i]) === 3802) {
+            JSON_RPC_ARGS.add(`${r.proname}.${names[i]}`);
+          }
+        }
+      }
+      schemaLoaded = true;
+    } catch {
+      // Fall back to static map cleanly when DB is offline / in unit tests
+    } finally {
+      schemaLoading = null;
+    }
+  })();
+  return schemaLoading;
+}
+
+function serializeParamValue(val, isJsonTarget) {
+  if (val === undefined) return null;
+  if (val === null) return null;
+  if (isJsonTarget) {
+    if (typeof val === 'string') {
+      try {
+        JSON.parse(val);
+        return val;
+      } catch {
+        return JSON.stringify(val);
+      }
+    }
+    if (val instanceof Date || Buffer.isBuffer(val)) return val;
+    return JSON.stringify(val);
+  }
+  // Safety fallback for uncached jsonb columns holding arrays of objects
+  if (
+    Array.isArray(val) &&
+    val.some((item) => item && typeof item === 'object' && !(item instanceof Date))
+  ) {
+    return JSON.stringify(val);
+  }
+  return val;
+}
+
 function quoteIdent(name) {
   if (!/^[a-zA-Z_][a-zA-Z0-9_]*$/.test(name)) {
     throw new Error(`Invalid identifier: ${name}`);
@@ -474,6 +581,7 @@ class MutationQuery extends QueryBase {
 
   async execute() {
     try {
+      await ensureJsonSchemaLoaded();
       const params = [];
       let sql = '';
 
@@ -484,7 +592,7 @@ class MutationQuery extends QueryBase {
         const colSql = keys.map(quoteIdent).join(', ');
         const valueGroups = rows.map((row) => {
           const ph = keys.map((k) => {
-            params.push(row[k] === undefined ? null : row[k]);
+            params.push(serializeParamValue(row[k], JSON_COLUMNS.has(`${this.table}.${k}`)));
             return `$${params.length}`;
           });
           return `(${ph.join(', ')})`;
@@ -508,7 +616,7 @@ class MutationQuery extends QueryBase {
         const keys = Object.keys(this.payload || {});
         if (!keys.length) return { data: null, error: { message: 'Empty update' } };
         const sets = keys.map((k) => {
-          params.push(this.payload[k]);
+          params.push(serializeParamValue(this.payload[k], JSON_COLUMNS.has(`${this.table}.${k}`)));
           return `${quoteIdent(k)} = $${params.length}`;
         });
         sql = `UPDATE ${quoteIdent(this.table)} SET ${sets.join(', ')}${this._compilePreds(params)}`;
@@ -560,8 +668,9 @@ export async function rpc(fnName, args = {}) {
   if (!/^[a-zA-Z_][a-zA-Z0-9_]*$/.test(fnName)) {
     return { data: null, error: { message: 'Invalid RPC name' } };
   }
+  await ensureJsonSchemaLoaded();
   const keys = Object.keys(args);
-  const params = keys.map((k) => args[k]);
+  const params = keys.map((k) => serializeParamValue(args[k], JSON_RPC_ARGS.has(`${fnName}.${k}`)));
   const named = keys.map((k, i) => `${quoteIdent(k)} := $${i + 1}`);
   const sql =
     keys.length === 0
@@ -584,7 +693,14 @@ export function from(table) {
 }
 
 /** Exported for unit tests */
-export const __test = { parseSelectSpec, singularize, splitSelectParts };
+export const __test = {
+  parseSelectSpec,
+  singularize,
+  splitSelectParts,
+  serializeParamValue,
+  JSON_COLUMNS,
+  JSON_RPC_ARGS,
+};
 
 export const db = { from, rpc, query, getPool };
 export default db;
