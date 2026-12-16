@@ -1,0 +1,85 @@
+name: Deploy to AWS EC2
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-aws-main
+  cancel-in-progress: false
+
+jobs:
+  test-build-deploy:
+    name: Test, build & deploy to EC2
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: |
+            backend/package-lock.json
+            frontend/package-lock.json
+
+      - name: Install & test backend
+        working-directory: backend
+        env:
+          NODE_ENV: test
+        run: |
+          npm ci
+          npm test
+
+      - name: Install & build frontend
+        working-directory: frontend
+        env:
+          VITE_API_BASE_URL: ''
+          VITE_VAPID_PUBLIC_KEY: ${{ vars.VITE_VAPID_PUBLIC_KEY }}
+          VITE_BILLS_PUBLIC_BASE_URL: ${{ vars.VITE_BILLS_PUBLIC_BASE_URL }}
+        run: |
+          npm ci
+          npm run build
+          tar -C . -czf /tmp/snackify-dist.tgz dist
+
+      - name: Validate AWS deploy secrets
+        env:
+          EC2_HOST: ${{ secrets.EC2_HOST }}
+          EC2_USER: ${{ secrets.EC2_USER }}
+          EC2_SSH_KEY: ${{ secrets.EC2_SSH_KEY }}
+        run: |
+          : "${EC2_HOST:?Set repository secret EC2_HOST (e.g. 16.4.1.34)}"
+          : "${EC2_USER:?Set repository secret EC2_USER (e.g. ubuntu)}"
+          : "${EC2_SSH_KEY:?Set repository secret EC2_SSH_KEY (PEM private key)}"
+
+      - name: Deploy to EC2 over SSH
+        env:
+          EC2_HOST: ${{ secrets.EC2_HOST }}
+          EC2_USER: ${{ secrets.EC2_USER }}
+          EC2_SSH_KEY: ${{ secrets.EC2_SSH_KEY }}
+        run: |
+          mkdir -p ~/.ssh
+          chmod 700 ~/.ssh
+          trap 'rm -f ~/.ssh/deploy_key' EXIT
+          printf '%s\n' "$EC2_SSH_KEY" | tr -d '\r' > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+
+          scp -i ~/.ssh/deploy_key -o StrictHostKeyChecking=accept-new \
+            /tmp/snackify-dist.tgz \
+            aws/scripts/deploy-ec2.sh \
+            "${EC2_USER}@${EC2_HOST}:/tmp/"
+
+          ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=accept-new \
+            "${EC2_USER}@${EC2_HOST}" \
+            "sed -i 's/\r\$//' /tmp/deploy-ec2.sh && bash /tmp/deploy-ec2.sh /tmp/snackify-dist.tgz && rm -f /tmp/deploy-ec2.sh"
+
+      - name: Verify live HTTPS health
+        run: |
+          curl -fsS https://snackify.applywizz.ai/health
+          echo ""
