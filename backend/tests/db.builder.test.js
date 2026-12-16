@@ -115,3 +115,31 @@ test('printAgentAuth rejects missing token', async () => {
   assert.equal(status, 401);
   assert.match(body.error, /Invalid print agent token/i);
 });
+
+test('serializeParamValue serializes jsonb arrays/objects while keeping text[] arrays intact', async () => {
+  const { __test } = await import('../src/lib/db.js');
+  const lines = [{ name: 'Espresso', qty: 1, tokens: 5 }];
+  assert.equal(
+    __test.serializeParamValue(lines, __test.JSON_RPC_ARGS.has('snackify_spend.p_lines')),
+    JSON.stringify(lines)
+  );
+  assert.equal(
+    __test.serializeParamValue([], __test.JSON_COLUMNS.has('token_usage.lines')),
+    '[]'
+  );
+  assert.equal(
+    __test.serializeParamValue('plain-status', __test.JSON_COLUMNS.has('audit_logs.new_value')),
+    '"plain-status"'
+  );
+  assert.equal(
+    __test.serializeParamValue('{"a":1}', __test.JSON_COLUMNS.has('audit_logs.new_value')),
+    '{"a":1}'
+  );
+
+  // text[] column (not in JSON_COLUMNS) must remain a native JS Array for node-pg
+  const prefs = ['tea', 'coffee'];
+  assert.deepEqual(
+    __test.serializeParamValue(prefs, __test.JSON_COLUMNS.has('employee_cafeteria_preferences.drink_prefs')),
+    prefs
+  );
+});
