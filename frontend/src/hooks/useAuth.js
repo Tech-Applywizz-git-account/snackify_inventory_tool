@@ -15,16 +15,27 @@ async function tryAutoSubscribePush(session) {
   }
 }
 
-/** Try to read AAL from the JWT's aal claim directly (no network call) */
-function readAalFromSession(session) {
+function decodeSessionPayload(session) {
   try {
     const token = session?.access_token;
     if (!token) return null;
-    const payload = JSON.parse(atob(token.split('.')[1]));
-    return payload.aal || null;
+    const part = token.split('.')[1];
+    if (!part) return null;
+    const base64 = part.replace(/-/g, '+').replace(/_/g, '/');
+    const padded = base64 + '='.repeat((4 - (base64.length % 4)) % 4);
+    return JSON.parse(atob(padded));
   } catch {
     return null;
   }
+}
+
+/** Try to read AAL from the JWT's aal claim directly (no network call) */
+function readAalFromSession(session) {
+  return decodeSessionPayload(session)?.aal || null;
+}
+
+function readUserIdFromSession(session) {
+  return session?.user?.id || decodeSessionPayload(session)?.sub || null;
 }
 
 const AuthContext = createContext(null);
@@ -53,6 +64,7 @@ function useAuthValue() {
       if (!bootstrapped.current && !cancelled) {
         console.warn('[useAuth] Safety timeout — forcing loading=false after 6s');
         bootstrapped.current = true;
+        setProfileLoading(false);
         setLoading(false);
       }
     }, 6000);
@@ -73,10 +85,11 @@ function useAuthValue() {
         setSession(sess);
         syncImpersonation(sess);
 
-        if (sess) {
+        const userId = readUserIdFromSession(sess);
+        if (sess && userId) {
           console.log('[useAuth] session exists, checking AAL + profile');
           checkAal(sess);
-          await loadProfile(sess.user.id);
+          await loadProfile(userId);
         } else {
           setProfileLoading(false);
         }
@@ -86,6 +99,7 @@ function useAuthValue() {
         bootstrapped.current = true;
         if (!cancelled) {
           console.log('[useAuth] setting loading=false');
+          setProfileLoading(false);
           setLoading(false);
         }
       }
@@ -119,13 +133,16 @@ function useAuthValue() {
 
     const { data: sub } = supabase.auth.onAuthStateChange(async (_event, newSession) => {
       console.log('[useAuth] onAuthStateChange:', _event, !!newSession);
-      if (newSession) {
+      const userId = readUserIdFromSession(newSession);
+      if (newSession && userId) {
         const jwtAal = readAalFromSession(newSession) || 'aal1';
         setAal(jwtAal);
         setSession(newSession);
         syncImpersonation(newSession);
         setProfileLoading(true);
-        loadProfile(newSession.user.id).finally(() => setProfileLoading(false));
+        loadProfile(userId).finally(() => {
+          if (!cancelled) setProfileLoading(false);
+        });
         if (jwtAal === 'aal2') tryAutoSubscribePush(newSession);
       } else {
         setSession(null);

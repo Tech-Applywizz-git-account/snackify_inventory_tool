@@ -167,7 +167,11 @@ export async function bumpSessionVersion(userId) {
   return rows[0]?.session_version ?? null;
 }
 
-/** Compat: listFactors shape for old admin/auth routes. */
+/**
+ * Compat: listFactors shape for old admin/auth routes.
+ * Only users with mfa_enrolled_at set are treated as verified; unenrolled or
+ * recently reset users must appear as unverified so they get QR enrollment.
+ */
 export async function listFactors(userId) {
   const { rows } = await query(
     `SELECT id, mfa_enrolled_at, mfa_totp_secret IS NOT NULL AS has_secret

@@ -1,0 +1,26 @@
+# Install on EC2:
+#   sudo cp aws/systemd/snackify-api.service /etc/systemd/system/snackify-api.service
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable --now snackify-api
+#   sudo journalctl -u snackify-api -f
+
+[Unit]
+Description=Snackify Express API
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=ubuntu
+WorkingDirectory=/home/ubuntu/snackify_inventory_tool/backend
+EnvironmentFile=/home/ubuntu/snackify_inventory_tool/backend/.env
+Environment=NODE_ENV=production
+Environment=PATH=/home/ubuntu/.nvm/versions/node/v22.24.0/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+ExecStart=/home/ubuntu/.nvm/versions/node/v22.24.0/bin/node src/server.js
+Restart=always
+RestartSec=3
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

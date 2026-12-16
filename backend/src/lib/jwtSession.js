@@ -40,7 +40,10 @@ function hashToken(token) {
 /**
  * Issue refresh token as signed JWT (carries aal) + persist hash in auth_sessions.
  */
-export async function issueRefreshToken(userId, { userAgent = null, aal = 'aal1', scope = null } = {}) {
+export async function issueRefreshToken(
+  userId,
+  { userAgent = null, aal = 'aal1', scope = null, queryFn = query } = {}
+) {
   const jti = crypto.randomBytes(24).toString('base64url');
   const expiresAt = new Date(Date.now() + REFRESH_TTL_DAYS * 24 * 60 * 60 * 1000);
   const raw = jwt.sign(
@@ -59,7 +62,7 @@ export async function issueRefreshToken(userId, { userAgent = null, aal = 'aal1'
     }
   );
   const tokenHash = hashToken(raw);
-  await query(
+  await queryFn(
     `INSERT INTO auth_sessions (user_id, token_hash, expires_at, user_agent)
      VALUES ($1, $2, $3, $4)`,
     [userId, tokenHash, expiresAt.toISOString(), userAgent]
@@ -69,20 +72,24 @@ export async function issueRefreshToken(userId, { userAgent = null, aal = 'aal1'
 
 /**
  * Rotate refresh token. Detects reuse of already-revoked tokens and revokes all sessions.
- * Preserves aal/scope from the refresh JWT (never silently upgrades; never drops aal2→aal1).
+ * Supports both signed Snackify JWT refresh tokens and migrated legacy Supabase GoTrue
+ * opaque refresh tokens (stored as sha256 or legacy:gotrue:<sha256> in auth_sessions).
+ * Preserves aal/scope (never silently upgrades; never drops aal2→aal1).
  */
-export async function rotateRefreshToken(raw) {
+export async function rotateRefreshToken(raw, { queryFn = query } = {}) {
   if (!raw || typeof raw !== 'string') return null;
   const tokenHash = hashToken(raw);
+  const legacyHash = `legacy:gotrue:${tokenHash}`;
 
-  // Reuse detection: hash exists but already revoked
-  const { rows: anyRows } = await query(
-    `SELECT * FROM auth_sessions WHERE token_hash = $1 LIMIT 1`,
-    [tokenHash]
+  const { rows: anyRows } = await queryFn(
+    `SELECT * FROM auth_sessions WHERE token_hash = $1 OR token_hash = $2 LIMIT 1`,
+    [tokenHash, legacyHash]
   );
   const existing = anyRows[0];
+
+  // Reuse detection: hash exists but already revoked
   if (existing?.revoked_at) {
-    await revokeAllSessionsForUser(existing.user_id);
+    await revokeAllSessionsForUser(existing.user_id, { queryFn });
     const err = new Error('Refresh token reuse detected');
     err.code = 'REFRESH_REUSE';
     err.status = 401;
@@ -90,37 +97,62 @@ export async function rotateRefreshToken(raw) {
   }
 
   let payload = null;
+  let isLegacyOpaque = false;
   try {
     payload = jwt.verify(raw, secret(), { issuer: 'snackify', audience: 'refresh' });
   } catch {
-    // Legacy opaque refresh tokens: allow rotation only if active row exists
-    if (!existing) return null;
-    await query(`UPDATE auth_sessions SET revoked_at = now() WHERE id = $1`, [existing.id]);
-    const next = await issueRefreshToken(existing.user_id, { aal: 'aal1' });
-    return { userId: existing.user_id, refreshToken: next, aal: 'aal1', scope: null };
+    isLegacyOpaque = true;
   }
 
-  if (payload?.typ !== 'refresh' || !payload.sub) return null;
-
   if (!existing) return null;
-  if (String(existing.user_id) !== String(payload.sub)) return null;
+  if (existing.expires_at && new Date(existing.expires_at).getTime() <= Date.now()) {
+    return null;
+  }
 
-  await query(`UPDATE auth_sessions SET revoked_at = now() WHERE id = $1`, [existing.id]);
+  if (!isLegacyOpaque) {
+    if (payload?.typ !== 'refresh' || !payload.sub) return null;
+    if (String(existing.user_id) !== String(payload.sub)) return null;
+  }
 
-  const aal = payload.aal === 'aal2' ? 'aal2' : 'aal1';
-  const scope = payload.scope || null;
-  const next = await issueRefreshToken(existing.user_id, { aal, scope });
+  // Atomically claim & revoke the current refresh token so concurrent requests cannot double-rotate
+  const { rows: claimed } = await queryFn(
+    `UPDATE auth_sessions SET revoked_at = now()
+     WHERE id = $1 AND revoked_at IS NULL
+     RETURNING id`,
+    [existing.id]
+  );
+  if (!claimed[0]) {
+    await revokeAllSessionsForUser(existing.user_id, { queryFn });
+    const err = new Error('Refresh token reuse detected');
+    err.code = 'REFRESH_REUSE';
+    err.status = 401;
+    throw err;
+  }
+
+  const aal = isLegacyOpaque
+    ? existing.aal === 'aal2'
+      ? 'aal2'
+      : 'aal1'
+    : payload.aal === 'aal2'
+      ? 'aal2'
+      : 'aal1';
+  const scope = isLegacyOpaque ? existing.scope || null : payload.scope || null;
+  const next = await issueRefreshToken(existing.user_id, { aal, scope, queryFn });
   return { userId: existing.user_id, refreshToken: next, aal, scope };
 }
 
-export async function revokeRefreshToken(raw) {
+export async function revokeRefreshToken(raw, { queryFn = query } = {}) {
   if (!raw) return;
   const tokenHash = hashToken(raw);
-  await query(`UPDATE auth_sessions SET revoked_at = now() WHERE token_hash = $1`, [tokenHash]);
+  const legacyHash = `legacy:gotrue:${tokenHash}`;
+  await queryFn(
+    `UPDATE auth_sessions SET revoked_at = now() WHERE token_hash = $1 OR token_hash = $2`,
+    [tokenHash, legacyHash]
+  );
 }
 
-export async function revokeAllSessionsForUser(userId) {
-  await query(
+export async function revokeAllSessionsForUser(userId, { queryFn = query } = {}) {
+  await queryFn(
     `UPDATE auth_sessions SET revoked_at = now()
      WHERE user_id = $1 AND revoked_at IS NULL`,
     [userId]

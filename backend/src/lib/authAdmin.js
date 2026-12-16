@@ -296,7 +296,9 @@ export const authAnon = {
     }
 
     clearLoginFailures(email);
-    await ensureTotpSecret(row.id);
+    // Do NOT mint MFA secrets on password login — that would replace migrated
+    // Supabase TOTP secrets and force re-enrollment. Secrets are minted only
+    // via explicit enroll / admin createUser / resetMfa.
     await query(`UPDATE app_users SET last_sign_in_at = now() WHERE id = $1`, [row.id]);
     const fresh = await getUserRowById(row.id);
     const refresh = await issueRefreshToken(row.id, { aal: 'aal1' });
@@ -319,7 +321,7 @@ export const authAnon = {
     magicLinkStore.delete(String(token));
     const row = await getUserRowById(entry.userId);
     if (!row) return { data: { session: null }, error: { message: 'User not found' } };
-    await ensureTotpSecret(row.id);
+    // Same as password login: never mint/rotate TOTP here.
     const fresh = await getUserRowById(row.id);
     // Magic-link alone is aal1 — must not skip MFA
     const refresh = await issueRefreshToken(row.id, { aal: 'aal1' });

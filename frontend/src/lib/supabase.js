@@ -6,7 +6,7 @@ import { sessionStore } from './session.js';
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL || '';
 
-async function api(path, options = {}) {
+async function api(path, options = {}, _retried = false) {
   const { data: sessWrap } = await sessionStore.getSession();
   const token = sessWrap?.session?.access_token;
   const res = await fetch(`${API_BASE}${path}`, {
@@ -17,6 +17,12 @@ async function api(path, options = {}) {
       ...(options.headers || {}),
     },
   });
+  if (res.status === 401 && !_retried) {
+    const refreshed = await sessionStore.refreshSession();
+    if (refreshed?.data?.session?.access_token) {
+      return api(path, options, true);
+    }
+  }
   const body = await res.json().catch(() => ({}));
   if (!res.ok) {
     return { data: null, error: { message: body.error || res.statusText } };

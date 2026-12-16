@@ -7,20 +7,48 @@ const { Pool } = pg;
 
 let pool;
 
+/**
+ * Newer node-pg treats sslmode=require as verify-full, which fails on RDS
+ * (Amazon CA / intermediate chain). Prefer explicit ssl + rejectUnauthorized:false
+ * when DB_SSL=true, and strip sslmode from the URL so it cannot override.
+ */
+function poolConnectionConfig() {
+  let connectionString =
+    process.env.DATABASE_URL || 'postgres://snackify:snackify@127.0.0.1:5432/snackify';
+  const wantSsl =
+    process.env.DB_SSL === 'true' ||
+    /[?&]sslmode=/i.test(connectionString) ||
+    /[?&]ssl=true\b/i.test(connectionString);
+
+  if (wantSsl) {
+    connectionString = connectionString
+      .replace(/[?&]sslmode=[^&]*/gi, '')
+      .replace(/[?&]ssl=true\b/gi, '')
+      .replace(/[?&]uselibpqcompat=[^&]*/gi, '')
+      .replace(/\?&+/g, '?')
+      .replace(/[?&]$/g, '');
+  }
+
+  return {
+    connectionString,
+    ssl: wantSsl ? { rejectUnauthorized: false } : undefined,
+  };
+}
+
 export function getPool() {
   if (pool) return pool;
-  const connectionString = process.env.DATABASE_URL;
-  if (!connectionString) {
+  if (!process.env.DATABASE_URL) {
     console.warn(
       '[db] DATABASE_URL missing — set postgres://… for RDS/local. API DB calls will fail.'
     );
   }
+  const { connectionString, ssl } = poolConnectionConfig();
   pool = new Pool({
-    connectionString: connectionString || 'postgres://snackify:snackify@127.0.0.1:5432/snackify',
+    connectionString,
     max: Number(process.env.DB_POOL_MAX || 10),
     idleTimeoutMillis: 30_000,
     connectionTimeoutMillis: 10_000,
-    ssl: process.env.DB_SSL === 'true' ? { rejectUnauthorized: false } : undefined,
+    ssl,
   });
   pool.on('error', (err) => {
     console.error('[db] unexpected pool error', err.message);

@@ -60,8 +60,14 @@ CREATE TABLE IF NOT EXISTS public.auth_sessions (
   expires_at timestamptz NOT NULL,
   revoked_at timestamptz,
   user_agent text,
+  aal text NOT NULL DEFAULT 'aal1',
+  scope text,
   created_at timestamptz NOT NULL DEFAULT now()
 );
+
+ALTER TABLE public.auth_sessions
+  ADD COLUMN IF NOT EXISTS aal text NOT NULL DEFAULT 'aal1',
+  ADD COLUMN IF NOT EXISTS scope text;
 
 CREATE INDEX IF NOT EXISTS idx_auth_sessions_user ON public.auth_sessions(user_id);
 

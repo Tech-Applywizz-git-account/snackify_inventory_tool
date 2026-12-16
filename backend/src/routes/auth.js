@@ -59,6 +59,7 @@ export function createAuthRouter(overrides = {}) {
     generateOtp,
     verifyOtp,
     normalizeEmail,
+    rotateRefreshToken,
     ...overrides,
   };
 
@@ -1178,13 +1179,14 @@ export function createAuthRouter(overrides = {}) {
 
   // ── POST /api/auth/refresh ───────────────────────────────────────────────
   // Rotate refresh token; preserve aal from refresh token (never downgrade aal2).
+  // Accepts both Snackify JWT refresh tokens and 12-char migrated Supabase GoTrue tokens.
   router.post('/refresh', async (req, res, next) => {
     try {
-      const schema = z.object({ refresh_token: z.string().min(20) });
+      const schema = z.object({ refresh_token: z.string().min(8) });
       const { refresh_token } = schema.parse(req.body || {});
       let rotated;
       try {
-        rotated = await rotateRefreshToken(refresh_token);
+        rotated = await d.rotateRefreshToken(refresh_token);
       } catch (err) {
         if (err?.code === 'REFRESH_REUSE') {
           return res.status(401).json({ error: 'Refresh token reuse detected. Sign in again.' });
@@ -1202,7 +1204,7 @@ export function createAuthRouter(overrides = {}) {
       const { data: userData, error: userErr } = await d.supabaseAdmin.auth.admin.getUserById(
         rotated.userId
       );
-      if (userErr || !userData?.user) {
+      if (userErr || !userData?.user || userData.user.banned) {
         return res.status(401).json({ error: 'User not found for refresh token.' });
       }
       const session = buildSession(userData.user, {
