@@ -7,7 +7,7 @@ import {
   buildBillObjectKey,
   validateBillUpload,
 } from '../lib/billUpload.js';
-import { getBillPublicUrl } from '../lib/s3Bills.js';
+import { getBillPublicUrl, resolveBillUrl } from '../lib/s3Bills.js';
 import { fileUrlCompletion, visionCompletion } from '../lib/openai.js';
 import { processInvoiceItems, saveConversions } from '../lib/productConversion.js';
 import { supabaseAdmin } from '../lib/supabase.js';
@@ -397,7 +397,13 @@ router.get('/', requireRole(...BILL_ROLES.list), async (_req, res, next) => {
       .select('*, bill_items(*)')
       .order('created_at', { ascending: false });
     if (error) throw error;
-    res.json(data);
+    const rows = await Promise.all(
+      (data || []).map(async (bill) => ({
+        ...bill,
+        file_url: await resolveBillUrl(bill.file_url),
+      }))
+    );
+    res.json(rows);
   } catch (e) {
     next(e);
   }
@@ -451,7 +457,7 @@ router.get('/vendor-summary', requireRole('finance', 'leadership'), async (req, 
         invoice_number: bill.invoice_number,
         bill_date: bill.bill_date,
         grand_total: bill.grand_total,
-        file_url: bill.file_url,
+        file_url: await resolveBillUrl(bill.file_url),
         created_at: bill.created_at,
         verification_status: bill.verification_status,
         approval_status: bill.approval_status,

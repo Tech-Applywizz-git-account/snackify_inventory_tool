@@ -5,6 +5,7 @@
 
 import { Router } from 'express';
 import { applyPurchaseToInventory } from '../lib/applyPurchase.js';
+import { resolveBillUrl } from '../lib/s3Bills.js';
 import { supabaseAdmin } from '../lib/supabase.js';
 import { requireRole } from '../middleware/auth.js';
 
@@ -39,7 +40,15 @@ router.get(
       const { data, error } = await query;
       if (error) throw error;
 
-      res.json({ purchases: data || [], count: data?.length || 0 });
+      const purchases = await Promise.all(
+        (data || []).map(async (p) => ({
+          ...p,
+          payment_screenshot_url: await resolveBillUrl(p.payment_screenshot_url),
+          item_photo_url: await resolveBillUrl(p.item_photo_url),
+        }))
+      );
+
+      res.json({ purchases, count: purchases.length });
     } catch (e) {
       next(e);
     }
@@ -66,7 +75,11 @@ router.get(
         return res.status(403).json({ error: 'You can only view your own submissions' });
       }
 
-      res.json(data);
+      res.json({
+        ...data,
+        payment_screenshot_url: await resolveBillUrl(data.payment_screenshot_url),
+        item_photo_url: await resolveBillUrl(data.item_photo_url),
+      });
     } catch (e) {
       next(e);
     }

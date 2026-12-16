@@ -143,3 +143,16 @@ test('serializeParamValue serializes jsonb arrays/objects while keeping text[] a
     prefs
   );
 });
+
+test('pg DATE OID 1082 parser returns raw YYYY-MM-DD strings', async () => {
+  const pg = (await import('pg')).default;
+  await import('../src/lib/db.js');
+  const parser = pg.types.getTypeParser(1082);
+  assert.equal(parser('2026-12-17'), '2026-12-17');
+});
+
+test('FK_RELATIONS maps non-singularized embeds like bill_uploads -> bill_items', async () => {
+  const { __test } = await import('../src/lib/db.js');
+  assert.equal(__test.FK_RELATIONS.get('bill_items->bill_uploads'), 'bill_id');
+  assert.equal(__test.FK_RELATIONS.get('meal_checkins->meal_bookings'), 'meal_booking_id');
+});

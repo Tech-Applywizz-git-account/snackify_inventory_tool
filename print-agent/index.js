@@ -110,13 +110,19 @@ async function pollApiOnce() {
         console.log(`[print-agent] ⏭ meal job ${job.id} already claimed`);
         continue;
       }
-      await executePrintJob(job);
-      await apiFetch('/api/print/ack', {
-        method: 'POST',
-        body: JSON.stringify({ kind: 'meal_print_job', id: job.id, status: 'printed' }),
-      });
+      await executePrintJob(job, { alreadyClaimed: true });
     } catch (err) {
       console.error('[print-agent] meal job failed:', job.id, err.message);
+      await apiFetch('/api/print/ack', {
+        method: 'POST',
+        body: JSON.stringify({
+          kind: 'meal_print_job',
+          id: job.id,
+          status: 'failed',
+          retryable: true,
+          error_message: err.message,
+        }),
+      }).catch(() => {});
     }
   }
 
@@ -142,6 +148,10 @@ async function pollApiOnce() {
       });
     } catch (err) {
       console.error('[print-agent] token_usage failed:', row.id, err.message);
+      await apiFetch('/api/print/ack', {
+        method: 'POST',
+        body: JSON.stringify({ kind: 'token_usage', id: row.id, status: 'failed', error: err.message }),
+      }).catch(() => {});
     }
   }
 
@@ -159,6 +169,10 @@ async function pollApiOnce() {
       });
     } catch (err) {
       console.error('[print-agent] request print failed:', reqRow.id, err.message);
+      await apiFetch('/api/print/ack', {
+        method: 'POST',
+        body: JSON.stringify({ kind: 'request', id: reqRow.id, status: 'failed' }),
+      }).catch(() => {});
     }
   }
 }
@@ -837,7 +851,7 @@ async function printOrderReceipt(order, { night = false, source = 'realtime' } =
     printedOrderNumbers.add(printClaim);
     savePrinted();
     releaseOrderPrintClaim(printClaim);
-    if (order.token_usage_id) {
+    if (supabase && order.token_usage_id) {
       await supabase.from('token_usage').update({
         print_status: 'printed',
         printed_at: new Date().toISOString(),
@@ -848,13 +862,14 @@ async function printOrderReceipt(order, { night = false, source = 'realtime' } =
   } catch (err) {
     releaseOrderPrintClaim(printClaim);
     console.error(`[print-agent] Failed to print ${label}:`, err.message);
-    if (order.token_usage_id) {
+    if (supabase && order.token_usage_id) {
       await supabase.from('token_usage').update({
         print_status: 'failed',
         print_retryable: true,
         print_error: err.message,
       }).eq('id', order.token_usage_id);
     }
+    if (USE_API_POLL) throw err;
   }
 }
 
@@ -955,6 +970,26 @@ function startListening() {
 // second job/restart from printing the same token again after an uncertain print.
 // Explicit reprint jobs bypass this protection by design.
 async function claimMealBookingForPrint(booking) {
+  if (USE_API_POLL) {
+    try {
+      const res = await apiFetch('/api/print/meal-booking/claim', {
+        method: 'POST',
+        body: JSON.stringify({
+          id: booking.id,
+          meal_date: booking.meal_date,
+          cabin_name: booking.cabin_name,
+        }),
+      });
+      if (!res?.claimed) {
+        console.log(`[print-agent] ⏭ Skipping already printed/claimed meal token #${booking.token_number || booking.id}`);
+      }
+      return Boolean(res?.claimed);
+    } catch (err) {
+      console.error(`[print-agent] Failed to claim meal token ${booking.token_number || booking.id}:`, err.message);
+      return false;
+    }
+  }
+
   const { data: claimed, error } = await supabase
     .from('meal_bookings')
     .update({
@@ -982,6 +1017,13 @@ async function claimMealBookingForPrint(booking) {
 }
 
 async function rollbackMealBookingClaim(booking) {
+  if (USE_API_POLL) {
+    await apiFetch('/api/print/meal-booking/rollback', {
+      method: 'POST',
+      body: JSON.stringify({ id: booking.id }),
+    });
+    return;
+  }
   // Only roll back our initial claim. If another process has already changed the
   // count, leave it alone so we never accidentally erase a legitimate reprint.
   await supabase
@@ -1016,16 +1058,21 @@ async function claimMealPrintJob(job) {
   return true;
 }
 
-async function executePrintJob(job) {
+async function executePrintJob(job, { alreadyClaimed = false } = {}) {
 
   console.log(`[print-agent] ▶ Starting print job: ${job.cabin_name} (${job.print_type})`);
 
-  if (!(await claimMealPrintJob(job))) return;
+  if (!alreadyClaimed && !(await claimMealPrintJob(job))) return;
 
   try {
     let bookings = [];
+    let profileMap = {};
 
-    if (job.print_type === 'reprint' && job.booking_user_id) {
+    if (USE_API_POLL) {
+      const data = await apiFetch(`/api/print/meal-job/${encodeURIComponent(job.id)}/bookings`);
+      bookings = data?.bookings || [];
+      profileMap = data?.profileMap || {};
+    } else if (job.print_type === 'reprint' && job.booking_user_id) {
       // Single reprint for one employee
       const { data } = await supabase
         .from('meal_bookings')
@@ -1068,21 +1115,35 @@ async function executePrintJob(job) {
 
     if (bookings.length === 0) {
       console.log(`[print-agent] ⚠ No bookings to print for job ${job.id}`);
-      await supabase
-        .from('meal_print_jobs')
-        .update({ status: 'completed', completed_at: new Date().toISOString(), token_count: 0 })
-        .eq('id', job.id);
+      if (USE_API_POLL) {
+        await apiFetch('/api/print/ack', {
+          method: 'POST',
+          body: JSON.stringify({
+            kind: 'meal_print_job',
+            id: job.id,
+            status: 'completed',
+            token_count: 0,
+            retryable: false,
+          }),
+        });
+      } else {
+        await supabase
+          .from('meal_print_jobs')
+          .update({ status: 'completed', completed_at: new Date().toISOString(), token_count: 0 })
+          .eq('id', job.id);
+      }
       return;
     }
 
-    // Fetch profiles for all bookings in one query
-    const userIds = bookings.map(b => b.user_id).filter(Boolean);
-    const { data: profiles } = await supabase
-      .from('profiles')
-      .select('id, full_name, preferred_name, employee_code')
-      .in('id', userIds);
-    const profileMap = {};
-    for (const p of (profiles || [])) profileMap[p.id] = p;
+    if (!USE_API_POLL) {
+      // Fetch profiles for all bookings in one query
+      const userIds = bookings.map(b => b.user_id).filter(Boolean);
+      const { data: profiles } = await supabase
+        .from('profiles')
+        .select('id, full_name, preferred_name, employee_code')
+        .in('id', userIds);
+      for (const p of (profiles || [])) profileMap[p.id] = p;
+    }
 
     // Print each token
     let printedCount = 0;
@@ -1118,13 +1179,20 @@ async function executePrintJob(job) {
 
         // Reprints increment the existing count exactly as before.
         if (isDuplicate) {
-          await supabase
-            .from('meal_bookings')
-            .update({
-              print_count: (booking.print_count || 0) + 1,
-              last_printed_at: new Date().toISOString(),
-            })
-            .eq('id', booking.id);
+          if (USE_API_POLL) {
+            await apiFetch('/api/print/meal-booking/reprint-ack', {
+              method: 'POST',
+              body: JSON.stringify({ id: booking.id, next_count: (booking.print_count || 0) + 1 }),
+            });
+          } else {
+            await supabase
+              .from('meal_bookings')
+              .update({
+                print_count: (booking.print_count || 0) + 1,
+                last_printed_at: new Date().toISOString(),
+              })
+              .eq('id', booking.id);
+          }
         }
       } catch (err) {
         // For a normal print, the claim is rolled back only when this attempt
@@ -1146,37 +1214,77 @@ async function executePrintJob(job) {
         ).size;
 
     if (printedCount < expectedPrintCount) {
-      await supabase
-        .from('meal_print_jobs')
-        .update({
-          status: 'failed',
-          retryable: true,
-          error_message: `Printed ${printedCount}/${bookings.length}`,
-          token_count: printedCount,
-        })
-        .eq('id', job.id);
+      if (USE_API_POLL) {
+        await apiFetch('/api/print/ack', {
+          method: 'POST',
+          body: JSON.stringify({
+            kind: 'meal_print_job',
+            id: job.id,
+            status: 'failed',
+            retryable: true,
+            error_message: `Printed ${printedCount}/${bookings.length}`,
+            token_count: printedCount,
+          }),
+        });
+      } else {
+        await supabase
+          .from('meal_print_jobs')
+          .update({
+            status: 'failed',
+            retryable: true,
+            error_message: `Printed ${printedCount}/${bookings.length}`,
+            token_count: printedCount,
+          })
+          .eq('id', job.id);
+      }
       console.log(`[print-agent] ⚠ Print job partial: ${job.cabin_name} — ${printedCount}/${bookings.length}`);
       return;
     }
 
-    await supabase
-      .from('meal_print_jobs')
-      .update({
-        status:       'completed',
-        completed_at: new Date().toISOString(),
-        token_count:  printedCount,
-        retryable: false,
-      })
-      .eq('id', job.id);
+    if (USE_API_POLL) {
+      await apiFetch('/api/print/ack', {
+        method: 'POST',
+        body: JSON.stringify({
+          kind: 'meal_print_job',
+          id: job.id,
+          status: 'completed',
+          token_count: printedCount,
+          retryable: false,
+        }),
+      });
+    } else {
+      await supabase
+        .from('meal_print_jobs')
+        .update({
+          status:       'completed',
+          completed_at: new Date().toISOString(),
+          token_count:  printedCount,
+          retryable: false,
+        })
+        .eq('id', job.id);
+    }
 
     console.log(`[print-agent] ✅ Print job done: ${job.cabin_name} — ${printedCount}/${bookings.length} tokens printed`);
 
   } catch (err) {
     console.error(`[print-agent] ❌ Print job failed:`, err.message);
-    await supabase
-      .from('meal_print_jobs')
-      .update({ status: 'failed', retryable: true, error_message: err.message })
-      .eq('id', job.id);
+    if (USE_API_POLL) {
+      await apiFetch('/api/print/ack', {
+        method: 'POST',
+        body: JSON.stringify({
+          kind: 'meal_print_job',
+          id: job.id,
+          status: 'failed',
+          retryable: true,
+          error_message: err.message,
+        }),
+      }).catch(() => {});
+    } else {
+      await supabase
+        .from('meal_print_jobs')
+        .update({ status: 'failed', retryable: true, error_message: err.message })
+        .eq('id', job.id);
+    }
   }
 }
 

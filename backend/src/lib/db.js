@@ -5,6 +5,10 @@ import pg from 'pg';
 
 const { Pool } = pg;
 
+// Keep Postgres DATE (OID 1082) as raw 'YYYY-MM-DD' strings (matching Supabase PostgREST),
+// avoiding UTC midnight shifts like '2026-12-16T18:30:00.000Z' in IST.
+pg.types.setTypeParser(1082, (val) => val);
+
 let pool;
 
 /**
@@ -100,6 +104,34 @@ const JSON_RPC_ARGS = new Set([
   'snackify_spend.p_lines',
 ]);
 
+/**
+ * Known single-column FKs: "childTable->parentTable" => fkColumn.
+ * Seeded from RDS pg_constraint and augmented by lazy Postgres introspection
+ * so PostgREST embeds like bill_uploads -> bill_items(*) resolve bill_id.
+ */
+const FK_RELATIONS = new Map([
+  ['bill_items->bill_uploads', 'bill_id'],
+  ['bill_items->product_conversion_master', 'conversion_master_id'],
+  ['bill_stock_applications->bill_uploads', 'bill_id'],
+  ['bill_stock_applications->bill_items', 'bill_item_id'],
+  ['bill_stock_applications->product_conversion_master', 'conversion_master_id'],
+  ['bill_uploads->profiles', 'uploaded_by_user_id'],
+  ['cafeteria_recipe_ingredients->cafeteria_items', 'cafeteria_item_id'],
+  ['cafeteria_recipe_ingredients->product_conversion_master', 'master_id'],
+  ['inventory->products', 'product_id'],
+  ['meal_checkins->meal_bookings', 'meal_booking_id'],
+  ['notification_logs->requests', 'request_id'],
+  ['notification_logs->profiles', 'user_id'],
+  ['product_forecasts->products', 'product_id'],
+  ['service_ratings->requests', 'request_id'],
+  ['teams_activity_logs->requests', 'request_id'],
+  ['teams_activity_logs->profiles', 'user_id'],
+  ['telegram_user_map->profiles', 'user_id'],
+  ['token_usage->token_items', 'token_item_id'],
+  ['token_usage->profiles', 'user_id'],
+  ['transactions->products', 'product_id'],
+]);
+
 let schemaLoaded = false;
 let schemaLoading = null;
 
@@ -115,6 +147,24 @@ async function ensureJsonSchemaLoaded() {
       );
       for (const r of colRes.rows) {
         JSON_COLUMNS.add(`${r.table_name}.${r.column_name}`);
+      }
+      const fkRes = await query(
+        `SELECT
+           cl.relname AS child_table,
+           att.attname AS fk_column,
+           ref_cl.relname AS parent_table
+         FROM pg_constraint c
+         JOIN pg_class cl ON cl.oid = c.conrelid
+         JOIN pg_namespace n ON n.oid = cl.relnamespace
+         JOIN pg_class ref_cl ON ref_cl.oid = c.confrelid
+         JOIN pg_attribute att ON att.attrelid = c.conrelid AND att.attnum = c.conkey[1]
+         WHERE n.nspname = 'public' AND c.contype = 'f' AND array_length(c.conkey, 1) = 1`
+      );
+      for (const r of fkRes.rows) {
+        const key = `${r.child_table}->${r.parent_table}`;
+        if (!FK_RELATIONS.has(key)) {
+          FK_RELATIONS.set(key, r.fk_column);
+        }
       }
       const rpcRes = await query(
         `SELECT p.proname, p.proargnames, COALESCE(p.proallargtypes, p.proargtypes::oid[]) AS argtypes
@@ -268,10 +318,17 @@ function parseColumns(select) {
  */
 async function hydrateEmbeds(parentTable, rows, embeds) {
   if (!embeds?.length || !rows?.length) return rows;
+  await ensureJsonSchemaLoaded();
   const out = rows.map((r) => ({ ...r }));
 
   for (const emb of embeds) {
-    const localFk = emb.fkHint || `${singularize(emb.name)}_id`;
+    const guessedLocalFk = `${singularize(emb.name)}_id`;
+    const knownLocalFk = FK_RELATIONS.get(`${parentTable}->${emb.name}`);
+    const localFk =
+      emb.fkHint ||
+      (out.some((r) => Object.prototype.hasOwnProperty.call(r, guessedLocalFk))
+        ? guessedLocalFk
+        : knownLocalFk || guessedLocalFk);
     const looksLikeManyToOne = out.some((r) => Object.prototype.hasOwnProperty.call(r, localFk));
 
     if (looksLikeManyToOne) {
@@ -297,8 +354,11 @@ async function hydrateEmbeds(parentTable, rows, embeds) {
       continue;
     }
 
-    // one-to-many: child.{parentSingular}_id → parent.id
-    const childFk = emb.fkHint || `${singularize(parentTable)}_id`;
+    // one-to-many: child.{fk} → parent.id (prefer real pg_constraint FK, fallback to singularize)
+    const childFk =
+      emb.fkHint ||
+      FK_RELATIONS.get(`${emb.name}->${parentTable}`) ||
+      `${singularize(parentTable)}_id`;
     const parentIds = [...new Set(out.map((r) => r.id).filter((v) => v != null))];
     const cols = parseColumns(emb.columns === '*' ? '*' : emb.columns);
     let related = [];
@@ -700,6 +760,7 @@ export const __test = {
   serializeParamValue,
   JSON_COLUMNS,
   JSON_RPC_ARGS,
+  FK_RELATIONS,
 };
 
 export const db = { from, rpc, query, getPool };

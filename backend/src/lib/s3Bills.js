@@ -54,6 +54,45 @@ export async function getBillPublicUrl(path) {
   return `${publicBase().replace(/\/$/, '')}/${Key}`;
 }
 
+export function extractBillKey(urlOrKey) {
+  if (!urlOrKey || typeof urlOrKey !== 'string') return null;
+  const trimmed = urlOrKey.trim();
+  if (!trimmed) return null;
+  if (!/^https?:\/\//i.test(trimmed)) {
+    try {
+      return assertSafeBillKey(trimmed);
+    } catch {
+      return null;
+    }
+  }
+  try {
+    const u = new URL(trimmed);
+    const supaMatch = u.pathname.match(/\/storage\/v1\/object\/(?:public|sign)\/bills\/(.+)$/);
+    if (supaMatch) return assertSafeBillKey(decodeURIComponent(supaMatch[1]));
+    const b = bucket();
+    if (b && u.hostname.startsWith(`${b}.s3`)) {
+      return assertSafeBillKey(decodeURIComponent(u.pathname.replace(/^\/+/, '')));
+    }
+    if (b && u.hostname.startsWith('s3.') && u.pathname.startsWith(`/${b}/`)) {
+      return assertSafeBillKey(decodeURIComponent(u.pathname.slice(b.length + 2)));
+    }
+  } catch {
+    return null;
+  }
+  return null;
+}
+
+export async function resolveBillUrl(urlOrKey) {
+  if (!urlOrKey || !billsConfigured()) return urlOrKey;
+  const key = extractBillKey(urlOrKey);
+  if (!key) return urlOrKey;
+  try {
+    return await getBillPublicUrl(key);
+  } catch {
+    return urlOrKey;
+  }
+}
+
 /** Shape compatible with supabase.storage.from('bills') */
 export function billsStorageBucket() {
   return {

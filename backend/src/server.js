@@ -1,4 +1,5 @@
 // Force backend server restart to reload latest env variables
+import { createHash } from 'node:crypto';
 import 'dotenv/config';
 import cors from 'cors';
 import express from 'express';
@@ -45,6 +46,7 @@ try {
 }
 
 const app = express();
+app.set('trust proxy', 1);
 const PORT = Number(process.env.PORT) || 3000;
 const HOST = process.env.HOST || '127.0.0.1';
 
@@ -84,9 +86,18 @@ app.use(
 app.use(
   rateLimit({
     windowMs: 60 * 1000,
-    max: 120,
+    max: Number(process.env.RATE_LIMIT_MAX || 400),
     standardHeaders: true,
     legacyHeaders: false,
+    skip: (req) => req.path === '/health' || req.path.startsWith('/api/print/'),
+    keyGenerator: (req) => {
+      const auth = req.header('authorization') || '';
+      if (auth.startsWith('Bearer ') && auth.length > 20) {
+        return `tok:${createHash('sha256').update(auth.slice(7)).digest('hex').slice(0, 24)}`;
+      }
+      return req.ip || 'unknown';
+    },
+    validate: false,
   })
 );
 

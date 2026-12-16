@@ -185,6 +185,74 @@ describe('leadership verify-admin-password TOTP enforcement', () => {
       assert.equal(result.body.access_token, undefined);
     }
   });
+
+  it('allows password-only login only when app_metadata.mfa_exempt is true', async () => {
+    const users = [
+      {
+        id: 'exempt-1',
+        email: 'dinesh@applywizz.ai',
+        email_confirmed_at: new Date().toISOString(),
+        app_metadata: { mfa_exempt: true },
+      },
+    ];
+    const mockAdmin = {
+      auth: {
+        admin: {
+          listUsers: async () => ({ data: { users }, error: null }),
+          mfa: { listFactors: async () => ({ data: { factors: [] }, error: null }) },
+        },
+      },
+      from: () => ({
+        select: () => ({
+          eq: () => ({
+            maybeSingle: async () => ({ data: { id: 'exempt-1', role: 'leadership', active: true }, error: null }),
+          }),
+        }),
+      }),
+    };
+    const mockAnon = {
+      auth: {
+        signInWithPassword: async ({ password }) =>
+          password === 'CorrectPass!'
+            ? { data: { session: { access_token: 'tmp-aal1' } }, error: null }
+            : { data: { session: null }, error: { message: 'Invalid login credentials' } },
+      },
+    };
+    const { createAuthRouter } = await import('../src/routes/auth.js');
+    const app = express();
+    app.use(express.json());
+    app.use(
+      '/api/auth',
+      createAuthRouter({
+        supabaseAdmin: mockAdmin,
+        supabaseAnon: mockAnon,
+        normalizeEmail: (e) => e.toLowerCase(),
+        createSessionForUserId: async (uid, opts) => ({
+          access_token: `tok-${uid}-${opts.aal}`,
+          refresh_token: 'ref-tok',
+          user: users[0],
+        }),
+      })
+    );
+
+    const step1 = await request(app, 'POST', '/api/auth/start-login', { email: 'dinesh@applywizz.ai' });
+    assert.equal(step1.status, 200);
+    assert.equal(step1.body.nextStep, 'password');
+
+    const badPass = await request(app, 'POST', '/api/auth/verify-admin-password', {
+      email: 'dinesh@applywizz.ai',
+      password: 'Wrong',
+    });
+    assert.equal(badPass.status, 401);
+
+    const goodPass = await request(app, 'POST', '/api/auth/verify-admin-password', {
+      email: 'dinesh@applywizz.ai',
+      password: 'CorrectPass!',
+    });
+    assert.equal(goodPass.status, 200);
+    assert.equal(goodPass.body.access_token, 'tok-exempt-1-aal2');
+    assert.equal(goodPass.body.refresh_token, 'ref-tok');
+  });
 });
 
 describe('bills role matrix', () => {
