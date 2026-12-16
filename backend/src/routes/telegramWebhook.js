@@ -11,6 +11,7 @@ import {
   parseUserCorrection,
 } from '../lib/purchaseAI.js';
 import { applyStockTake, discardStockTake, runStockTake } from '../lib/stockTake.js';
+import { getSecret, secretsEqual } from '../lib/secrets.js';
 import { supabaseAdmin } from '../lib/supabase.js';
 import { postBillToTeams } from '../lib/teams.js';
 
@@ -1762,8 +1763,13 @@ async function processMessage(chatId, message, replyTo, text, hasPhoto, hasDocum
 }
 
 router.post('/', (req, res) => {
-  const expectedKey = process.env.TELEGRAM_WEBHOOK_KEY || 'app_wizz_telegram_secret';
-  if (req.query.key !== expectedKey) {
+  let expectedKey;
+  try {
+    expectedKey = getSecret('TELEGRAM_WEBHOOK_KEY');
+  } catch {
+    return res.status(503).json({ ok: false, error: 'Webhook not configured' });
+  }
+  if (!secretsEqual(req.query.key, expectedKey)) {
     return res.status(401).json({ ok: false, error: 'Invalid telegram webhook key' });
   }
 

@@ -1,12 +1,11 @@
 import { supabaseAdmin } from '../lib/supabase.js';
+import { verifyAccessToken } from '../lib/jwtSession.js';
 
 /**
- * Validates the Authorization: Bearer <jwt> header against Supabase auth
- * and loads the user's profile (incl. role) onto req.user.
+ * Validates Authorization: Bearer <jwt> (Snackify JWT) and loads profile onto req.user.
  */
 export async function authMiddleware(req, res, next) {
   try {
-    // Allow public guest meal acceptance to bypass token check
     if (
       req.path === '/guest-meal/accept' ||
       req.path === '/api/guest-meal/accept' ||
@@ -19,10 +18,18 @@ export async function authMiddleware(req, res, next) {
     const token = header.startsWith('Bearer ') ? header.slice(7) : null;
     if (!token) return res.status(401).json({ error: 'Missing bearer token' });
 
+    let payload;
+    try {
+      payload = verifyAccessToken(token);
+    } catch {
+      return res.status(401).json({ error: 'Invalid or expired token' });
+    }
+
     const { data: userData, error: userErr } = await supabaseAdmin.auth.getUser(token);
     if (userErr || !userData?.user) {
       return res.status(401).json({ error: 'Invalid or expired token' });
     }
+    // getUser already rejects JWT when session_version (sv) mismatches
 
     let { data: profile, error: profileErr } = await supabaseAdmin
       .from('profiles')
@@ -48,11 +55,17 @@ export async function authMiddleware(req, res, next) {
       return res.status(403).json({ error: 'Account is disabled.' });
     }
 
+    if (payload.scope === 'guest' && profile.role !== 'guest') {
+      return res.status(403).json({ error: 'Guest token cannot access a staff account.' });
+    }
+
     req.user = {
       id: userData.user.id,
       email: userData.user.email,
       ...profile,
       meals_blocked: Boolean(profile.meals_blocked),
+      aal: payload.aal || 'aal1',
+      scope: payload.scope || null,
     };
     req.jwt = token;
     next();
@@ -61,10 +74,6 @@ export async function authMiddleware(req, res, next) {
   }
 }
 
-/**
- * Restricts a route to one of the given roles.
- *   router.post('/x', requireRole('facility_manager', 'leadership'), handler)
- */
 export function requireRole(...roles) {
   return (req, res, next) => {
     if (!req.user) return res.status(401).json({ error: 'Unauthenticated' });
@@ -73,4 +82,18 @@ export function requireRole(...roles) {
     }
     next();
   };
+}
+
+/** Service token for office print agent (PRINT_AGENT_TOKEN). */
+export function printAgentAuth(req, res, next) {
+  const expected = process.env.PRINT_AGENT_TOKEN;
+  if (!expected) {
+    return res.status(503).json({ error: 'PRINT_AGENT_TOKEN not configured' });
+  }
+  const header = req.header('authorization') || '';
+  const token = header.startsWith('Bearer ') ? header.slice(7) : req.header('x-print-agent-token');
+  if (!token || token !== expected) {
+    return res.status(401).json({ error: 'Invalid print agent token' });
+  }
+  next();
 }

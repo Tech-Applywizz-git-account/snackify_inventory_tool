@@ -1,11 +1,56 @@
 import { Router } from 'express';
+import multer from 'multer';
 import { z } from 'zod';
+import {
+  BILL_ROLES,
+  assertSafeBillKey,
+  buildBillObjectKey,
+  validateBillUpload,
+} from '../lib/billUpload.js';
+import { getBillPublicUrl } from '../lib/s3Bills.js';
 import { fileUrlCompletion, visionCompletion } from '../lib/openai.js';
 import { processInvoiceItems, saveConversions } from '../lib/productConversion.js';
 import { supabaseAdmin } from '../lib/supabase.js';
 import { requireRole } from '../middleware/auth.js';
 
 const router = Router();
+const browserUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 20 * 1024 * 1024 },
+});
+
+/** SPA bill file upload → S3. Path is always server-generated. */
+router.post(
+  '/browser-upload',
+  requireRole(...BILL_ROLES.upload),
+  browserUpload.single('file'),
+  async (req, res, next) => {
+    try {
+      if (!req.file) return res.status(400).json({ error: 'file required' });
+      // Never accept client-controlled object keys
+      if (req.body?.path) {
+        return res.status(400).json({ error: 'Client storage paths are not accepted' });
+      }
+
+      const check = validateBillUpload({
+        buffer: req.file.buffer,
+        mimetype: req.file.mimetype,
+        originalname: req.file.originalname,
+      });
+      if (!check.ok) return res.status(400).json({ error: check.error });
+
+      const objectKey = buildBillObjectKey(req.user.id, check.ext);
+      const { error } = await supabaseAdmin.storage.from('bills').upload(objectKey, req.file.buffer, {
+        contentType: check.mime,
+      });
+      if (error) throw new Error(error.message);
+      const publicUrl = await getBillPublicUrl(objectKey);
+      res.json({ path: objectKey, publicUrl });
+    } catch (err) {
+      next(err);
+    }
+  }
+);
 
 const EXTRACTION_SYSTEM = `You are an Office Bill, Inventory, and Expense Extraction Assistant.
 Your job is to read vendor bills uploaded as images or PDFs and convert them into structured inventory and expense data.
@@ -345,7 +390,7 @@ router.patch(
 );
 
 // ── GET /api/bills ─────────────────────────────────────────────────────────
-router.get('/', async (_req, res, next) => {
+router.get('/', requireRole(...BILL_ROLES.list), async (_req, res, next) => {
   try {
     const { data, error } = await supabaseAdmin
       .from('bill_uploads')
@@ -354,6 +399,18 @@ router.get('/', async (_req, res, next) => {
     if (error) throw error;
     res.json(data);
   } catch (e) {
+    next(e);
+  }
+});
+
+/** Authenticated signed/public URL for a bill object key (no client key forgery of foreign prefixes). */
+router.get('/file', requireRole(...BILL_ROLES.view), async (req, res, next) => {
+  try {
+    const key = assertSafeBillKey(req.query.key || req.query.path);
+    const url = await getBillPublicUrl(key);
+    res.json({ url, key });
+  } catch (e) {
+    if (e.status) return res.status(e.status).json({ error: e.message });
     next(e);
   }
 });

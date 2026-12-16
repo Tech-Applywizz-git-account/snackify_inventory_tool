@@ -1,3 +1,5 @@
+process.env.NODE_ENV = 'test';
+process.env.CRON_SECRET = 'test-only-cron-secret-not-for-production';
 /**
  * Focused tests for the Meal Booking Reminder functionality.
  * Run: node --test backend/tests/mealBookingReminder.test.js
@@ -187,7 +189,7 @@ describe('Meal Booking Reminder Cron Endpoint', () => {
       app,
       '/api/cron/meal-booking-reminder',
       {},
-      { 'x-cron-secret': 'app_wizz_cron_secret_change_in_production' }
+      { 'x-cron-secret': 'test-only-cron-secret-not-for-production' }
     );
 
     assert.equal(res.status, 200);
@@ -242,7 +244,7 @@ describe('Meal Booking Reminder Cron Endpoint', () => {
       app,
       '/api/cron/meal-booking-reminder',
       {},
-      { 'x-cron-secret': 'app_wizz_cron_secret_change_in_production' }
+      { 'x-cron-secret': 'test-only-cron-secret-not-for-production' }
     );
 
     assert.equal(res.status, 200);
@@ -303,7 +305,7 @@ describe('Meal Booking Reminder Cron Endpoint', () => {
       app,
       '/api/cron/meal-booking-reminder',
       {},
-      { 'x-cron-secret': 'app_wizz_cron_secret_change_in_production' }
+      { 'x-cron-secret': 'test-only-cron-secret-not-for-production' }
     );
 
     assert.equal(res.status, 200);
@@ -367,7 +369,7 @@ describe('Meal Booking Reminder Cron Endpoint', () => {
       app,
       '/api/cron/meal-booking-reminder',
       {},
-      { 'x-cron-secret': 'app_wizz_cron_secret_change_in_production' }
+      { 'x-cron-secret': 'test-only-cron-secret-not-for-production' }
     );
 
     assert.equal(res.status, 200);
@@ -421,7 +423,7 @@ describe('Meal Booking Reminder Cron Endpoint', () => {
       app,
       '/api/cron/meal-booking-reminder',
       {},
-      { 'x-cron-secret': 'app_wizz_cron_secret_change_in_production' }
+      { 'x-cron-secret': 'test-only-cron-secret-not-for-production' }
     );
 
     assert.equal(res.status, 200);

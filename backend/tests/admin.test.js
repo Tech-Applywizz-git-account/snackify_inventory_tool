@@ -29,6 +29,28 @@ function makeChain(result) {
   return chain;
 }
 
+/** Profiles mock for createVendorInvitation: empty vendor list + successful upsert. */
+function makeVendorProfilesFrom({
+  existingVendors = [],
+  upsertedProfile = { id: 'vendor-user-id' },
+} = {}) {
+  return (table) => {
+    if (table !== 'profiles') return makeChain();
+    return {
+      select: () => {
+        const chain = makeChain({ data: existingVendors });
+        chain.eq = () => chain;
+        return chain;
+      },
+      upsert: () => ({
+        select: () => ({
+          single: async () => ({ data: upsertedProfile, error: null }),
+        }),
+      }),
+    };
+  };
+}
+
 function makeSupabaseAdminForReset({
   authUsers = [],
   factors = [],
@@ -280,18 +302,15 @@ describe('POST /api/admin/users/create vendor onboarding compatibility', () => {
     const supabaseAdmin = {
       auth: {
         admin: {
+          listUsers: async () => ({ data: { users: [] }, error: null }),
           createUser: async (attributes) => {
             createdAttributes = attributes;
             return { data: { user: { id: 'vendor-user-id' } }, error: null };
           },
-          generateLink: async () => ({
-            data: { properties: { action_link: 'https://auth.example/verify?token=legacy-route' } },
-            error: null,
-          }),
           deleteUser: async () => ({ error: null }),
         },
       },
-      from: () => makeChain(),
+      from: makeVendorProfilesFrom({ upsertedProfile: { id: 'vendor-user-id' } }),
     };
     const app = buildApp({
       user: { role: 'leadership' },
@@ -309,6 +328,9 @@ describe('POST /api/admin/users/create vendor onboarding compatibility', () => {
     assert.equal(result.status, 201);
     assert.equal(createdAttributes.password, 'vendor@123');
     assert.equal(createdAttributes.email_confirm, false);
+    assert.equal(createdAttributes.app_metadata?.role, 'vendor');
+    assert.equal(createdAttributes.app_metadata?.vendor_invitation_pending, true);
+    assert.match(createdAttributes.app_metadata?.vendor_confirmation_token_hash || '', /^[a-f\d]{64}$/i);
     assert.equal(emailSent, true);
   });
 });
@@ -316,27 +338,26 @@ describe('POST /api/admin/users/create vendor onboarding compatibility', () => {
 describe('POST /api/admin/users/invite vendor onboarding compatibility', () => {
   it('uses the shared vendor confirmation workflow for vendor invites', async () => {
     let emailSent = false;
+    let emailHtml = '';
     const supabaseAdmin = {
       auth: {
         admin: {
+          listUsers: async () => ({ data: { users: [] }, error: null }),
           createUser: async () => ({
             data: { user: { id: 'vendor-user-id' } },
-            error: null,
-          }),
-          generateLink: async () => ({
-            data: { properties: { action_link: 'https://auth.example/verify?token=invite-route' } },
             error: null,
           }),
           deleteUser: async () => ({ error: null }),
         },
       },
-      from: () => makeChain(),
+      from: makeVendorProfilesFrom({ upsertedProfile: { id: 'vendor-user-id' } }),
     };
     const app = buildApp({
       user: { role: 'leadership' },
       supabaseAdmin,
-      sendVendorAccountEmail: async () => {
+      sendVendorAccountEmail: async (_to, _subject, html) => {
         emailSent = true;
+        emailHtml = html;
       },
     });
     const result = await request(app, 'POST', '/api/admin/users/invite', {
@@ -347,32 +368,39 @@ describe('POST /api/admin/users/invite vendor onboarding compatibility', () => {
 
     assert.equal(result.status, 201);
     assert.equal(emailSent, true);
+    assert.match(emailHtml, /Confirm your account/);
+    assert.match(emailHtml, /\/confirm\/[a-f\d]{64}/i);
   });
 });
 
 describe('POST /api/admin/vendors/create', () => {
+  let savedAppPublicUrl;
+
+  beforeEach(() => {
+    savedAppPublicUrl = process.env.APP_PUBLIC_URL;
+    process.env.APP_PUBLIC_URL = 'http://localhost:5173';
+  });
+
+  afterEach(() => {
+    if (savedAppPublicUrl === undefined) delete process.env.APP_PUBLIC_URL;
+    else process.env.APP_PUBLIC_URL = savedAppPublicUrl;
+  });
+
   it('creates an unconfirmed vendor with the selected password and puts confirmation first in email', async () => {
     let createdAttributes;
-    let generatedLinkOptions;
     let sentEmail;
     const supabaseAdmin = {
       auth: {
         admin: {
+          listUsers: async () => ({ data: { users: [] }, error: null }),
           createUser: async (attributes) => {
             createdAttributes = attributes;
             return { data: { user: { id: 'vendor-new-id' } }, error: null };
           },
-          generateLink: async (options) => {
-            generatedLinkOptions = options;
-            return {
-              data: { properties: { action_link: 'https://auth.example/verify?token=unique' } },
-              error: null,
-            };
-          },
           deleteUser: async () => ({ error: null }),
         },
       },
-      from: () => makeChain(),
+      from: makeVendorProfilesFrom({ upsertedProfile: { id: 'vendor-new-id' } }),
     };
     const app = buildApp({
       user: { id: 'admin-1', role: 'leadership' },
@@ -390,14 +418,15 @@ describe('POST /api/admin/vendors/create', () => {
     assert.equal(createdAttributes.email, 'vendor@external.example');
     assert.equal(createdAttributes.password, 'Chosen-vendor-pass');
     assert.equal(createdAttributes.email_confirm, false);
-    assert.deepEqual(createdAttributes.app_metadata, { role: 'vendor' });
-    assert.equal(generatedLinkOptions.type, 'magiclink');
-    assert.equal(generatedLinkOptions.options.redirectTo, 'http://localhost:5173/login?vendor_confirmed=1');
+    assert.equal(createdAttributes.app_metadata?.role, 'vendor');
+    assert.equal(createdAttributes.app_metadata?.vendor_invitation_pending, true);
+    const tokenHash = createdAttributes.app_metadata?.vendor_confirmation_token_hash;
+    assert.match(tokenHash || '', /^[a-f\d]{64}$/i);
     assert.equal(sentEmail[0], 'vendor@external.example');
     assert.match(sentEmail[2], /Chosen-vendor-pass/);
-    assert.match(sentEmail[2], /https:\/\/auth\.example\/verify\?token=unique/);
+    assert.match(sentEmail[2], new RegExp(`http://localhost:5173/confirm/${tokenHash}`, 'i'));
     assert.ok(
-      sentEmail[2].indexOf('Confirm account') < sentEmail[2].indexOf('Registered Email ID'),
+      sentEmail[2].indexOf('Confirm your account') < sentEmail[2].indexOf('Registered Email ID'),
       'confirmation action appears before account details'
     );
   });
@@ -416,6 +445,7 @@ describe('POST /api/admin/vendors/create', () => {
     const supabaseAdmin = {
       auth: {
         admin: {
+          listUsers: async () => ({ data: { users: [] }, error: null }),
           createUser: async () => ({
             data: null,
             error: {
@@ -425,6 +455,7 @@ describe('POST /api/admin/vendors/create', () => {
           }),
         },
       },
+      from: makeVendorProfilesFrom({ upsertedProfile: { id: 'ignored' } }),
     };
     const app = buildApp({
       user: { id: 'admin-1', role: 'leadership' },
@@ -443,18 +474,15 @@ describe('POST /api/admin/vendors/create', () => {
     const supabaseAdmin = {
       auth: {
         admin: {
+          listUsers: async () => ({ data: { users: [] }, error: null }),
           createUser: async () => ({
             data: { user: { id: 'vendor-new-id' } },
-            error: null,
-          }),
-          generateLink: async () => ({
-            data: { properties: { action_link: 'https://auth.example/verify?token=unique' } },
             error: null,
           }),
           deleteUser: async () => ({ error: null }),
         },
       },
-      from: () => makeChain(),
+      from: makeVendorProfilesFrom({ upsertedProfile: { id: 'vendor-new-id' } }),
     };
     const app = buildApp({
       user: { id: 'admin-1', role: 'leadership' },

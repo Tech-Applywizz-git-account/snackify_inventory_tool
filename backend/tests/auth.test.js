@@ -445,12 +445,15 @@ const BASE_LOGIN_TX = {
 describe('POST /api/auth/start-enrollment', () => {
   it('returns 403 for non-company domain', async () => {
     const { post, close } = await startServer({
+      // Non-company path calls listUsers; without a mock the real admin client hits the DB → 500.
+      supabaseAdmin: makeSupabaseAdmin({ authUsers: [] }),
       isSendMailConfigured: () => true,
       normalizeEmail: (e) => e.trim().toLowerCase(),
     });
     try {
       const r = await post('/start-enrollment', { email: 'user@gmail.com' });
       assert.equal(r.status, 403);
+      assert.equal(r.body.error, 'Login not available for this email.');
     } finally { await close(); }
   });
 
@@ -1770,6 +1773,19 @@ describe('Protected route auth middleware', () => {
       res.status(err.status || 500).json({ error: err.message || 'Internal error' });
     });
 
+    // Prefer a real Snackify JWT when jwtSession is present (AWS cutover WIP).
+    // On main without that module, middleware only calls getUser — any bearer string works with the mock.
+    let accessToken = 'valid-token';
+    try {
+      const { signAccessToken } = await import('../src/lib/jwtSession.js');
+      accessToken = signAccessToken(
+        { id: 'uid-alice', email: 'alice@applywizz.ai', session_version: 0 },
+        { aal: 'aal1', sessionVersion: 0 }
+      );
+    } catch {
+      // jwtSession not in this checkout
+    }
+
     const originalAuth = supabaseAdmin.auth;
     const originalFrom = supabaseAdmin.from;
     supabaseAdmin.auth = {
@@ -1797,7 +1813,7 @@ describe('Protected route auth middleware', () => {
     });
 
     try {
-      const r = await getFromApp(app, '/api/protected', { Authorization: 'Bearer valid-token' });
+      const r = await getFromApp(app, '/api/protected', { Authorization: `Bearer ${accessToken}` });
       assert.equal(r.status, 403);
       assert.equal(r.body.error, 'Account is disabled.');
     } finally {

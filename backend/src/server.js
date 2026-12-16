@@ -6,6 +6,7 @@ import rateLimit from 'express-rate-limit';
 import helmet from 'helmet';
 import morgan from 'morgan';
 
+import { assertRequiredSecretsAtStartup } from './lib/secrets.js';
 import { authMiddleware } from './middleware/auth.js';
 import { errorHandler } from './middleware/errorHandler.js';
 import adminRouter from './routes/admin.js';
@@ -33,9 +34,19 @@ import guestMealRouter from './routes/guestMeal.js';
 import tokensRouter from './routes/tokens.js';
 import supportRouter from './routes/support.js';
 import mealCheckinRouter from './features/mealCheckin/router.js';
+import printAgentRouter from './routes/printAgent.js';
+import meRouter from './routes/me.js';
+
+try {
+  assertRequiredSecretsAtStartup();
+} catch (err) {
+  console.error(err.message || err);
+  process.exit(1);
+}
 
 const app = express();
-const PORT = process.env.PORT || 4000;
+const PORT = Number(process.env.PORT) || 3000;
+const HOST = process.env.HOST || '127.0.0.1';
 
 app.use(helmet());
 app.use(express.json({ limit: '1mb' }));
@@ -88,8 +99,11 @@ app.use('/api/cron', cronRouter);
 app.use('/api/cron', syncCabinRouter);
 // Guest meal accept is public (secured by secret param in the URL, used from email links)
 app.use('/api/guest-meal', guestMealRouter);
+// Office print agent (Bearer PRINT_AGENT_TOKEN) — replaces Supabase Realtime
+app.use('/api/print', printAgentRouter);
 
 app.use('/api', authMiddleware);
+app.use('/api/me', meRouter);
 app.use('/api/products', productsRouter);
 app.use('/api/office-supplies', officeSuppliesRouter);
 app.use('/api/inventory', inventoryRouter);
@@ -112,7 +126,11 @@ app.use('/api/forecasts', forecastsRouter);
 
 app.use(errorHandler);
 
-if (process.env.NODE_ENV !== 'production') {
-  app.listen(PORT);
+// Always listen when run as a process (local, Docker, ECS). Skip only for serverless import.
+// EC2 + Nginx: bind loopback so port 3000 is not public; Nginx proxies /api/.
+if (process.env.SERVERLESS !== '1') {
+  app.listen(PORT, HOST, () => {
+    console.log(`[snackify-api] listening on http://${HOST}:${PORT}`);
+  });
 }
 export default app;

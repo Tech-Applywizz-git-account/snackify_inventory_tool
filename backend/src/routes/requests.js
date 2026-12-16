@@ -1571,6 +1571,13 @@ router.post('/:id/rate', async (req, res, next) => {
       .eq('id', req.params.id)
       .maybeSingle();
 
+    if (!reqRow) {
+      return res.status(404).json({ error: 'Request not found' });
+    }
+    if (reqRow.submitted_by !== req.user.id) {
+      return res.status(403).json({ error: 'You can only rate your own orders' });
+    }
+
     // Map 1-10 frontend rating → 1-5 DB scale (service_ratings.rating is int 1-5)
     const mappedRating = Math.max(1, Math.min(5, Math.round((rating || 1) / 2)));
 

@@ -39,13 +39,11 @@ function Protected({ children, allow, allowAal1Roles = [] }) {
   if (loading) return <div className="p-8 text-slate-500">Loading...</div>;
   if (!session) return <Navigate to="/login" replace />;
   if (profileLoading) return <div className="p-8 text-slate-500">Loading...</div>;
-  // Require MFA (AAL2) — if only AAL1, send back to login for TOTP step
-  // Leadership can also authenticate through the server-side admin password.
-  // Impersonation sessions are AAL1 magic-link tokens; skip target MFA re-check.
+  // Require MFA (AAL2). Leadership must complete TOTP — password alone is not enough.
+  // Impersonation / vendor / guest may use allowAal1Roles.
   if (
     !isImpersonating &&
     aal !== 'aal2' &&
-    profile?.role !== 'leadership' &&
     !allowAal1Roles.includes(profile?.role)
   ) return <Navigate to="/login" replace />;
   if (allow && profile && !allow.includes(profile.role)) {

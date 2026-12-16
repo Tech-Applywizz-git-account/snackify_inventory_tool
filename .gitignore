@@ -32,3 +32,6 @@ print-agent/.env.example
 rtk-template/
 .gemini/
 
+
+# DB dump artifacts
+aws/tmp/

@@ -27,27 +27,149 @@ import {
 } from '../office-print-gateway/receiptDesign.js';
 import { receiptBrandLines } from './receiptBrand.js';
 
+const API_BASE_URL = (process.env.API_BASE_URL || '').replace(/\/$/, '');
+const PRINT_AGENT_TOKEN = process.env.PRINT_AGENT_TOKEN || '';
+const USE_API_POLL = Boolean(API_BASE_URL && PRINT_AGENT_TOKEN);
+
 const SUPABASE_URL  = process.env.SUPABASE_URL;
 const SUPABASE_KEY  = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_ANON_KEY;
 const PRINTER_IP    = process.env.PRINTER_IP || '192.168.1.100';
 const PRINTER_PORT  = parseInt(process.env.PRINTER_PORT || '9100', 10);
 const PRINTER_NAME  = process.env.PRINTER_NAME || '58mm Series Printer';
+const POLL_MS = Number(process.env.PRINT_POLL_MS || 2000);
 
-if (!SUPABASE_URL || !SUPABASE_KEY) {
-  console.error('[print-agent] SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are required in .env');
+if (!USE_API_POLL && (!SUPABASE_URL || !SUPABASE_KEY)) {
+  console.error(
+    '[print-agent] Set API_BASE_URL + PRINT_AGENT_TOKEN (AWS mode) or SUPABASE_URL + SUPABASE_SERVICE_ROLE_KEY (legacy).'
+  );
   process.exit(1);
 }
 
-const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
+const supabase = USE_API_POLL
+  ? null
+  : createClient(SUPABASE_URL, SUPABASE_KEY);
+
+async function apiFetch(pathname, options = {}) {
+  const res = await fetch(`${API_BASE_URL}${pathname}`, {
+    ...options,
+    headers: {
+      Authorization: `Bearer ${PRINT_AGENT_TOKEN}`,
+      'Content-Type': 'application/json',
+      ...(options.headers || {}),
+    },
+  });
+  const text = await res.text();
+  let data = null;
+  try {
+    data = text ? JSON.parse(text) : null;
+  } catch {
+    data = { raw: text };
+  }
+  if (!res.ok) {
+    throw new Error(`API ${pathname} → ${res.status}: ${data?.error || text}`);
+  }
+  return data;
+}
 let receiptDesign = normalizeReceiptDesign(DEFAULT_RECEIPT_DESIGN);
 let receiptDesignLoadedAt = 0;
 
 async function getReceiptDesign() {
   if (Date.now() - receiptDesignLoadedAt > 15000) {
-    receiptDesign = await loadReceiptDesign(supabase, receiptDesign);
+    if (USE_API_POLL) {
+      try {
+        const payload = await apiFetch('/api/print/receipt-design');
+        if (payload?.design) {
+          receiptDesign = normalizeReceiptDesign(payload.design);
+        }
+      } catch (err) {
+        console.warn('[print-agent] receipt-design fetch failed:', err.message);
+      }
+    } else {
+      receiptDesign = await loadReceiptDesign(supabase, receiptDesign);
+    }
     receiptDesignLoadedAt = Date.now();
   }
   return receiptDesign;
+}
+
+async function claimPrintJob(kind, id) {
+  const result = await apiFetch('/api/print/claim', {
+    method: 'POST',
+    body: JSON.stringify({ kind, id }),
+  });
+  return Boolean(result?.claimed);
+}
+
+async function pollApiOnce() {
+  const payload = await apiFetch('/api/print/pending');
+
+  for (const job of payload.meal_print_jobs || []) {
+    try {
+      const claimed = await claimPrintJob('meal_print_job', job.id);
+      if (!claimed) {
+        console.log(`[print-agent] ⏭ meal job ${job.id} already claimed`);
+        continue;
+      }
+      await executePrintJob(job);
+      await apiFetch('/api/print/ack', {
+        method: 'POST',
+        body: JSON.stringify({ kind: 'meal_print_job', id: job.id, status: 'printed' }),
+      });
+    } catch (err) {
+      console.error('[print-agent] meal job failed:', job.id, err.message);
+    }
+  }
+
+  for (const row of payload.token_usage || []) {
+    try {
+      const claimed = await claimPrintJob('token_usage', row.id);
+      if (!claimed) {
+        console.log(`[print-agent] ⏭ token_usage ${row.id} already claimed`);
+        continue;
+      }
+      const order = row.source_order || row.order || null;
+      if (!order) {
+        console.warn('[print-agent] token_usage missing order payload', row.id);
+        continue;
+      }
+      await printOrderReceipt(
+        { ...order, tokens_charged: Math.abs(row.tokens_delta || 0), token_usage_id: row.id },
+        { source: 'token_usage' }
+      );
+      await apiFetch('/api/print/ack', {
+        method: 'POST',
+        body: JSON.stringify({ kind: 'token_usage', id: row.id }),
+      });
+    } catch (err) {
+      console.error('[print-agent] token_usage failed:', row.id, err.message);
+    }
+  }
+
+  for (const reqRow of payload.requests || []) {
+    try {
+      const claimed = await claimPrintJob('request', reqRow.id);
+      if (!claimed) {
+        console.log(`[print-agent] ⏭ request ${reqRow.id} already claimed`);
+        continue;
+      }
+      await printOrderReceipt(reqRow, { source: 'api_poll' });
+      await apiFetch('/api/print/ack', {
+        method: 'POST',
+        body: JSON.stringify({ kind: 'request', id: reqRow.id }),
+      });
+    } catch (err) {
+      console.error('[print-agent] request print failed:', reqRow.id, err.message);
+    }
+  }
+}
+
+function startApiPolling() {
+  console.log(`[print-agent] API poll mode → ${API_BASE_URL}/api/print/pending every ${POLL_MS}ms`);
+  const tick = () => {
+    pollApiOnce().catch((err) => console.error('[print-agent] poll failed:', err.message));
+  };
+  tick();
+  return setInterval(tick, POLL_MS);
 }
 
 function receiptEnding(design) {
@@ -672,6 +794,11 @@ async function printOrderReceipt(order, { night = false, source = 'realtime' } =
   // has already been marked as printed/printing, skip duplicates; otherwise allow
   // the normal request flow to print once.
   if (order.token_usage_id && source !== 'token_usage') {
+    if (!supabase) {
+      // API poll mode: duplicate prevention is via /api/print/claim, not Realtime DB reads
+      console.log(`[print-agent] Skipping request print; token_usage ${order.token_usage_id} owns printing`);
+      return;
+    }
     try {
       const { data: usage } = await supabase
         .from('token_usage')
@@ -1247,27 +1374,41 @@ async function checkPrinterAndDrain() {
 }
 
 // ── Main ─────────────────────────────────────────────────────────────────────
-const channel = startListening();
+let channel = null;
+let pollTimer = null;
 
-// Pull and print all pending orders and meal jobs on startup
-printUnprintedPendingOrders().catch((err) => console.error('[print-agent] Startup missed print check failed:', err.message));
-printUnprintedPendingMealJobs().catch((err) => console.error('[print-agent] Startup missed meal check failed:', err.message));
-drainTokenUsagePrints().catch((err) => console.error('[print-agent] Startup token print drain failed:', err.message));
+// Exclusive mode: never run API poll and Supabase Realtime together (duplicate prints).
+if (USE_API_POLL && SUPABASE_URL && SUPABASE_KEY) {
+  console.warn(
+    '[print-agent] Both API poll and Supabase credentials are set — using API poll only (Realtime disabled).'
+  );
+}
+
+if (USE_API_POLL) {
+  pollTimer = startApiPolling();
+} else {
+  channel = startListening();
+  printUnprintedPendingOrders().catch((err) => console.error('[print-agent] Startup missed print check failed:', err.message));
+  printUnprintedPendingMealJobs().catch((err) => console.error('[print-agent] Startup missed meal check failed:', err.message));
+  drainTokenUsagePrints().catch((err) => console.error('[print-agent] Startup token print drain failed:', err.message));
+}
 
 setInterval(() => {
   const now = new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' });
-  console.log(`[print-agent] ♥ Heartbeat — ${now} — printer: ${getPrinterLabel()} healthy=${printerHealthy}`);
-  autoConfirmStuck();
-  printUnprintedPendingOrders().catch((err) => console.error('[print-agent] Interval missed print check failed:', err.message));
-  checkPrinterAndDrain().catch((err) => console.error('[print-agent] Interval printer drain failed:', err.message));
+  console.log(`[print-agent] ♥ Heartbeat — ${now} — printer: ${getPrinterLabel()} healthy=${printerHealthy} mode=${USE_API_POLL ? 'api' : 'supabase'}`);
+  if (!USE_API_POLL) {
+    autoConfirmStuck();
+    printUnprintedPendingOrders().catch((err) => console.error('[print-agent] Interval missed print check failed:', err.message));
+    checkPrinterAndDrain().catch((err) => console.error('[print-agent] Interval printer drain failed:', err.message));
+  }
 }, 15_000);
 
-console.log(`[print-agent] 🖨 Ready — Listening for orders, printing to ${getPrinterLabel()}`);
+console.log(`[print-agent] Ready — printing to ${getPrinterLabel()} (${USE_API_POLL ? 'API poll' : 'Supabase Realtime'})`);
 
-// Graceful shutdown
 function shutdown() {
   console.log('\n[print-agent] Shutting down...');
-  supabase.removeChannel(channel);
+  if (pollTimer) clearInterval(pollTimer);
+  if (channel && supabase) supabase.removeChannel(channel);
   process.exit(0);
 }
 

@@ -2,6 +2,7 @@ import { Router } from 'express';
 import multer from 'multer';
 import { fileCompletion, fileUrlCompletion, visionCompletion } from '../lib/openai.js';
 import { processInvoiceItems, saveConversions } from '../lib/productConversion.js';
+import { getSecret, secretsEqual } from '../lib/secrets.js';
 import { supabaseAdmin } from '../lib/supabase.js';
 
 const router = Router();
@@ -143,8 +144,13 @@ async function extractPdf({ file, fileUrl }) {
 
 router.post('/', upload.single('file'), async (req, res, next) => {
   try {
-    const expectedKey = process.env.BILL_WEBHOOK_KEY || 'app_wizz_secure_782';
-    if (req.query.key !== expectedKey) {
+    let expectedKey;
+    try {
+      expectedKey = getSecret('BILL_WEBHOOK_KEY');
+    } catch {
+      return res.status(503).json({ ok: false, error: 'Webhook not configured' });
+    }
+    if (!secretsEqual(req.query.key, expectedKey)) {
       return res.status(401).json({ ok: false, error: 'Invalid webhook key' });
     }
 

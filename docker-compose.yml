@@ -1,0 +1,42 @@
+# Local parity for Amazon RDS + API (leave-Supabase migration)
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: snackify
+      POSTGRES_PASSWORD: snackify
+      POSTGRES_DB: snackify
+    ports:
+      - "5432:5432"
+    volumes:
+      - snackify_pg:/var/lib/postgresql/data
+      - ./aws/sql:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U snackify -d snackify"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    ports:
+      - "4000:4000"
+    environment:
+      PORT: "4000"
+      NODE_ENV: development
+      DATABASE_URL: postgres://snackify:snackify@db:5432/snackify
+      JWT_SECRET: local-dev-jwt-secret-change-me
+      OTP_HASH_SECRET: local-dev-otp-hash-secret-change-me
+      ALLOWED_ORIGINS: http://localhost:5173
+      APP_PUBLIC_URL: http://localhost:5173
+      BILLS_S3_BUCKET: ""
+      AWS_REGION: ap-south-1
+      PRINT_AGENT_TOKEN: local-print-agent-token
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  snackify_pg:

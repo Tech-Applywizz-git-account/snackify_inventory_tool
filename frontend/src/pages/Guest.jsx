@@ -123,8 +123,13 @@ function getTastesForItem(itemName) {
 
 export default function Guest() {
   const navigate = useNavigate();
+  const inviteFromUrl =
+    typeof window !== 'undefined'
+      ? new URLSearchParams(window.location.search).get('invite') || ''
+      : '';
   const [email, setEmail] = useState('');
   const [name, setName] = useState('');
+  const [inviteToken] = useState(inviteFromUrl);
   const [session, setSession] = useState(null);
   const [loadingSession, setLoadingSession] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -306,7 +311,11 @@ export default function Guest() {
     setBusy(true);
 
     try {
-      const data = await api.guestLogin(trimmed, name);
+      if (!inviteToken) {
+        setErrorMsg('A staff-issued invite link is required to order as a guest.');
+        return;
+      }
+      const data = await api.guestLogin(trimmed, name, inviteToken);
       const { error: sessionErr } = await supabase.auth.setSession({
         access_token: data.access_token,
         refresh_token: data.refresh_token,
@@ -472,8 +481,13 @@ export default function Guest() {
                 </div>
                 <h1 className="text-2xl font-black tracking-tight text-white">Welcome, Guest!</h1>
                 <p className="text-sm text-slate-400 max-w-xs mx-auto">
-                  Enter your email address to directly enter the cafeteria and place an order.
+                  Enter your email address to place a guest cafeteria order.
                 </p>
+                {!inviteToken && (
+                  <p className="text-sm text-amber-300/90 max-w-sm mx-auto">
+                    Open this page from a staff-issued invite link (`/guest?invite=…`).
+                  </p>
+                )}
               </div>
 
               <form onSubmit={handleLogin} className="space-y-4">

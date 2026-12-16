@@ -22,7 +22,7 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import { supabase } from '../lib/supabase.js';
+import { api } from '../lib/api.js';
 
 export default function AuditLog() {
   const [stats, setStats] = useState({
@@ -37,17 +37,23 @@ export default function AuditLog() {
   const [ratingData, setRatingData] = useState([]);
 
   const fetchInsights = useCallback(async () => {
-    // 1. Calculate Total Pantry Value
-    const { data: inv } = await supabase
-      .from('inventory')
-      .select('current_stock, products(cost_per_unit, category)');
-    const total =
-      inv?.reduce(
-        (acc, item) => acc + item.current_stock * (item.products?.cost_per_unit || 0),
-        0
-      ) || 0;
+    // 1. Total pantry value via authenticated inventory API (not direct table access)
+    let total = 0;
+    try {
+      const inv = await api.inventoryStatus();
+      total =
+        (inv || []).reduce((acc, item) => {
+          const stock = Number(item.current_stock ?? item.stock ?? 0);
+          const cost = Number(
+            item.cost_per_unit ?? item.products?.cost_per_unit ?? item.unit_cost ?? 0
+          );
+          return acc + stock * cost;
+        }, 0) || 0;
+    } catch (err) {
+      console.error('[AuditLog] inventory fetch failed:', err.message || err);
+    }
 
-    // 2. Mock some visual data for the charts (In real app, aggregate from transactions/requests)
+    // 2. Mock chart placeholders (unchanged UX)
     setSpendingData([
       { name: 'Mon', amount: 4200 },
       { name: 'Tue', amount: 3800 },
@@ -66,13 +72,14 @@ export default function AuditLog() {
 
     setStats((prev) => ({ ...prev, totalValue: total }));
 
-    // 3. Fetch Recent Audit Logs
-    const { data: audit } = await supabase
-      .from('transactions')
-      .select('*, products(name)')
-      .order('created_at', { ascending: false })
-      .limit(10);
-    setLogs(audit || []);
+    // 3. Recent transactions via authenticated API
+    try {
+      const audit = await api.listTransactions('limit=10&offset=0');
+      setLogs(audit || []);
+    } catch (err) {
+      console.error('[AuditLog] transactions fetch failed:', err.message || err);
+      setLogs([]);
+    }
   }, []);
 
   useEffect(() => {
@@ -272,7 +279,7 @@ export default function AuditLog() {
                   <td className="px-6 py-4 font-medium text-slate-600">{log.quantity}</td>
                   <td className="px-6 py-4 font-bold text-slate-900">₹{log.total_cost}</td>
                   <td className="px-6 py-4 text-xs text-slate-400">
-                    {new Date(log.created_at).toLocaleDateString()}
+                    {new Date(log.occurred_at || log.created_at).toLocaleDateString()}
                   </td>
                 </tr>
               ))}

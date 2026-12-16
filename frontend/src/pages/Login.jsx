@@ -154,16 +154,21 @@ export default function Login() {
     setBusy(true);
     try {
       const data = await api.verifyAdminPassword(email, password);
-      const { error: sessionErr } = await supabase.auth.setSession({
-        access_token: data.access_token,
-        refresh_token: data.refresh_token,
-      });
-      if (sessionErr) {
-        setErr(`Could not finish sign-in: ${sessionErr.message}`);
+      if (data.nextStep === 'authenticator' && data.transactionId) {
+        setTransactionId(data.transactionId);
+        setTotpCode('');
+        setPassword('');
+        setStep('verify');
         return;
       }
-      setStep('done');
-      navigate('/', { replace: true });
+      if (data.nextStep === 'enrollment-required') {
+        setErr('Authenticator enrollment is required for leadership access.');
+        await api.startEnrollment(email.trim().toLowerCase());
+        setOtpCode('');
+        setStep('otp');
+        return;
+      }
+      setErr('Authenticator verification is required after password.');
     } catch (ex) {
       setErr(ex.message || 'Sign-in failed.');
       setPassword('');
