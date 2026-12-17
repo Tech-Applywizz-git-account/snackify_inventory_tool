@@ -67,47 +67,68 @@ function getISTDateString(dateObj = new Date()) {
   return `${p.year}-${pad2(p.month + 1)}-${pad2(p.day)}`;
 }
 
-function isWorkingDayIST(dateObj = new Date()) {
-  const p = getISTParts(dateObj);
-  // Use noon UTC of that calendar day to avoid DST edge cases (IST has none)
-  const dow = new Date(Date.UTC(p.year, p.month, p.day, 12)).getUTCDay();
-  return dow >= 1 && dow <= 5;
-}
-
-/** Build an absolute Instant for an IST wall-clock time on a given IST date. */
 function istWallTimeToUtcIso(year, month0, day, hour, minute = 0, second = 0) {
-  // IST = UTC+5:30 → UTC = IST - 5:30
-  const utcMs = Date.UTC(year, month0, day, hour, minute, second) - (5 * 60 + 30) * 60 * 1000;
+  const utcMs = Date.UTC(year, month0, day, 0, minute, second) + hour * 60 * 60 * 1000 - (5 * 60 + 30) * 60 * 1000;
   return new Date(utcMs).toISOString();
 }
 
-function getWindowMeta(now = new Date()) {
+export function getWindowMeta(now = new Date(), shift = 'morning') {
   const p = getISTParts(now);
-  const mealDate = `${p.year}-${pad2(p.month + 1)}-${pad2(p.day)}`;
-  const workingDay = isWorkingDayIST(now);
-  const fractionalHour = p.hour + p.minute / 60 + p.second / 3600;
-  const inClockWindow =
-    workingDay && fractionalHour >= WINDOW_START_HOUR && fractionalHour < WINDOW_END_HOUR;
-  const inWindow = FORCE_OPEN || inClockWindow;
-
-  let skip_reason = null;
-  if (!inWindow) {
-    if (!workingDay) skip_reason = 'weekend';
-    else if (fractionalHour < WINDOW_START_HOUR) skip_reason = 'before_window';
-    else skip_reason = 'after_window';
-  }
+  const night = shift === 'night';
+  const today = getISTDateString(now);
+  // Dinner on Dec 16 has a one-time review extension through Dec 17, 8 PM IST.
+  const extended = night && today === '2026-12-17' && p.hour < 20;
+  const previousDinner = night && (p.hour < 2 || extended);
+  const mealDay = new Date(Date.UTC(p.year, p.month, p.day - (previousDinner ? 1 : 0)));
+  const mealDate = mealDay.toISOString().slice(0, 10);
+  const workingDay = mealDay.getUTCDay() >= 1 && mealDay.getUTCDay() <= 5;
+  const startHour = night ? 0 : WINDOW_START_HOUR;
+  const endHour = night ? (extended ? 20 : 2) : WINDOW_END_HOUR;
+  const serviceOffset = night ? 1 : 0;
+  const serviceDay = mealDay.getUTCDate() + serviceOffset;
+  const start = istWallTimeToUtcIso(mealDay.getUTCFullYear(), mealDay.getUTCMonth(), serviceDay, startHour);
+  const end = istWallTimeToUtcIso(mealDay.getUTCFullYear(), mealDay.getUTCMonth(), serviceDay, endHour);
+  const inWindow = FORCE_OPEN || (workingDay && now >= new Date(start) && now < new Date(end));
+  const skipReason = inWindow ? null : !workingDay ? 'weekend' : now < new Date(start) ? 'before_window' : 'after_window';
+  const schedule = night
+    ? 'Night-shift dinner reviews open from 12:00 AM to 2:00 AM IST the following day, for weekday meals.'
+    : `Lunch reviews open on weekdays from ${pad2(startHour)}:00 to ${pad2(endHour)}:00 IST.`;
+  const closedMessage = skipReason === 'before_window'
+    ? `${schedule} This meal's review opens ${formatReviewTime(start)}.`
+    : skipReason === 'after_window'
+      ? `${schedule} This meal's review closed ${formatReviewTime(end)}.`
+      : schedule;
 
   return {
     meal_date: mealDate,
+    shift: night ? 'night' : 'morning',
     timezone: TIMEZONE,
     in_window: inWindow,
     force_open: FORCE_OPEN,
-    skip_reason,
+    skip_reason: skipReason,
     ist_now: `${pad2(p.hour)}:${pad2(p.minute)}:${pad2(p.second)}`,
-    window_starts_at: istWallTimeToUtcIso(p.year, p.month, p.day, Math.floor(WINDOW_START_HOUR)),
-    window_ends_at: istWallTimeToUtcIso(p.year, p.month, p.day, Math.floor(WINDOW_END_HOUR)),
+    window_starts_at: start,
+    window_ends_at: end,
+    window_message: extended ? 'December 16 dinner reviews are open until December 17, 8:00 PM IST.' : closedMessage,
+    extended_window: extended,
     reopen_after_seconds: REOPEN_AFTER_SECONDS,
   };
+}
+
+function formatReviewTime(iso) {
+  return new Intl.DateTimeFormat('en-IN', {
+    timeZone: TIMEZONE, day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', hour12: true,
+  }).format(new Date(iso)) + ' IST';
+}
+
+async function getUserWindow(userId) {
+  const { data, error } = await supabaseAdmin
+    .from('employee_cafeteria_preferences')
+    .select('shift')
+    .eq('user_id', userId)
+    .maybeSingle();
+  if (error) throw error;
+  return getWindowMeta(new Date(), data?.shift);
 }
 
 function catalogPayload() {
@@ -146,7 +167,7 @@ function shapeMyReview(row) {
 // ── GET /api/meal-reviews/status ─────────────────────────────────────────────
 router.get('/status', async (req, res, next) => {
   try {
-    const window = getWindowMeta();
+    const window = await getUserWindow(req.user.id);
     const existing = await findReview(req.user.id, window.meal_date);
     const alreadyReviewed = Boolean(existing);
 
@@ -165,7 +186,7 @@ router.get('/status', async (req, res, next) => {
 // ── GET /api/meal-reviews/me ─────────────────────────────────────────────────
 router.get('/me', async (req, res, next) => {
   try {
-    const date = (req.query.date || getISTDateString()).toString();
+    const date = (req.query.date || (await getUserWindow(req.user.id)).meal_date).toString();
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
       return res.status(400).json({ error: 'date must be YYYY-MM-DD' });
     }
@@ -180,6 +201,7 @@ router.get('/me', async (req, res, next) => {
 router.post('/', async (req, res, next) => {
   try {
     const schema = z.object({
+      meal_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
       meal_type: z.string(),
       rating: z.number().int().min(1).max(5),
       vibe: z.string(),
@@ -197,12 +219,16 @@ router.post('/', async (req, res, next) => {
       });
     }
 
-    const window = getWindowMeta();
+    const window = await getUserWindow(req.user.id);
     if (!window.in_window) {
       return res.status(400).json({
-        error: `Meal review is only open weekdays ${WINDOW_START_HOUR}:00–${WINDOW_END_HOUR}:00 IST`,
+        error: window.window_message,
         ...window,
       });
+    }
+
+    if (body.meal_date && body.meal_date !== window.meal_date) {
+      return res.status(409).json({ error: 'The review meal date has changed. Please reopen the review.' });
     }
 
     const existing = await findReview(req.user.id, window.meal_date);
