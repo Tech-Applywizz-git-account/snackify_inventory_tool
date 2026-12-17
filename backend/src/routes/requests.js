@@ -226,6 +226,8 @@ async function autoConfirmExpiredOrders() {
 
       if (error || !updated) continue;
 
+      await queuePrint(updated.token_usage_id || order.token_usage_id);
+
       if (morning) {
         let qty = 1;
         if (order.raw_text) {
@@ -1110,6 +1112,11 @@ router.post('/:id/confirm', async (req, res, next) => {
 
     // Only confirm if still in confirming state (not already cancelled)
     if (order.status !== 'confirming') {
+      // A repeated confirm can finish queuing after a transient queue failure.
+      if (['pending', 'in_progress'].includes(order.status) ||
+          (order.status === 'done' && order.live_status === 'Recorded')) {
+        await queuePrint(order.token_usage_id);
+      }
       return res.json(order); // Already confirmed or cancelled — no-op
     }
 

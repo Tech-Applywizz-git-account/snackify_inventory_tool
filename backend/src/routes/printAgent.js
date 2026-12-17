@@ -3,38 +3,13 @@
  */
 import { Router } from 'express';
 import { supabaseAdmin } from '../lib/supabase.js';
+import { query } from '../lib/db.js';
+import { createPantryPrintQueue } from '../lib/pantryPrintQueue.js';
 import { printAgentAuth } from '../middleware/auth.js';
 
 const router = Router();
 router.use(printAgentAuth);
-
-function orderFromTokenUsage(row, linkedRequest = null) {
-  if (linkedRequest) {
-    return {
-      ...linkedRequest,
-      tokens_charged: Math.abs(row.tokens_delta || 0),
-      token_usage_id: row.id,
-    };
-  }
-  const lines = Array.isArray(row.lines) ? row.lines : [];
-  const raw = lines
-    .map((line) => {
-      const qty = line.qty ?? line.quantity ?? 1;
-      const name = line.name || line.item || line.display_name || 'Item';
-      return `${qty}x ${name}`;
-    })
-    .join(', ');
-  return {
-    id: row.ref_id || row.id,
-    user_id: row.user_id,
-    created_at: row.created_at,
-    raw_text: raw || 'Token order',
-    parsed_item: raw || 'Token order',
-    tokens_charged: Math.abs(row.tokens_delta || 0),
-    token_usage_id: row.id,
-    lines,
-  };
-}
+const pantryPrintQueue = createPantryPrintQueue(query);
 
 function istTodayDateString() {
   const parts = new Intl.DateTimeFormat('en-CA', {
@@ -51,69 +26,23 @@ function istTodayDateString() {
 router.get('/pending', async (_req, res, next) => {
   try {
     const nowIso = new Date().toISOString();
-    const recentCutoffIso = new Date(Date.now() - 12 * 60 * 60 * 1000).toISOString();
-    const todayIst = istTodayDateString();
-    const [requests, tokens, meals] = await Promise.all([
-      supabaseAdmin
-        .from('requests')
-        .select('*')
-        .eq('status', 'pending')
-        .or('print_status.is.null,print_status.eq.pending')
-        .gte('created_at', recentCutoffIso)
-        .order('updated_at', { ascending: false })
-        .limit(20),
-      supabaseAdmin
-        .from('token_usage')
-        .select('*')
-        .eq('print_status', 'pending')
-        .gte('created_at', recentCutoffIso)
-        .order('created_at', { ascending: true })
-        .limit(20),
-      supabaseAdmin
-        .from('meal_print_jobs')
-        .select('*')
+    const [pantryJobs, meals] = await Promise.all([
+      pantryPrintQueue.pending(),
+      supabaseAdmin.from('meal_print_jobs').select('*')
         .in('status', ['pending', 'queued'])
-        .gte('meal_date', todayIst)
+        .gte('meal_date', istTodayDateString())
         .or(`scheduled_for.is.null,scheduled_for.lte.${nowIso}`)
-        .order('created_at', { ascending: true })
-        .limit(20),
+        .order('created_at', { ascending: true }).limit(20),
     ]);
-
-    if (requests.error) throw new Error(requests.error.message);
-    if (tokens.error) throw new Error(tokens.error.message);
     if (meals.error) throw new Error(meals.error.message);
-
-    const tokenRows = tokens.data || [];
-    const requestIds = [
-      ...new Set(
-        tokenRows
-          .filter((row) => row.ref_type === 'request' && row.ref_id)
-          .map((row) => row.ref_id)
-      ),
-    ];
-    let requestsById = new Map();
-    if (requestIds.length) {
-      const linked = await supabaseAdmin.from('requests').select('*').in('id', requestIds);
-      if (!linked.error) {
-        requestsById = new Map((linked.data || []).map((row) => [row.id, row]));
-      }
-    }
-
-    const token_usage = tokenRows.map((row) => ({
-      ...row,
-      source_order: orderFromTokenUsage(row, requestsById.get(row.ref_id) || null),
-    }));
-
     res.json({
       ok: true,
-      requests: requests.data || [],
-      token_usage,
-      meal_print_jobs: meals.data || [],
-      ts: nowIso,
+      pantry_jobs: pantryJobs,
+      // Older agents must not process the same receipts outside the leased queue.
+      requests: [], token_usage: [],
+      meal_print_jobs: meals.data || [], ts: nowIso,
     });
-  } catch (err) {
-    next(err);
-  }
+  } catch (err) { next(err); }
 });
 
 /** Load filtered bookings + profile map for a meal_print_job (AWS API mode). */
@@ -248,6 +177,10 @@ router.post('/claim', async (req, res, next) => {
     const { kind, id } = req.body || {};
     if (!kind || !id) return res.status(400).json({ error: 'kind and id required' });
 
+    if (kind === 'pantry') {
+      const result = await pantryPrintQueue.claim(id);
+      return res.json({ ok: true, ...result });
+    }
     if (kind === 'request') {
       const { data, error } = await supabaseAdmin
         .from('requests')
@@ -292,6 +225,13 @@ router.post('/ack', async (req, res, next) => {
     const { kind, id, status = 'printed' } = req.body || {};
     if (!kind || !id) return res.status(400).json({ error: 'kind and id required' });
 
+    if (kind === 'pantry') {
+      if (!req.body.lease_token || !['printed', 'failed'].includes(status)) {
+        return res.status(400).json({ error: 'Valid lease_token and status required' });
+      }
+      const accepted = await pantryPrintQueue.ack(id, req.body.lease_token, status, req.body.error);
+      return res.status(accepted ? 200 : 409).json({ ok: accepted });
+    }
     if (kind === 'request') {
       const { error } = await supabaseAdmin
         .from('requests')
