@@ -501,11 +501,12 @@ export async function applyMealTokens({ userId, bookingId, mealDate, choice }) {
 
 export async function queuePrint(usageId) {
   if (!usageId) return;
-  await supabaseAdmin
+  const { error } = await supabaseAdmin
     .from('token_usage')
     .update({ print_status: 'pending', print_retryable: true, print_claimed_at: null })
     .eq('id', usageId)
     .in('print_status', ['none', 'cancelled', 'failed']);
+  if (error) throw error;
 }
 
 export async function walletForUser(userId) {

@@ -52,6 +52,7 @@ const supabase = USE_API_POLL
 async function apiFetch(pathname, options = {}) {
   const res = await fetch(`${API_BASE_URL}${pathname}`, {
     ...options,
+    signal: options.signal || AbortSignal.timeout(15000),
     headers: {
       Authorization: `Bearer ${PRINT_AGENT_TOKEN}`,
       'Content-Type': 'application/json',
@@ -103,6 +104,38 @@ async function claimPrintJob(kind, id) {
 async function pollApiOnce() {
   const payload = await apiFetch('/api/print/pending');
 
+  // Post-cutover pantry deliveries use durable leases. The backend admits only
+  // new confirmed orders; their retries do not expire at midnight or after 12h.
+  for (const job of payload.pantry_jobs || []) {
+    let lease;
+    try {
+      const claim = await apiFetch('/api/print/claim', {
+        method: 'POST', body: JSON.stringify({ kind: 'pantry', id: job.id }),
+      });
+      if (!claim?.claimed) continue;
+      lease = claim.lease_token;
+      if (!lease) throw new Error('Pantry claim did not return a lease');
+      if (!job.order) throw new Error('Pantry job is missing its source order');
+      const result = await printOrderReceipt({
+        ...job.order,
+        ...(job.tokens_delta != null ? { tokens_charged: Math.abs(job.tokens_delta) } : {}),
+      }, { source: 'token_usage', allowHistorical: true });
+      if (!['printed', 'already_printed'].includes(result?.status)) {
+        throw new Error(`Receipt not printed: ${result?.reason || 'unknown result'}`);
+      }
+      await apiFetch('/api/print/ack', {
+        method: 'POST',
+        body: JSON.stringify({ kind: 'pantry', id: job.id, lease_token: lease, status: 'printed' }),
+      });
+    } catch (err) {
+      console.error('[print-agent] pantry job failed:', job.id, err.message);
+      if (lease) await apiFetch('/api/print/ack', {
+        method: 'POST',
+        body: JSON.stringify({ kind: 'pantry', id: job.id, lease_token: lease, status: 'failed', error: err.message }),
+      }).catch(() => {});
+    }
+  }
+
   for (const job of payload.meal_print_jobs || []) {
     try {
       const claimed = await claimPrintJob('meal_print_job', job.id);
@@ -135,16 +168,18 @@ async function pollApiOnce() {
       }
       const order = row.source_order || row.order || null;
       if (!order) {
-        console.warn('[print-agent] token_usage missing order payload', row.id);
-        continue;
+        throw new Error('Token print job is missing its source order');
       }
-      await printOrderReceipt(
+      const result = await printOrderReceipt(
         { ...order, tokens_charged: Math.abs(row.tokens_delta || 0), token_usage_id: row.id },
         { source: 'token_usage' }
       );
+      if (!['printed', 'already_printed'].includes(result?.status)) {
+        throw new Error(`Receipt not printed: ${result?.reason || 'unknown result'}`);
+      }
       await apiFetch('/api/print/ack', {
         method: 'POST',
-        body: JSON.stringify({ kind: 'token_usage', id: row.id }),
+        body: JSON.stringify({ kind: 'token_usage', id: row.id, status: 'printed' }),
       });
     } catch (err) {
       console.error('[print-agent] token_usage failed:', row.id, err.message);
@@ -156,16 +191,21 @@ async function pollApiOnce() {
   }
 
   for (const reqRow of payload.requests || []) {
+    // Linked receipts are owned exclusively by the token queue. Never claim/ack them here.
+    if (reqRow.token_usage_id) continue;
     try {
       const claimed = await claimPrintJob('request', reqRow.id);
       if (!claimed) {
         console.log(`[print-agent] ⏭ request ${reqRow.id} already claimed`);
         continue;
       }
-      await printOrderReceipt(reqRow, { source: 'api_poll' });
+      const result = await printOrderReceipt(reqRow, { source: 'api_poll' });
+      if (!['printed', 'already_printed'].includes(result?.status)) {
+        throw new Error(`Receipt not printed: ${result?.reason || 'unknown result'}`);
+      }
       await apiFetch('/api/print/ack', {
         method: 'POST',
-        body: JSON.stringify({ kind: 'request', id: reqRow.id }),
+        body: JSON.stringify({ kind: 'request', id: reqRow.id, status: 'printed' }),
       });
     } catch (err) {
       console.error('[print-agent] request print failed:', reqRow.id, err.message);
@@ -179,8 +219,13 @@ async function pollApiOnce() {
 
 function startApiPolling() {
   console.log(`[print-agent] API poll mode → ${API_BASE_URL}/api/print/pending every ${POLL_MS}ms`);
-  const tick = () => {
-    pollApiOnce().catch((err) => console.error('[print-agent] poll failed:', err.message));
+  let running = false;
+  const tick = async () => {
+    if (running) return;
+    running = true;
+    try { await pollApiOnce(); }
+    catch (err) { console.error('[print-agent] poll failed:', err.message); }
+    finally { running = false; }
   };
   tick();
   return setInterval(tick, POLL_MS);
@@ -255,8 +300,8 @@ function getOrderNumber(order) {
   ).trim().toUpperCase();
 }
 
-function claimOrderForPrinting(order) {
-  const orderNumber = getOrderNumber(order);
+function claimOrderForPrinting(order, { byId = false } = {}) {
+  const orderNumber = byId ? `receipt:${order.id}` : getOrderNumber(order);
   if (!orderNumber) return null;
 
   if (
@@ -798,10 +843,10 @@ function getPrinterLabel() {
   return `${PRINTER_IP}:${PRINTER_PORT}`;
 }
 
-async function printOrderReceipt(order, { night = false, source = 'realtime' } = {}) {
-  if (!isCurrentIstDay(order.created_at)) {
+async function printOrderReceipt(order, { night = false, source = 'realtime', allowHistorical = false } = {}) {
+  if (!allowHistorical && !isCurrentIstDay(order.created_at)) {
     console.log(`[print-agent] Skipping historical pantry order ${order.id}`);
-    return;
+    return { status: 'skipped', reason: 'historical' };
   }
 
   // Regular cafeteria orders are printed through token_usage queue. If a token
@@ -811,7 +856,7 @@ async function printOrderReceipt(order, { night = false, source = 'realtime' } =
     if (!supabase) {
       // API poll mode: duplicate prevention is via /api/print/claim, not Realtime DB reads
       console.log(`[print-agent] Skipping request print; token_usage ${order.token_usage_id} owns printing`);
-      return;
+      return { status: 'skipped', reason: 'token_owned' };
     }
     try {
       const { data: usage } = await supabase
@@ -821,7 +866,7 @@ async function printOrderReceipt(order, { night = false, source = 'realtime' } =
         .maybeSingle();
 
       if (usage && ['printed', 'printing'].includes(usage.print_status)) {
-        return;
+        return { status: 'skipped', reason: 'token_owned' };
       }
     } catch (err) {
       console.error('[print-agent] Failed to check token_usage status before printing:', err.message);
@@ -829,10 +874,12 @@ async function printOrderReceipt(order, { night = false, source = 'realtime' } =
   }
 
   const orderId = getOrderNumber(order);
-  const printClaim = claimOrderForPrinting(order);
+  const printClaim = claimOrderForPrinting(order, { byId: allowHistorical });
   if (!printClaim) {
     console.log(`[print-agent] ⏭ Skipping duplicate/already-printing order #${orderId}`);
-    return;
+    return printedIds.has(order.id) || printedOrderNumbers.has(allowHistorical ? `receipt:${order.id}` : orderId)
+      ? { status: 'already_printed' }
+      : { status: 'skipped', reason: 'in_flight' };
   }
 
   const label = night ? `night-#${orderId}` : `order-#${orderId}`;
@@ -859,6 +906,7 @@ async function printOrderReceipt(order, { night = false, source = 'realtime' } =
       }).eq('id', order.token_usage_id);
     }
     console.log(`[print-agent] ✅ Printed ${label}`);
+    return { status: 'printed' };
   } catch (err) {
     releaseOrderPrintClaim(printClaim);
     console.error(`[print-agent] Failed to print ${label}:`, err.message);
