@@ -316,6 +316,16 @@ function parseColumns(select) {
     .join(', ');
 }
 
+function ensureEmbedKeyInSelect(colsSql, keyCol) {
+  if (colsSql === '*') return '*';
+  const quotedKey = quoteIdent(keyCol);
+  const parts = colsSql.split(',').map((s) => s.trim());
+  if (parts.some((p) => p === quotedKey || p.startsWith(`${quotedKey} `))) {
+    return colsSql;
+  }
+  return `${colsSql}, ${quotedKey}`;
+}
+
 /**
  * Hydrate PostgREST-style embeds with follow-up queries.
  * many: child rows where child.{parent}_id = parent.id
@@ -340,7 +350,7 @@ async function hydrateEmbeds(parentTable, rows, embeds) {
       const ids = [...new Set(out.map((r) => r[localFk]).filter((v) => v != null))];
       let byId = new Map();
       if (ids.length) {
-        const cols = parseColumns(emb.columns);
+        const cols = ensureEmbedKeyInSelect(parseColumns(emb.columns), 'id');
         try {
           const result = await query(
             `SELECT ${cols} FROM ${quoteIdent(emb.name)} WHERE ${quoteIdent('id')} = ANY($1)`,
@@ -365,7 +375,10 @@ async function hydrateEmbeds(parentTable, rows, embeds) {
       FK_RELATIONS.get(`${emb.name}->${parentTable}`) ||
       `${singularize(parentTable)}_id`;
     const parentIds = [...new Set(out.map((r) => r.id).filter((v) => v != null))];
-    const cols = parseColumns(emb.columns === '*' ? '*' : emb.columns);
+    const cols = ensureEmbedKeyInSelect(
+      parseColumns(emb.columns === '*' ? '*' : emb.columns),
+      childFk
+    );
     let related = [];
     if (parentIds.length) {
       const result = await query(
@@ -769,6 +782,7 @@ export function from(table) {
 /** Exported for unit tests */
 export const __test = {
   parseSelectSpec,
+  ensureEmbedKeyInSelect,
   singularize,
   splitSelectParts,
   serializeParamValue,

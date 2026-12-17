@@ -156,6 +156,9 @@ test('FK_RELATIONS maps non-singularized embeds like bill_uploads -> bill_items 
   assert.equal(__test.FK_RELATIONS.get('bill_items->bill_uploads'), 'bill_id');
   assert.equal(__test.FK_RELATIONS.get('meal_checkins->meal_bookings'), 'meal_booking_id');
   assert.equal(__test.FK_RELATIONS.get('meal_bookings->profiles'), 'user_id');
+  assert.equal(__test.ensureEmbedKeyInSelect('"full_name", "preferred_name"', 'id'), '"full_name", "preferred_name", "id"');
+  assert.equal(__test.ensureEmbedKeyInSelect('"id", "full_name"', 'id'), '"id", "full_name"');
+  assert.equal(__test.ensureEmbedKeyInSelect('*', 'id'), '*');
 });
 
 test('getTelegramChatIdsByRoles queries profiles and telegram_user_map without dotted relation filters', async () => {
