@@ -14,7 +14,7 @@ PREV_SHA="$(git rev-parse HEAD 2>/dev/null || echo '')"
 
 echo "[deploy] Fetching and resetting to origin/main..."
 GIT_TERMINAL_PROMPT=0 git fetch origin main
-git checkout -B main origin/main
+git checkout -f -B main origin/main
 git reset --hard origin/main
 NEW_SHA="$(git rev-parse HEAD)"
 
