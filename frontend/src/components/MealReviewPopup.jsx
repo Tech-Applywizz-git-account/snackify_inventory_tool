@@ -25,17 +25,18 @@ export default function MealReviewGate() {
   }, []);
 
   const refreshStatus = useCallback(async () => {
-    if (!session || aal !== 'aal2' || submittedRef.current) return null;
+    if (!session || aal !== 'aal2') return null;
     try {
       const data = await api.mealReviewStatus();
       setStatus(data);
+      submittedRef.current = Boolean(data?.already_reviewed);
       if (data?.already_reviewed) {
-        submittedRef.current = true;
         setOpen(false);
         clearReopenTimer();
         return data;
       }
       if (data?.show_popup) {
+        setWindowClosed(false);
         setOpen(true);
       } else {
         setOpen(false);
@@ -66,6 +67,7 @@ export default function MealReviewGate() {
       try {
         const data = await api.mealReviewStatus();
         setStatus(data);
+        submittedRef.current = Boolean(data?.already_reviewed);
         setWindowClosed(!data?.in_window);
         setOpen(Boolean(data?.in_window));
       } catch (err) {
@@ -79,11 +81,27 @@ export default function MealReviewGate() {
 
   useEffect(() => () => clearReopenTimer(), [clearReopenTimer]);
 
+  // Check again after a window/date change, including when a user stays signed in overnight.
+  useEffect(() => {
+    if (!session || aal !== 'aal2' || open) return;
+    const timer = setInterval(() => {
+      if (!reopenTimerRef.current) refreshStatus();
+    }, 30_000);
+    return () => clearInterval(timer);
+  }, [session, aal, open, refreshStatus]);
+
+  useEffect(() => {
+    if (!open || !status?.in_window || status?.force_open || !status?.window_ends_at) return;
+    const remaining = new Date(status.window_ends_at).getTime() - Date.now();
+    const timer = setTimeout(refreshStatus, Math.max(0, remaining));
+    return () => clearTimeout(timer);
+  }, [open, status?.in_window, status?.force_open, status?.window_ends_at, refreshStatus]);
+
   function scheduleReopen(secs) {
     clearReopenTimer();
     const delayMs = Math.max(5, Number(secs) || 120) * 1000;
     reopenTimerRef.current = setTimeout(async () => {
-      if (submittedRef.current) return;
+      reopenTimerRef.current = null;
       const data = await refreshStatus();
       if (data?.show_popup) setOpen(true);
     }, delayMs);
@@ -187,6 +205,7 @@ export function MealReviewPopup({ open, windowClosed, status, onClose, onSubmitt
     setBusy(true);
     try {
       const result = await api.submitMealReview({
+        meal_date: status?.meal_date,
         meal_type: mealType,
         rating,
         vibe,
@@ -232,10 +251,10 @@ export function MealReviewPopup({ open, windowClosed, status, onClose, onSubmitt
             <div className="flex items-start justify-between gap-3">
               <div>
                 <h2 id="meal-review-title" className="text-lg font-extrabold text-slate-900">
-                  {alreadyReviewed ? 'Review successfully submitted' : 'How was today\'s meal?'}
+                  {alreadyReviewed ? 'Review successfully submitted' : status?.shift === 'night' ? 'How was your dinner?' : 'How was your lunch?'}
                 </h2>
                 <p className="text-xs text-slate-500 mt-0.5">
-                  {alreadyReviewed ? 'Your review for today is saved.' : 'Quick vibe check — takes 10 seconds.'}
+                  {alreadyReviewed ? 'Your meal review is saved.' : 'Quick vibe check — takes 10 seconds.'}
                   {status?.meal_date ? ` · ${status.meal_date}` : ''}
                 </p>
               </div>
@@ -248,9 +267,13 @@ export function MealReviewPopup({ open, windowClosed, status, onClose, onSubmitt
               </button>
             </div>
 
-            {windowClosed ? (
+            {status?.extended_window && !windowClosed && !alreadyReviewed && (
+              <p className="text-xs font-semibold text-slate-600">{status.window_message}</p>
+            )}
+
+            {windowClosed && !alreadyReviewed ? (
               <div className="rounded-xl border border-slate-100 bg-slate-50 p-4 text-sm font-semibold text-slate-700">
-                Meal review is only open weekdays 14:00–16:00 IST
+                {status?.window_message || 'Meal review is currently closed.'}
               </div>
             ) : alreadyReviewed ? (
               <div className="space-y-3 rounded-xl border border-emerald-100 bg-emerald-50/70 p-4">
