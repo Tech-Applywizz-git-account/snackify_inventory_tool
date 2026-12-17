@@ -16,6 +16,7 @@ echo "[deploy] Fetching and resetting to origin/main..."
 GIT_TERMINAL_PROMPT=0 git fetch origin main
 git checkout -f -B main origin/main
 git reset --hard origin/main
+chmod +x "${REPO_DIR}/aws/scripts/"*.sh || true
 NEW_SHA="$(git rev-parse HEAD)"
 
 if [[ -z "$PREV_SHA" || ! -d backend/node_modules ]] || git diff --name-only "$PREV_SHA" "$NEW_SHA" -- backend/package.json backend/package-lock.json | grep -q .; then

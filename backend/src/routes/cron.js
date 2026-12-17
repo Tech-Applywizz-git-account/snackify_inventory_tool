@@ -9,6 +9,7 @@ import { sendPushToUsers } from './push.js';
 import { sendMealBookingReminderEmail, sendMealSkipReminderEmail, sendMealBookingConfirmationEmail } from '../lib/microsoftGraph.js';
 import { ensureMonthGrant } from '../lib/tokens.js';
 import { sendMealShiftReport } from '../lib/mealReports.js';
+import { getTelegramChatIdsByRoles } from '../lib/telegramRecipients.js';
 import {
   buildNightShiftReportData,
   countMealBookings,
@@ -462,12 +463,7 @@ router.post('/weekly-forecast', async (req, res, next) => {
 async function sendWeeklyForecastDigest(items, botToken) {
   if (!botToken || !items.length) return;
 
-  const { data: mappings } = await supabaseAdmin
-    .from('telegram_user_map')
-    .select('telegram_chat_id, profiles!user_id!inner(role)')
-    .eq('profiles.role', 'leadership');
-
-  const chatIds = mappings?.map((m) => m.telegram_chat_id).filter(Boolean) || [];
+  const chatIds = await getTelegramChatIdsByRoles(supabaseAdmin, ['leadership']);
   if (!chatIds.length) return;
 
   const dateLabel = new Date().toLocaleDateString('en-GB', {

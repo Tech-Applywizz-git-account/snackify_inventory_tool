@@ -119,6 +119,7 @@ const FK_RELATIONS = new Map([
   ['cafeteria_recipe_ingredients->cafeteria_items', 'cafeteria_item_id'],
   ['cafeteria_recipe_ingredients->product_conversion_master', 'master_id'],
   ['inventory->products', 'product_id'],
+  ['meal_bookings->profiles', 'user_id'],
   ['meal_checkins->meal_bookings', 'meal_booking_id'],
   ['notification_logs->requests', 'request_id'],
   ['notification_logs->profiles', 'user_id'],
@@ -132,6 +133,7 @@ const FK_RELATIONS = new Map([
   ['transactions->products', 'product_id'],
 ]);
 
+const TABLE_COLUMNS = new Set();
 let schemaLoaded = false;
 let schemaLoading = null;
 
@@ -141,12 +143,15 @@ async function ensureJsonSchemaLoaded() {
   schemaLoading = (async () => {
     try {
       const colRes = await query(
-        `SELECT table_name, column_name
+        `SELECT table_name, column_name, data_type
          FROM information_schema.columns
-         WHERE table_schema = 'public' AND data_type IN ('json', 'jsonb')`
+         WHERE table_schema = 'public'`
       );
       for (const r of colRes.rows) {
-        JSON_COLUMNS.add(`${r.table_name}.${r.column_name}`);
+        TABLE_COLUMNS.add(`${r.table_name}.${r.column_name}`);
+        if (r.data_type === 'json' || r.data_type === 'jsonb') {
+          JSON_COLUMNS.add(`${r.table_name}.${r.column_name}`);
+        }
       }
       const fkRes = await query(
         `SELECT
@@ -569,13 +574,17 @@ class SelectQuery extends QueryBase {
   }
 
   async execute() {
+    await ensureJsonSchemaLoaded();
     const params = [];
     // When embedding many-to-one, ensure FK columns are selected for hydration.
     let selectSql = this.columns;
     if (this.embeds.length && selectSql !== '*') {
       const needed = new Set();
       for (const emb of this.embeds) {
-        const localFk = emb.fkHint || `${singularize(emb.name)}_id`;
+        const localFk =
+          emb.fkHint ||
+          FK_RELATIONS.get(`${this.table}->${emb.name}`) ||
+          `${singularize(emb.name)}_id`;
         needed.add(localFk);
       }
       needed.add('id');
@@ -583,7 +592,12 @@ class SelectQuery extends QueryBase {
         splitSelectParts(selectSql === '*' ? '*' : this.columns.replace(/"/g, ''))
           .map((c) => c.replace(/^"|"$/g, '').split(/\s+as\s+/i)[0].trim())
       );
-      const extras = [...needed].filter((c) => c !== '*' && !existing.has(c));
+      const extras = [...needed].filter(
+        (c) =>
+          c !== '*' &&
+          !existing.has(c) &&
+          (!schemaLoaded || TABLE_COLUMNS.has(`${this.table}.${c}`))
+      );
       if (extras.length) {
         selectSql = `${selectSql}, ${extras.map(quoteIdent).join(', ')}`;
       }

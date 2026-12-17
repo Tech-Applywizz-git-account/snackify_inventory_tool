@@ -151,8 +151,38 @@ test('pg DATE OID 1082 parser returns raw YYYY-MM-DD strings', async () => {
   assert.equal(parser('2026-12-17'), '2026-12-17');
 });
 
-test('FK_RELATIONS maps non-singularized embeds like bill_uploads -> bill_items', async () => {
+test('FK_RELATIONS maps non-singularized embeds like bill_uploads -> bill_items and meal_bookings -> profiles', async () => {
   const { __test } = await import('../src/lib/db.js');
   assert.equal(__test.FK_RELATIONS.get('bill_items->bill_uploads'), 'bill_id');
   assert.equal(__test.FK_RELATIONS.get('meal_checkins->meal_bookings'), 'meal_booking_id');
+  assert.equal(__test.FK_RELATIONS.get('meal_bookings->profiles'), 'user_id');
+});
+
+test('getTelegramChatIdsByRoles queries profiles and telegram_user_map without dotted relation filters', async () => {
+  const { getTelegramChatIdsByRoles } = await import('../src/lib/telegramRecipients.js');
+  const seenTables = [];
+  const fakeClient = {
+    from(table) {
+      seenTables.push(table);
+      const chain = {
+        select() { return chain; },
+        in(col, vals) {
+          assert.ok(!col.includes('.'), `unexpected dotted filter: ${col}`);
+          if (table === 'profiles') {
+            assert.deepEqual(vals, ['leadership']);
+            return Promise.resolve({ data: [{ id: 'u-1' }, { id: 'u-2' }], error: null });
+          }
+          assert.deepEqual(vals, ['u-1', 'u-2']);
+          return Promise.resolve({
+            data: [{ telegram_chat_id: '111' }, { telegram_chat_id: '111' }, { telegram_chat_id: '222' }],
+            error: null,
+          });
+        },
+      };
+      return chain;
+    },
+  };
+  const ids = await getTelegramChatIdsByRoles(fakeClient, ['leadership']);
+  assert.deepEqual(seenTables, ['profiles', 'telegram_user_map']);
+  assert.deepEqual(ids, ['111', '222']);
 });
