@@ -42,6 +42,9 @@ const CABIN_OPTIONS = [
   { value: 'Anusha Cabin', label: 'Anusha Cabin' },
   { value: 'Marketing Cabin', label: 'Marketing Cabin' },
   { value: 'Resume Cabin', label: 'Resume Cabin' },
+  { value: 'Mardhavan Cabin', label: 'Mardhavan Cabin' },
+  { value: 'Lokesh Cabin', label: 'Lokesh Cabin' },
+  { value: 'Yeshwanth Cabin', label: 'Yeshwanth Cabin' },
 ];
 
 function getAssignedCabin(cabin, preferredLocation) {
@@ -84,7 +87,14 @@ export default function Preferences() {
   const [assignedCabin, setAssignedCabin] = useState('');
   const [shiftSaving, setShiftSaving] = useState(false);
   const [cabinSaving, setCabinSaving] = useState(false);
+  const [preferredName, setPreferredName] = useState('');
+  const [nameSaving, setNameSaving] = useState(false);
+  const [nameMessage, setNameMessage] = useState('');
+  const [nameError, setNameError] = useState(false);
   const [employeeCode, setEmployeeCode] = useState('');
+  const [codeSaving, setCodeSaving] = useState(false);
+  const [codeMessage, setCodeMessage] = useState('');
+  const [codeError, setCodeError] = useState(false);
   const [cardData, setCardData] = useState(null);
   const [reportBusy, setReportBusy] = useState(false);
   const [reportMsg, setReportMsg] = useState('');
@@ -124,11 +134,12 @@ export default function Preferences() {
 
     supabase
       .from('profiles')
-      .select('employee_code')
+      .select('employee_code, preferred_name')
       .eq('id', id)
       .maybeSingle()
       .then(({ data }) => {
         if (data?.employee_code) setEmployeeCode(data.employee_code);
+        setPreferredName(data?.preferred_name || '');
       })
       .catch(() => {});
 
@@ -140,6 +151,48 @@ export default function Preferences() {
       setCardData(d);
     }).catch(() => {});
   }, [profile?.id]);
+
+  async function savePreferredName(event) {
+    event.preventDefault();
+    const value = preferredName.trim();
+    if (!value || nameSaving) return;
+    setNameSaving(true);
+    setNameMessage('');
+    setNameError(false);
+    try {
+      const { data, error } = await supabase.from('profiles')
+        .update({ preferred_name: value }).eq('id', profile.id).single();
+      if (error) throw new Error(error.message);
+      setPreferredName(data?.preferred_name || value);
+      setCardData(previous => ({ ...previous, profile: { ...previous?.profile, preferred_name: data?.preferred_name || value } }));
+      setNameMessage('Preferred name saved.');
+    } catch (error) {
+      setNameError(true);
+      setNameMessage(error.message || 'Unable to save preferred name.');
+    } finally { setNameSaving(false); }
+  }
+
+  async function saveEmployeeCode(event) {
+    event.preventDefault();
+    const value = employeeCode.trim().toUpperCase();
+    if (!value || codeSaving) return;
+    setCodeSaving(true);
+    setCodeMessage('');
+    setCodeError(false);
+    try {
+      const { data, error } = await supabase.from('profiles')
+        .update({ employee_code: value }).eq('id', profile.id).single();
+      if (error) throw new Error(error.message);
+      setEmployeeCode(data?.employee_code || value);
+      setCardData(previous => ({ ...previous, profile: { ...previous?.profile, employee_code: data?.employee_code || value } }));
+      setCodeMessage('Employee code saved.');
+    } catch (error) {
+      setCodeError(true);
+      setCodeMessage(error.message || 'Unable to save employee code. Please try again.');
+    } finally {
+      setCodeSaving(false);
+    }
+  }
 
   async function saveShift(newShift) {
     setShift(newShift);
@@ -278,22 +331,49 @@ export default function Preferences() {
           </button>
         </div>
 
-        {/* Employee Code */}
-        <div className="flex items-center gap-3 pt-2 border-t border-slate-100">
-          <div className="flex-1">
-            <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
-              Employee Code
-            </label>
-            <input
-              type="text"
-              inputMode="numeric"
-              className="w-full mt-1 border border-slate-200 rounded-xl px-3 py-2.5 text-sm font-extrabold text-slate-500 bg-slate-50 tracking-widest"
-              value={employeeCode}
-              readOnly
-              aria-label="Employee Code"
-            />
+        <form onSubmit={savePreferredName} className="pt-2 border-t border-slate-100 space-y-2">
+          <label htmlFor="preferred-name" className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Preferred Name</label>
+          <div className="flex flex-wrap items-center gap-3">
+            <input id="preferred-name" aria-label="Preferred Name" aria-describedby="preferred-name-message"
+              value={preferredName} onChange={event => { setPreferredName(event.target.value); setNameMessage(''); }}
+              maxLength={60} required disabled={nameSaving}
+              className="flex-1 min-w-0 border border-slate-200 rounded-xl px-3 py-2.5 text-sm bg-slate-50" />
+            <button type="submit" disabled={nameSaving || !preferredName.trim() || !profile?.id}
+              className="btn-primary inline-flex items-center gap-2 disabled:opacity-50">
+              {nameSaving ? <Loader2 size={16} className="animate-spin" /> : <Save size={16} />}
+              {nameSaving ? 'Saving…' : 'Save name'}
+            </button>
           </div>
-        </div>
+          <p id="preferred-name-message" role={nameError ? 'alert' : 'status'} className={`text-xs ${nameError ? 'text-rose-600' : 'text-emerald-700'}`}>{nameMessage}</p>
+        </form>
+
+        {/* Employee Code */}
+        <form onSubmit={saveEmployeeCode} className="pt-2 border-t border-slate-100 space-y-2">
+          <label htmlFor="employee-code" className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+            Employee Code
+          </label>
+          <div className="flex flex-wrap items-center gap-3">
+            <input
+              id="employee-code"
+              type="text"
+              className="flex-1 min-w-0 border border-slate-200 rounded-xl px-3 py-2.5 text-sm font-extrabold text-slate-700 bg-slate-50 tracking-widest"
+              value={employeeCode}
+              onChange={event => { setEmployeeCode(event.target.value); setCodeMessage(''); }}
+              maxLength={32}
+              required
+              disabled={codeSaving}
+              aria-label="Employee Code"
+              aria-describedby="employee-code-message"
+            />
+            <button type="submit" disabled={codeSaving || !employeeCode.trim() || !profile?.id}
+              className="btn-primary inline-flex items-center gap-2 disabled:opacity-50">
+              {codeSaving ? <Loader2 size={16} className="animate-spin" /> : <Save size={16} />}
+              {codeSaving ? 'Saving…' : 'Save code'}
+            </button>
+          </div>
+          <p id="employee-code-message" role={codeError ? 'alert' : 'status'}
+            className={`text-xs ${codeError ? 'text-rose-600' : 'text-emerald-700'}`}>{codeMessage}</p>
+        </form>
       </div>
 
       <div className="card space-y-4">

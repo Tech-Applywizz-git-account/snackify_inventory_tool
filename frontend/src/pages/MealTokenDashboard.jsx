@@ -775,6 +775,9 @@ export default function MealTokenDashboard() {
               { time: '11:06 AM', cabin: 'Tech Cabin' },
               { time: '11:08 AM', cabin: 'Marketing Cabin' },
               { time: '11:10 AM', cabin: 'Resume Cabin' },
+              { time: '11:12 AM', cabin: 'Mardhavan Cabin' },
+              { time: '11:12 AM', cabin: 'Lokesh Cabin' },
+              { time: '11:12 AM', cabin: 'Yeshwanth Cabin' },
             ].map((s) => (
               <div key={s.cabin} style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
                 <span

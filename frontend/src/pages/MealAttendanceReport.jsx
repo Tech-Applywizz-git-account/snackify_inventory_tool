@@ -1,6 +1,6 @@
 import { ArrowLeft, Download, Search, Users } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import DailyMealReport from '../components/DailyMealReport.jsx';
 import ImpersonationBanner from '../components/ImpersonationBanner.jsx';
 import { useAuth } from '../hooks/useAuth.js';
@@ -639,6 +639,9 @@ export default function MealAttendanceReportPage() {
         >
           <ArrowLeft size={17} /> Back
         </button>
+        <Link to="/meal-token-reconciliation" className="ml-3 text-sm font-semibold text-indigo-700">
+          Leftover Meal Tokens
+        </Link>
         <div className="mb-5">
           <h1 className="text-2xl font-bold tracking-tight text-slate-950 sm:text-[28px]">
             Attendance reports

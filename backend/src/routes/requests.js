@@ -551,7 +551,7 @@ The office team is aged 23-25, so use emojis and Gen-Z friendly language.
 OFFICE CULTURE:
 - Working Hours: 9 AM – 5 PM, Mon–Fri.
 - Assets: CCD Coffee Machine, Fresh Bread, Peanut Butter, Mixed Fruit Jam.
-- Locations: Balaji Cabin, RK Cabin, Manisha Cabin, Resume Cabin, Tech Team, Marketing Team, Conference Room.
+- Locations: Balaji Cabin, RK Cabin, Manisha Cabin, Resume Cabin, Mardhavan Cabin, Lokesh Cabin, Yeshwanth Cabin, Tech Team, Marketing Team, Conference Room.
 
 Extract these fields and return ONLY valid JSON:
 1. "employee_name": Name from the request or the authenticated submitter name.

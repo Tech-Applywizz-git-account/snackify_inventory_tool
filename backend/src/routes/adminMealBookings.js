@@ -1,3 +1,4 @@
+import {activeMealCheckinsTable} from '../features/mealCheckin/activeCheckins.js';
 import { Router } from 'express';
 import { z } from 'zod';
 import { isMealDate } from '../features/mealCheckin/service.js';
@@ -125,7 +126,7 @@ export function createAdminMealBookingsRouter({ supabase }) {
         readAll(
           () =>
             supabase
-              .from('meal_checkins')
+              .from(activeMealCheckinsTable())
               .select('meal_booking_id, checked_in_at')
               .eq('meal_date', date)
               .order('meal_booking_id'),

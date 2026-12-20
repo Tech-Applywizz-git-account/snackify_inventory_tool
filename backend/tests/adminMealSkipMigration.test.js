@@ -36,6 +36,11 @@ before(async () => {
     // calls in the isolated database so boundary tests don't depend on wall time.
     await db.exec(migration);
     await db.exec(migration.replaceAll('clock_timestamp()', 'public.test_clock()'));
+    await db.exec(`ALTER TABLE meal_bookings ADD COLUMN token_number text, ALTER COLUMN id SET DEFAULT gen_random_uuid();
+      CREATE UNIQUE INDEX ON meal_bookings (user_id, meal_date);
+      CREATE TABLE public.meal_print_jobs (id uuid DEFAULT gen_random_uuid(), meal_date date);`);
+    const restriction = await readFile(new URL('../../supabase/migrations/0084_missed_meal_restriction.sql', import.meta.url), 'utf8');
+    await db.exec(restriction.replaceAll('clock_timestamp()', 'public.test_clock()'));
   }
 });
 after(async () => { await db?.close(); });
@@ -45,7 +50,7 @@ async function seed({ clock = '2026-11-19T12:00:00+05:30', shift = 'morning', da
   await db.exec(`TRUNCATE profiles, employee_cafeteria_preferences, meal_bookings, meal_checkins, audit_logs, token_usage;
     INSERT INTO profiles (id,role) VALUES ('${actor}','leadership'),('${user}','staff');
     INSERT INTO employee_cafeteria_preferences VALUES ('${user}','${shift}');
-    INSERT INTO meal_bookings VALUES ('${booking}','${user}','${date}','veg','2026-11-19T10:00:00+05:30','${usage}',${charged},'2 slices',false);
+    INSERT INTO meal_bookings (id,user_id,meal_date,choice,booked_at,token_usage_id,tokens_charged,onion_slices,is_guest) VALUES ('${booking}','${user}','${date}','veg','2026-11-19T10:00:00+05:30','${usage}',${charged},'2 slices',false);
     INSERT INTO token_usage (id,user_id,tokens_delta,balance_after,reason,ref_type,ref_id,idempotency_key) VALUES ('${usage}','${user}',-${charged},100,'spend','meal_booking','${booking}','spend-fixture');`);
 }
 const expected = { choice: 'veg', booked_at: '2026-11-19T10:00:00+05:30', token_usage_id: usage };
@@ -154,4 +159,58 @@ test('conflicting legacy night schedule disables night changes without altering 
     assert.equal(p.shifts.night.reason, 'REPORT_SCHEDULE_CONFLICT');
     assert.equal(p.shifts.day.can_manage, true);
   } finally { await db.exec('DROP SCHEMA cron CASCADE'); }
+});
+
+async function reconcileTarget({ sourceDate = '2026-11-19', targetDate = '2026-11-20', token = '19NOV-RK-012' } = {}) {
+  const source = '20000000-0000-4000-8000-000000000002';
+  await db.query("INSERT INTO meal_bookings (id,user_id,meal_date,choice,token_number) VALUES ($1,$2,$3,'veg',$4)", [source, user, sourceDate, token]);
+  return async (printedToken = token) => {
+    const { rows } = await db.query('SELECT public.snackify_apply_missed_meal_skip($1,$2,$3,$4,$5) AS result',
+      [source, printedToken, sourceDate, targetDate, actor]);
+    return rows[0].result;
+  };
+}
+
+test('reconciliation verifies the token, refunds once and locks only the selected booking date', async () => {
+  await seed();
+  const apply = await reconcileTarget();
+  await assert.rejects(apply('wrong-token'), /MISSED_MEAL_NOT_ELIGIBLE/);
+  assert.deepEqual(await apply(), { status: 'applied', tokens_refunded: 20 });
+  assert.deepEqual(await apply(), { status: 'already_applied', tokens_refunded: 0 });
+  await assert.rejects(db.query("UPDATE meal_bookings SET choice='veg' WHERE id=$1", [booking]), /MEAL_DATE_RESTRICTED/);
+  const { rows } = await db.query("SELECT choice, restriction_source_date::text FROM meal_bookings WHERE id=$1", [booking]);
+  assert.deepEqual(rows[0], { choice: 'skip', restriction_source_date: '2026-11-19' });
+  await db.query("INSERT INTO meal_bookings (user_id,meal_date,choice) VALUES ($1,'2026-11-23','skip'),($2,'2026-11-20','skip')", [user, actor]);
+  await db.query("UPDATE meal_bookings SET choice='veg' WHERE restriction_source_date IS NULL");
+});
+
+test('Friday reconciliation creates a Monday Skip, respecting print jobs and cutoff', async () => {
+  await seed({ date: '2026-11-19', clock: '2026-11-20T14:00:00+05:30' });
+  const apply = await reconcileTarget({ sourceDate: '2026-11-20', targetDate: '2026-11-23', token: '20NOV-RK-012' });
+  await db.exec("INSERT INTO meal_print_jobs (meal_date) VALUES ('2026-11-23')");
+  await assert.rejects(apply(), /MEAL_PRINT_CUTOFF_PASSED/);
+  await db.exec('TRUNCATE meal_print_jobs');
+  await db.query("SELECT set_config('test.clock','2026-11-23T10:59:00+05:30',false)");
+  await assert.rejects(apply(), /MEAL_PRINT_CUTOFF_PASSED/);
+  await db.query("SELECT set_config('test.clock','2026-11-23T10:58:59+05:30',false)");
+  assert.deepEqual(await apply(), { status: 'applied', tokens_refunded: 0 });
+  assert.equal((await db.query("SELECT choice FROM meal_bookings WHERE meal_date='2026-11-23'")).rows[0].choice, 'skip');
+});
+
+test('AWS restriction permission setup grants the application role without Supabase roles', async () => {
+  const aws = new PGlite();
+  try {
+    const sql = await readFile(new URL('../../supabase/migrations/0084_missed_meal_restriction.sql', import.meta.url), 'utf8');
+    const permissions = sql.slice(sql.indexOf('-- Supabase authorizes'), sql.lastIndexOf('COMMIT;'));
+    await aws.exec(`CREATE ROLE snackify; CREATE ROLE unrelated_user;
+      CREATE FUNCTION public.snackify_apply_missed_meal_skip(uuid,text,date,date,uuid)
+        RETURNS jsonb LANGUAGE sql AS $$ SELECT '{}'::jsonb $$;`);
+    await aws.exec(permissions);
+    const { rows } = await aws.query(`SELECT
+      has_function_privilege('snackify','public.snackify_apply_missed_meal_skip(uuid,text,date,date,uuid)','EXECUTE') AS app,
+      has_function_privilege('unrelated_user','public.snackify_apply_missed_meal_skip(uuid,text,date,date,uuid)','EXECUTE') AS unrelated`);
+    assert.deepEqual(rows[0], { app: true, unrelated: false });
+  } finally {
+    await aws.close();
+  }
 });

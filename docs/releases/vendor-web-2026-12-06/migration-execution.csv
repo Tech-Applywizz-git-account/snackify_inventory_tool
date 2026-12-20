@@ -1,0 +1,18 @@
+order,file,sha256,approval_reference,executor,started_at_utc,completed_at_utc,result,notes
+1,supabase/migrations/0061_vendor_business_memberships.sql,d804d9bdffb5e4d0f7484dca9eea292c1b768fe8d5b65ae06f871705c5afc957,,,,,NOT_EXECUTED,Confirm actually missing before approval; no replay implied
+2,supabase/migrations/0062_vendor_service_allocation.sql,cee4d269ab32a93fad5010becd95c64d00d2ffa4e7eb062fa50cd6700b257190,,,,,NOT_EXECUTED,Confirm actually missing before approval; no replay implied
+3,supabase/migrations/0064_vendor_owner_fulfilment.sql,46508458295b330ad44bdbb5e4625266bad19725f611f3e44ef076d848fe1284,,,,,NOT_EXECUTED,Confirm actually missing before approval; no replay implied
+4,supabase/migrations/0065_vendor_operations_delivery.sql,cebe11b46986c7e7b09da011f7e18282bd4b2313664bbcd524d37caea7557128,,,,,NOT_EXECUTED,Confirm actually missing before approval; no replay implied
+5,supabase/migrations/0066_vendor_count_email.sql,9b89e361aaa86377bc86bf8eda435ab988c31474d655df949292202b64b4ac91,,,,,NOT_EXECUTED,Confirm actually missing before approval; no replay implied
+6,supabase/migrations/0067_vendor_owner_session_security.sql,ff50d3ddb192e67454746cbaf3b672583f0e750d8868e37427c32021f2bd789f,,,,,NOT_EXECUTED,Confirm actually missing before approval; no replay implied
+7,supabase/migrations/0068_vendor_invoices.sql,9d2c4ac73dcdeca5cc831a0c12114caa329e8e2879a06bfb25d02353d58746e9,,,,,NOT_EXECUTED,Confirm actually missing before approval; no replay implied
+8,supabase/migrations/0069_vendor_payments.sql,f55d45044e9df000823234b796baffdd408afb869e987b1e33c93d6491376e5d,,,,,NOT_EXECUTED,Confirm actually missing before approval; no replay implied
+9,supabase/migrations/0070_vendor_staff_access.sql,ee38974b0c958c53abe4f15201dd4acb985f52730181a033ab2d995670f3d4e3,,,,,NOT_EXECUTED,Confirm actually missing before approval; no replay implied
+10,supabase/migrations/0071_vendor_staff_assignments.sql,ab1ade843d22c59a2bdb2d50a865aebd8af9497dbef91f02288d152189557e32,,,,,NOT_EXECUTED,Confirm actually missing before approval; no replay implied
+11,supabase/migrations/0072_vendor_meal_scan_sides.sql,d34cfffa422f1c64c686c95344bb1e7a2198f00ec852b7f7d625d7a27ea3f67c,,,,,NOT_EXECUTED,Confirm actually missing before approval; no replay implied
+12,supabase/migrations/0073_vendor_scan_reporting.sql,0ad5c76840f33c65694062053f2a4417fbb59f9e638558ba0e673d6e86f62272,,,,,NOT_EXECUTED,Confirm actually missing before approval; no replay implied
+13,supabase/migrations/0074_vendor_weekly_lifecycle.sql,f0f5a8769a224337c79ae65073e291b5a302a9493ae067658f34a4a17570c51b,,,,,NOT_EXECUTED,Confirm actually missing before approval; no replay implied
+14,supabase/migrations/0075_vendor_role_workspaces.sql,0f79b11761340aa60556c87b8401998921ac9296fe1ca95c30ad2414a558fb8b,,,,,NOT_EXECUTED,Confirm actually missing before approval; no replay implied
+15,supabase/migrations/0076_vendor_service_staff_read.sql,5bf9e16cb4441be81f0e4dccc613d3f2549b381bb8abcd66938d25e29142506a,,,,,NOT_EXECUTED,Confirm actually missing before approval; no replay implied
+16,supabase/migrations/0077_vendor_automatic_release.sql,e5f77b573b9d6f55db0f9caed3d4ef16315f706349e835656e0144f70f7296b3,,,,,NOT_EXECUTED,Confirm actually missing before approval; no replay implied
+17,supabase/migrations/0078_vendor_staff_service_checkin.sql,0da8be025839473f025499b4f973a227e6b067721ca719eaca7245b5efacf05e,,,,,NOT_EXECUTED,Confirm actually missing before approval; no replay implied

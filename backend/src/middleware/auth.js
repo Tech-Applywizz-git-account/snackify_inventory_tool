@@ -58,6 +58,10 @@ export async function authMiddleware(req, res, next) {
     if (payload.scope === 'guest' && profile.role !== 'guest') {
       return res.status(403).json({ error: 'Guest token cannot access a staff account.' });
     }
+    // Dedicated external owners cannot inherit legacy employee/vendor API access.
+    if (userData.user.app_metadata?.vendor_platform === true && !req.path.startsWith('/vendor-platform/')) {
+      return res.status(403).json({ error: 'Use Vendor access for this account.', code: 'VENDOR_ACCESS_ONLY' });
+    }
 
     req.user = {
       id: userData.user.id,

@@ -1,3 +1,7 @@
+import {
+  getAllowedActions, getISTParts, getMealDateDay, getNextWorkingDay, getNightWindowMeta,
+  getOptionsForDate, isBlockedMealDate, isWorkingDay,
+} from '../lib/mealBookingPolicy.js';
 import { Router } from 'express';
 import { supabaseAdmin } from '../lib/supabase.js';
 import { requireRole } from '../middleware/auth.js';
@@ -9,67 +13,7 @@ const router = Router();
 
 // ── Day-of-week meal options ──────────────────────────────────────────────────
 // 0=Sun, 1=Mon, 2=Tue, 3=Wed, 4=Thu, 5=Fri, 6=Sat
-const DAY_OPTIONS = {
-  1: ['veg'], // Monday: Veg only
-  2: ['veg', 'egg'], // Tuesday: Veg / Egg
-  3: ['veg', 'non_veg'], // Wednesday: Veg / Non-Veg
-  4: ['veg', 'egg'], // Thursday: Veg / Egg
-  5: ['veg', 'non_veg'], // Friday: Veg / Non-Veg
-};
 
-function getISTParts(dateObj = new Date()) {
-  try {
-    const formatter = new Intl.DateTimeFormat('en-US', {
-      timeZone: 'Asia/Kolkata',
-      year: 'numeric',
-      month: 'numeric',
-      day: 'numeric',
-      hour: 'numeric',
-      minute: 'numeric',
-      second: 'numeric',
-      hour12: false,
-    });
-    const parts = formatter.formatToParts(dateObj);
-    const m = {};
-    for (const p of parts) {
-      m[p.type] = p.value;
-    }
-    return {
-      year: parseInt(m.year, 10),
-      month: parseInt(m.month, 10) - 1, // 0-indexed
-      day: parseInt(m.day, 10),
-      hour: parseInt(m.hour, 10),
-      minute: parseInt(m.minute, 10),
-      second: parseInt(m.second, 10),
-    };
-  } catch (e) {
-    console.error('Error formatting IST parts, falling back to local system:', e);
-    return {
-      year: dateObj.getFullYear(),
-      month: dateObj.getMonth(),
-      day: dateObj.getDate(),
-      hour: dateObj.getHours(),
-      minute: dateObj.getMinutes(),
-      second: dateObj.getSeconds(),
-    };
-  }
-}
-
-function getMealDateDay(dateStr) {
-  const [year, month, day] = dateStr.split('-').map(Number);
-  const d = new Date(Date.UTC(year, month - 1, day));
-  return d.getUTCDay(); // 0=Sun ... 6=Sat
-}
-
-function isWorkingDay(dateStr) {
-  const day = getMealDateDay(dateStr);
-  return day >= 1 && day <= 5;
-}
-
-function getOptionsForDate(dateStr) {
-  const day = getMealDateDay(dateStr);
-  return DAY_OPTIONS[day] || [];
-}
 
 async function findMealBooking(userId, mealDate, columns = '*') {
   const { data, error } = await supabaseAdmin
@@ -85,13 +29,6 @@ async function findMealBooking(userId, mealDate, columns = '*') {
   return data || null;
 }
 
-/** Dates closed for meal booking (holidays / office closed). */
-const BLOCKED_MEAL_DATES = new Set(['2026-09-05', '2026-09-06', '2026-09-07']);
-
-function isBlockedMealDate(dateStr) {
-  return BLOCKED_MEAL_DATES.has(String(dateStr || ''));
-}
-
 const MEALS_BLOCKED_RESPONSE = {
   error: 'Meal booking is blocked for your account. Contact admin to unblock.',
   code: 'MEALS_BLOCKED',
@@ -101,154 +38,12 @@ function isUserMealsBlocked(user) {
   return Boolean(user?.meals_blocked);
 }
 
-function formatUTCDateStr(d) {
-  const yyyy = d.getUTCFullYear();
-  const mm = String(d.getUTCMonth() + 1).padStart(2, '0');
-  const dd = String(d.getUTCDate()).padStart(2, '0');
-  return `${yyyy}-${mm}-${dd}`;
-}
-
-// Get the next working day (Mon-Fri) from today in IST, skipping blocked dates
-function getNextWorkingDay(nowDate = new Date()) {
-  const p = getISTParts(nowDate);
-  const d = new Date(Date.UTC(p.year, p.month, p.day));
-  d.setUTCDate(d.getUTCDate() + 1); // start from tomorrow
-  // Skip weekends and blocked meal dates (e.g. 5–7 Sep 2026 → unlocks 8 Sep)
-  while (true) {
-    const dow = d.getUTCDay();
-    const dateStr = formatUTCDateStr(d);
-    if (dow !== 0 && dow !== 6 && !isBlockedMealDate(dateStr)) break;
-    d.setUTCDate(d.getUTCDate() + 1);
-  }
-  return formatUTCDateStr(d);
-}
-
-/**
- * Booking window rules (IST):
- * Morning (lunch):
- *   - Only next working day is bookable (blocked dates are skipped when computing next WD)
- *   - Open 9:00 AM – 8:00 PM → can book + skip
- *   - After 8:00 PM → locked
- *   - Special: Fri/Sat/Sun morning → Monday meal open all day (no 8pm cut-off)
- * Night (dinner):
- *   - Can book the next working day only
- *   - Open 6:00 PM – 12:00 AM IST the evening before (Fri/Sat/Sun evenings cover Monday)
- */
-function getAllowedActions(mealDate, shift = 'morning', mockDate) {
-  const parts = getISTParts(mockDate || new Date());
-  const currentHour = parts.hour + parts.minute / 60;
-
-  const [tYear, tMonth, tDay] = mealDate.split('-').map(Number);
-  if (!tYear || !tMonth || !tDay) {
-    return { canBook: false, canSkip: false, reason: 'error' };
-  }
-
-  const targetDateUTC = Date.UTC(tYear, tMonth - 1, tDay);
-  const todayDateUTC = Date.UTC(parts.year, parts.month, parts.day);
-  const diffDays = Math.round((targetDateUTC - todayDateUTC) / (1000 * 60 * 60 * 24));
-
-  if (diffDays < 0) {
-    return { canBook: false, canSkip: false, reason: 'past' };
-  }
-
-  if (isBlockedMealDate(mealDate)) {
-    return { canBook: false, canSkip: false, reason: 'blocked' };
-  }
-
-  const nextWD = getNextWorkingDay(mockDate || new Date());
-
-  if (shift === 'morning') {
-    if (mealDate !== nextWD) {
-      return {
-        canBook: false,
-        canSkip: false,
-        reason: mealDate < nextWD ? 'past' : 'future_locked',
-      };
-    }
-
-    const targetDateObj = new Date(Date.UTC(tYear, tMonth - 1, tDay));
-    const dow = targetDateObj.getUTCDay();
-    const todayDay = new Date(Date.UTC(parts.year, parts.month, parts.day)).getUTCDay();
-
-    // Weekend logic for Monday's meal: opens Friday at 9 AM, closes Sunday at 8 PM.
-    if (dow === 1 && (todayDay === 5 || todayDay === 6 || todayDay === 0)) {
-      if (todayDay === 5 && currentHour < 9) {
-        return { canBook: false, canSkip: false, reason: 'not_open_yet' };
-      }
-      if (todayDay === 0) {
-        if (currentHour >= 20) return { canBook: false, canSkip: false, reason: 'locked' };
-      }
-      return { canBook: true, canSkip: true, reason: 'open' };
-    }
-
-    if (currentHour < 9) {
-      return { canBook: false, canSkip: false, reason: 'not_open_yet' };
-    }
-    if (currentHour >= 20) {
-      return { canBook: false, canSkip: false, reason: 'locked' };
-    }
-    return { canBook: true, canSkip: true, reason: 'open' };
-  } else {
-    // Night Shift (Dinner) - books the next working day's dinner the evening before.
-    // Window: 6:00 PM until 12:00 AM IST whenever the target is the next working day
-    // (Fri/Sat/Sun evenings all cover Monday's meal). Midnight rolls the calendar
-    // day, so the window closes without a same-day hour check.
-    if (mealDate === nextWD) {
-      if (isBlockedMealDate(mealDate)) {
-        return { canBook: false, canSkip: false, reason: 'blocked' };
-      }
-      if (currentHour >= 18) {
-        return { canBook: true, canSkip: true, reason: 'open' };
-      }
-      return { canBook: false, canSkip: false, reason: 'not_open_yet' };
-    }
-
-    return { canBook: false, canSkip: false, reason: 'future_locked' };
-  }
-}
-
-const BOOKING_PROMPT_REOPEN_SECONDS = 20;
 const CHOICE_LABELS = {
   veg: 'Veg',
   non_veg: 'Non-Veg',
   egg: 'Egg',
   skip: 'Skip meal',
 };
-
-function formatMealDateLabel(mealDate) {
-  return new Date(`${mealDate}T00:00:00+05:30`).toLocaleDateString('en-IN', {
-    timeZone: 'Asia/Kolkata',
-    weekday: 'long',
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-  });
-}
-
-function getNightWindowMeta(nowDate = new Date()) {
-  const parts = getISTParts(nowDate);
-  const currentHour = parts.hour + parts.minute / 60;
-  const mealDate = getNextWorkingDay(nowDate);
-  const inWindow = currentHour >= 18;
-  const yyyy = parts.year;
-  const mm = String(parts.month + 1).padStart(2, '0');
-  const dd = String(parts.day).padStart(2, '0');
-  const todayStr = `${yyyy}-${mm}-${dd}`;
-  const windowEnd = new Date(Date.UTC(parts.year, parts.month, parts.day));
-  windowEnd.setUTCDate(windowEnd.getUTCDate() + 1);
-  const windowEndStr = formatUTCDateStr(windowEnd);
-
-  return {
-    meal_date: mealDate,
-    date_label: formatMealDateLabel(mealDate),
-    in_window: inWindow,
-    window_starts_at: `${todayStr}T18:00:00+05:30`,
-    window_ends_at: `${windowEndStr}T00:00:00+05:30`,
-    reopen_after_seconds: BOOKING_PROMPT_REOPEN_SECONDS,
-    ist_hour: parts.hour,
-    ist_minute: parts.minute,
-  };
-}
 
 // ── GET /api/meals/booking-prompt ─────────────────────────────────────────────
 // Mobile/web: should we force the night-shift meal booking popup?
@@ -389,10 +184,10 @@ router.get('/options', async (req, res, next) => {
       ...actions, // canBook, canSkip, reason
       booking: booking || null,
       already_booked: alreadyBooked,
-      canBook: alreadyBooked ? false : actions.canBook,
-      canSkip: alreadyBooked ? actions.canSkip : actions.canSkip,
+      canBook: !booking?.restriction_source_date && !alreadyBooked && actions.canBook,
+      canSkip: !booking?.restriction_source_date && actions.canSkip,
       meals_blocked: false,
-      reason: alreadyBooked ? 'already_booked' : actions.reason,
+      reason: booking?.restriction_source_date ? 'meal_date_restricted' : alreadyBooked ? 'already_booked' : actions.reason,
       token_price: tokenPrice,
       wallet,
     });
@@ -512,6 +307,13 @@ router.post('/book', async (req, res, next) => {
     const isRealMeal = (c) => c && c !== 'skip';
     let data;
 
+    if (existing?.restriction_source_date && isRealMeal(choice)) {
+      return res.status(403).json({
+        error: 'Meal booking is unavailable for this date because a previous meal was marked as not collected.',
+        code: 'MEAL_DATE_RESTRICTED',
+      });
+    }
+
     if (existing?.id) {
       if (existing.choice === choice) {
         return res.json({
@@ -540,6 +342,12 @@ router.post('/book', async (req, res, next) => {
         .eq('id', existing.id)
         .select()
         .single();
+      if (error?.message === 'MEAL_DATE_RESTRICTED') {
+        return res.status(403).json({
+          error: 'Meal booking is unavailable for this date because a previous meal was marked as not collected.',
+          code: 'MEAL_DATE_RESTRICTED',
+        });
+      }
       if (error) throw error;
       data = updated;
     } else {

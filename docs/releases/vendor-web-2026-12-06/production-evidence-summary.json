@@ -1,0 +1,49 @@
+{
+  "source": "user-supplied production metadata export; no agent connection",
+  "checked_at": "2026-12-02T06:40:43.353798+00:00",
+  "reviewed_for_freeze_on": "2026-12-06",
+  "expected_project_reference_requires_human_confirmation": "bshwmjrkweedetraukem",
+  "executor": "postgres",
+  "column_check_count": 32,
+  "column_status_counts": {
+    "MATCH": 30,
+    "TYPE_DIFFERS": 2
+  },
+  "support_function_fingerprints": [
+    {
+      "schema": "auth",
+      "signature": "auth.uid()",
+      "owner": "supabase_auth_admin",
+      "definition_md5": "ea3b41bf29e2ad573067939329aa088e"
+    },
+    {
+      "schema": "public",
+      "signature": "check_preferred_name_update()",
+      "owner": "postgres",
+      "definition_md5": "51080645c28c16641a4722f2ccafe43a"
+    },
+    {
+      "schema": "public",
+      "signature": "current_user_role()",
+      "owner": "postgres",
+      "definition_md5": "9fa4fdbb0926d05570cd456b14fa6712"
+    },
+    {
+      "schema": "public",
+      "signature": "handle_new_user()",
+      "owner": "postgres",
+      "definition_md5": "4aa128c5a4ef972940c694d6b9cf5dd2"
+    }
+  ],
+  "feature_object_collisions": {
+    "policies": [],
+    "triggers": [],
+    "functions": [],
+    "relations": []
+  },
+  "limitations": [
+    "Partial catalog evidence, not a whole-production-schema inspection",
+    "No application migration history in earlier supplied export; fresh drift/history check required",
+    "No backup/deployment/native-provider/Storage/API/device proof"
+  ]
+}

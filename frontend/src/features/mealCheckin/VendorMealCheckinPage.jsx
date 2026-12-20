@@ -1,7 +1,7 @@
 import { BrowserMultiFormatReader } from '@zxing/browser';
 import { ArrowLeft, Camera, CameraOff, MessageSquareText, RefreshCw, ScanLine, Users } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link,useNavigate } from 'react-router-dom';
 import ImpersonationBanner from '../../components/ImpersonationBanner.jsx';
 import { useAuth } from '../../hooks/useAuth.js';
 import { api } from '../../lib/api.js';
@@ -25,6 +25,7 @@ function stopMediaStream(stream) {
 export default function VendorMealCheckinPage() {
   const { profile, isImpersonating } = useAuth();
   const navigate = useNavigate();
+  const canOfficeScan=['leadership','admin','office_boy'].includes(profile?.role);
   const canViewReviews = ['leadership', 'finance', 'office_boy'].includes(profile?.role);
   const today = getISTDate();
   const [mealDate, setMealDate] = useState(getISTDate);
@@ -42,6 +43,7 @@ export default function VendorMealCheckinPage() {
   const controlsRef = useRef(null);
   const cameraSessionRef = useRef(0);
   const scanPendingRef = useRef(false);
+  const scanRequestRef = useRef(null);
 
   const loadSummary = useCallback(async () => {
     setPageError('');
@@ -114,7 +116,10 @@ export default function VendorMealCheckinPage() {
       setScanPending(true);
       setScanMessage(null);
       try {
-        const result = await api.mealCheckinScan({ token, date: mealDate });
+        const signature=mealDate+':'+token;
+        if(scanRequestRef.current?.signature!==signature)scanRequestRef.current={signature,key:crypto.randomUUID()};
+        const result = await api.mealCheckinScan({ token, date: mealDate },scanRequestRef.current.key);
+        scanRequestRef.current=null;
         const alreadyServed = result.already_served;
         setScanMessage({
           kind: alreadyServed ? 'warning' : 'success',
@@ -616,7 +621,8 @@ export default function VendorMealCheckinPage() {
               </div>
             </section>
 
-            <VendorMealReport
+            {canOfficeScan&&<div className="flex flex-wrap gap-4"><Link className="text-emerald-700 underline" to="/vendor-office/scan">Open office service scanner</Link><Link className="text-emerald-700 underline" to="/vendor-office/scan-comparison">Compare office and vendor scans</Link></div>}
+              <VendorMealReport
               bookings={summary?.bookings || []}
               loading={loading}
               error={pageError}

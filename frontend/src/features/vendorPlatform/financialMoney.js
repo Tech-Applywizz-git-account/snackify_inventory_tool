@@ -1,0 +1,1 @@
+export function formatPaise(value){const n=BigInt(value??0),negative=n<0n,abs=negative?-n:n;return (negative?'-₹':'₹')+new Intl.NumberFormat('en-IN',{maximumFractionDigits:0}).format(abs/100n)+'.'+String(abs%100n).padStart(2,'0');}

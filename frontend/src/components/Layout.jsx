@@ -10,6 +10,7 @@ import SupportTicketModal from './SupportTicketModal.jsx';
 
 const navByRole = {
   facility_manager: [
+    '/vendors',
     '/dashboard',
     '/daily-update',
     '/request',
@@ -24,6 +25,7 @@ const navByRole = {
     '/settings',
   ],
   finance: [
+    '/vendors',
     '/dashboard',
     '/finance',
     '/request',
@@ -38,6 +40,7 @@ const navByRole = {
     '/settings',
   ],
   leadership: [
+    '/vendors',
     '/dashboard',
     '/daily-update',
     '/finance',
@@ -48,6 +51,7 @@ const navByRole = {
     '/meal-token-dashboard',
     '/vendor/meal-check-in',
     '/meal-attendance-report',
+    '/meal-token-reconciliation',
     '/orders',
     '/queue',
     '/available',
@@ -58,11 +62,13 @@ const navByRole = {
     '/manual-purchases',
     '/reports',
     '/connections',
+    '/email-announcements',
     '/settings',
   ],
   staff: ['/request', '/meals', '/my-meal-box', '/orders', '/settings'],
-  admin: ['/available', '/request', '/vendor/meal-check-in', '/orders', '/settings'],
+  admin: ['/vendors', '/available', '/request', '/vendor/meal-check-in', '/orders', '/settings'],
   office_boy: [
+    '/vendors',
     '/request',
     '/meals',
     '/my-meal-box',
@@ -78,11 +84,17 @@ const navByRole = {
 };
 
 const labels = {
+  '/vendors':'Vendors',
   '/dashboard': 'Dashboard',
   '/daily-update': 'Daily Update',
   '/finance': 'Finance',
   '/available': "What's Available",
   '/admin': 'Admin',
+  '/vendor-finance': 'Vendor invoices',
+  '/vendor-payments': 'Vendor payments',
+  '/vendor-deliveries': 'Vendor deliveries',
+  '/vendor-admin': 'Vendor businesses',
+  '/vendor-schedule': 'Vendor allocation',
   '/reset-authenticator': 'Reset MFA',
   '/request': 'Cafeteria',
   '/meals': 'Meals',
@@ -91,12 +103,14 @@ const labels = {
   '/meal-token-dashboard': 'Meal Tokens',
   '/vendor/meal-check-in': 'Vendor Check-in',
   '/meal-attendance-report': 'Attendance Reports',
+  '/meal-token-reconciliation': 'Leftover Meal Tokens',
   '/orders': 'Orders',
   '/queue': 'Queue',
   '/bills': 'Bills',
   '/bills/approve': 'Verify Bills',
   '/reports': 'Insights',
   '/connections': 'Sync',
+  '/email-announcements': 'Email Announcements',
   '/manual-purchases': 'Purchases',
   '/settings': 'Settings',
 };

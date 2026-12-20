@@ -1,0 +1,4 @@
+import{vendorError}from'./service.js';
+export function createPaymentRepository(db){async function call(name,args){const{data,error}=await db.rpc(name,args);if(error){const message=String(error.message||'');const codes={FORBIDDEN:403,NOT_FOUND:404,INVALID_INPUT:400,CONFIGURATION_INCOMPLETE:422,PAYMENT_HOLD:409,STALE_BALANCE:409,DUPLICATE_REFERENCE:409,IDEMPOTENCY_CONFLICT:409,UPLOAD_PENDING:409};const code=Object.keys(codes).find(c=>message.startsWith(c+':'));if(code)throw vendorError(codes[code],code,message.split(':').slice(1).join(':').trim());throw error;}return data;}return{
+ command:(a,s,kind,id,input,key)=>call('vendor_payment_command',{p_actor:a,p_session:s,p_kind:kind,p_id:id,p_input:input,p_key:key}),file:(a,s,mode,input)=>call('vendor_payment_file',{p_actor:a,p_session:s,p_mode:mode,p_input:input}),statement:(a,s,month)=>call('vendor_payment_statement',{p_actor:a,p_session:s,p_month:month}),
+};}

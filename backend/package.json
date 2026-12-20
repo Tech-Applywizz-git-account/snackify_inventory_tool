@@ -32,11 +32,12 @@
     "pdfkit": "^0.20.2",
     "pg": "^8.23.1",
     "qrcode": "^1.5.4",
+    "sharp": "0.34.5",
     "web-push": "^3.6.7",
     "zod": "^3.23.8"
   },
   "engines": {
-    "node": ">=18.0.0"
+    "node": "^20.3.0 || >=22.0.0"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.5.0",

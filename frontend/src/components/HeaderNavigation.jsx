@@ -1,6 +1,6 @@
 import { ChevronDown, Headphones, LogOut, Menu, MessageSquare, Settings, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import { NavLink, useLocation } from 'react-router-dom';
+import { Link, NavLink, useLocation } from 'react-router-dom';
 import SnackCoin from './SnackCoin.jsx';
 
 const GROUPS = [
@@ -17,8 +17,8 @@ const GROUPS = [
   },
   { name: 'Operations', paths: ['/orders', '/queue', '/available'] },
   { name: 'Finance', paths: ['/finance', '/bills', '/bills/approve', '/manual-purchases'] },
-  { name: 'Reports', paths: ['/daily-update', '/meal-attendance-report', '/reports'] },
-  { name: 'Admin', paths: ['/admin', '/reset-authenticator', '/connections'] },
+  { name: 'Reports', paths: ['/daily-update', '/meal-attendance-report', '/meal-token-reconciliation', '/reports'] },
+  { name: 'Admin', paths: ['/admin', '/reset-authenticator', '/connections', '/email-announcements'] },
 ];
 
 const navLinkClass = ({ isActive }) =>
@@ -53,7 +53,7 @@ export default function HeaderNavigation({
   })).filter((group) => group.paths.length);
   const grouped = new Set(GROUPS.flatMap((group) => group.paths));
   const remaining = links.filter(
-    (path) => !grouped.has(path) && !['/dashboard', '/settings'].includes(path)
+    (path) => !grouped.has(path) && !['/dashboard', '/settings','/vendors'].includes(path)
   );
   if (remaining.length) groups.push({ name: 'More', paths: remaining });
   const activePath = links
@@ -114,7 +114,7 @@ export default function HeaderNavigation({
       className="relative z-40 border-b border-slate-200 bg-white"
     >
       <div className="mx-auto flex min-h-16 max-w-7xl items-center justify-between gap-3 px-3 py-3 sm:gap-4 sm:px-6">
-        <div className="flex shrink-0 items-center gap-2.5">
+        <Link to="/" aria-label="ApplyWizz home" className="flex shrink-0 items-center gap-2.5 rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand">
           <div className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-brand text-lg font-bold text-white">
             A
           </div>
@@ -122,7 +122,7 @@ export default function HeaderNavigation({
           <span className="hidden whitespace-nowrap font-semibold tracking-tight text-slate-950 sm:block">
             Applywizz Pantry
           </span>
-        </div>
+        </Link>
 
         <nav aria-label="Main navigation" className="hidden items-center gap-1 xl:flex">
           {allowed.has('/dashboard') && (
@@ -136,6 +136,7 @@ export default function HeaderNavigation({
               Dashboard
             </NavLink>
           )}
+          {allowed.has('/vendors')&&<NavLink to="/vendors" end className={navLinkClass} onClick={()=>setMobileOpen(false)}>Vendors</NavLink>}
           {groups.map((group) => (
             <div key={group.name} className="relative">
               <button
@@ -321,6 +322,7 @@ export default function HeaderNavigation({
               Dashboard
             </NavLink>
           )}
+          {allowed.has('/vendors')&&<NavLink to="/vendors" end className={navLinkClass} onClick={()=>setMobileOpen(false)}>Vendors</NavLink>}
           {groups.map((group) => (
             <div key={group.name} className="border-b border-slate-100 last:border-0">
               <button

@@ -1,0 +1,994 @@
+{
+  "status": "DRAFT_REVIEW_ONLY_NOT_AUTHORISED_TO_APPLY",
+  "generated_on": "2026-11-25",
+  "remote_history_checked": false,
+  "feature_order": [
+    "supabase/migrations/0061_vendor_business_memberships.sql",
+    "supabase/migrations/0062_vendor_service_allocation.sql",
+    "supabase/migrations/0064_vendor_owner_fulfilment.sql",
+    "supabase/migrations/0065_vendor_operations_delivery.sql",
+    "supabase/migrations/0066_vendor_count_email.sql",
+    "supabase/migrations/0067_vendor_owner_session_security.sql",
+    "supabase/migrations/0068_vendor_invoices.sql",
+    "supabase/migrations/0069_vendor_payments.sql",
+    "supabase/migrations/0070_vendor_staff_access.sql",
+    "supabase/migrations/0071_vendor_staff_assignments.sql",
+    "supabase/migrations/0072_vendor_meal_scan_sides.sql",
+    "supabase/migrations/0073_vendor_scan_reporting.sql",
+    "supabase/migrations/0074_vendor_weekly_lifecycle.sql",
+    "supabase/migrations/0075_vendor_role_workspaces.sql",
+    "supabase/migrations/0076_vendor_service_staff_read.sql",
+    "supabase/migrations/0077_vendor_automatic_release.sql",
+    "supabase/migrations/0078_vendor_staff_service_checkin.sql",
+    "supabase/migrations/0079_office_meal_roster.sql",
+    "supabase/migrations/0080_vendor_comparison_roster.sql",
+    "supabase/migrations/0081_vendor_scanner_booking_summary.sql",
+    "supabase/migrations/0082_vendor_invoice_eligibility.sql",
+    "supabase/migrations/0083_vendor_invoice_document_revision.sql"
+  ],
+  "duplicate_baseline_versions_require_reconciliation": {
+    "0041": [
+      "supabase/migrations/0041_guest_meal_columns.sql",
+      "supabase/migrations/0041_meal_booking_night_shift_report_cron.sql"
+    ],
+    "0045": [
+      "supabase/migrations/0045_preferred_name_self_edit.sql",
+      "supabase/migrations/0045_token_price_db_only.sql"
+    ],
+    "0046": [
+      "supabase/migrations/0046_cafeteria_card_alnum.sql",
+      "supabase/migrations/0046_token_item_water.sql"
+    ]
+  },
+  "missing_number_note": "0063 is absent locally. Do not invent, renumber or stamp a migration to fill a gap. Baseline list order is not an execution order.",
+  "files": [
+    {
+      "version": "0001",
+      "file": "supabase/migrations/0001_init_schema.sql",
+      "sha256": "eab64c597fdf3ae60e2d911c6e79e15fd8535880df34560770c30a390416b2d7",
+      "bytes": 10679,
+      "classification": "baseline_history_reference",
+      "declared_dependencies": [],
+      "remote_applied_state": "unknown_not_checked"
+    },
+    {
+      "version": "0002",
+      "file": "supabase/migrations/0002_auth_policy.sql",
+      "sha256": "142b3770c7b7dcbfcae128dd57f5e6ce650d7b9f0ab6ebdb11d6cd90e8447dc4",
+      "bytes": 2845,
+      "classification": "baseline_history_reference",
+      "declared_dependencies": [],
+      "remote_applied_state": "unknown_not_checked"
+    },
+    {
+      "version": "0003",
+      "file": "supabase/migrations/0003_ai_summaries.sql",
+      "sha256": "c1d450b38c2fd1ea6ed93fa9fc7d06592bd77511e4264cf62b740a4246d549d3",
+      "bytes": 1252,
+      "classification": "baseline_history_reference",
+      "declared_dependencies": [],
+      "remote_applied_state": "unknown_not_checked"
+    },
+    {
+      "version": "0004",
+      "file": "supabase/migrations/0004_requests.sql",
+      "sha256": "d967f4ffae2ea38eec77810e3bf2c097bf729ddd7521bc330ce2b10091a2691e",
+      "bytes": 3567,
+      "classification": "baseline_history_reference",
+      "declared_dependencies": [],
+      "remote_applied_state": "unknown_not_checked"
+    },
+    {
+      "version": "0005",
+      "file": "supabase/migrations/0005_facility_management_core.sql",
+      "sha256": "742dadb507d25bd49c7732a657cf9f0ae38817743361e28a3df0adac263bdb03",
+      "bytes": 5993,
+      "classification": "baseline_history_reference",
+      "declared_dependencies": [],
+      "remote_applied_state": "unknown_not_checked"
+    },
+    {
+      "version": "0006",
+      "file": "supabase/migrations/0006_advanced_ai_hospitality.sql",
+      "sha256": "da2ff9780667e220c3125fb9e4aa1fc929e4d8b02f709c09adc3c11747e430e0",
+      "bytes": 5343,
+      "classification": "baseline_history_reference",
+      "declared_dependencies": [],
+      "remote_applied_state": "unknown_not_checked"
+    },
+    {
+      "version": "0007",
+      "file": "supabase/migrations/0007_self_learning_ai_brain.sql",
+      "sha256": "02343cbd5cef25f33d01f77264bd031c0974dfa9f788827eccceb6e772830f83",
+      "bytes": 3809,
+      "classification": "baseline_history_reference",
+      "declared_dependencies": [],
+      "remote_applied_state": "unknown_not_checked"
+    },
+    {
+      "version": "0008",
+      "file": "supabase/migrations/0008_staff_inventory_lockdown.sql",
+      "sha256": "ddf0e9e89b1ae3b25e95bae2a0af0f41265c4d3177321b1ae493b92815de44d7",
+      "bytes": 1109,
+      "classification": "baseline_history_reference",
+      "declared_dependencies": [],
+      "remote_applied_state": "unknown_not_checked"
+    },
+    {
+      "version": "0009",
+      "file": "supabase/migrations/0009_email_otp_profile_fix.sql",
+      "sha256": "a638d6f27fc1728f9da5e50c4ef09ca43e6736581907fe3d527f2c026a30b855",
+      "bytes": 1728,
+      "classification": "baseline_history_reference",
+      "declared_dependencies": [],
+      "remote_applied_state": "unknown_not_checked"
+    },
+    {
+      "version": "0010",
+      "file": "supabase/migrations/0010_fix_cafeteria_prefs_and_status_enum.sql",
+      "sha256": "72027609c19bf638c2d7f5f4126e0ed0f5a17c16a9596cf34f5817994f5505ef",
+      "bytes": 993,
+      "classification": "baseline_history_reference",
+      "declared_dependencies": [],
+      "remote_applied_state": "unknown_not_checked"
+    },
+    {
+      "version": "0011",
+      "file": "supabase/migrations/0011_fix_view_and_cron.sql",
+      "sha256": "3574906a6d4ea7a51c76cac289c96def0034952eab7b2cac9e4c8ffeb4184aa4",
+      "bytes": 1846,
+      "classification": "baseline_history_reference",
+      "declared_dependencies": [],
+      "remote_applied_state": "unknown_not_checked"
+    },
+    {
+      "version": "0012",
+      "file": "supabase/migrations/0012_meal_box_system.sql",
+      "sha256": "d9dde183f3ee299a69ec5b50dff9786708d37e8b83b1488207d0e8d3ea367767",
+      "bytes": 5961,
+      "classification": "baseline_history_reference",
+      "declared_dependencies": [],
+      "remote_applied_state": "unknown_not_checked"
+    },
+    {
+      "version": "0013",
+      "file": "supabase/migrations/0013_manual_purchases.sql",
+      "sha256": "b5979c17c9f5d154563b5c8ba8d589bd8d5f8ffe1321ea2a4767f4fa96daa24e",
+      "bytes": 5790,
+      "classification": "baseline_history_reference",
+      "declared_dependencies": [],
+      "remote_applied_state": "unknown_not_checked"
+    },
+    {
+      "version": "0014",
+      "file": "supabase/migrations/0014_purchase_confirmation.sql",
+      "sha256": "499733732d7ec7df9077ec007653f0b86280812f4567e07e460f7bc689a7d6cd",
+      "bytes": 626,
+      "classification": "baseline_history_reference",
+      "declared_dependencies": [],
+      "remote_applied_state": "unknown_not_checked"
+    },
+    {
+      "version": "0015",
+      "file": "supabase/migrations/0015_add_tone_to_view.sql",
+      "sha256": "46057216b4290f86ee72cb021845ffd34af6ad20f7f77e637f36353cbbee022c",
+      "bytes": 1042,
+      "classification": "baseline_history_reference",
+      "declared_dependencies": [],
+      "remote_applied_state": "unknown_not_checked"
+    },
+    {
+      "version": "0016",
+      "file": "supabase/migrations/0016_add_order_number.sql",
+      "sha256": "9843d5c066aa4c3742d64a2d95751c1398224ce4d67f35198f17e18460c9c627",
+      "bytes": 4047,
+      "classification": "baseline_history_reference",
+      "declared_dependencies": [],
+      "remote_applied_state": "unknown_not_checked"
+    },
+    {
+      "version": "0017",
+      "file": "supabase/migrations/0017_enforce_unique_meal_booking.sql",
+      "sha256": "006cab7f6790350edbea865c097406b99e69d69c14a0f32511c6fba833562684",
+      "bytes": 1930,
+      "classification": "baseline_history_reference",
+      "declared_dependencies": [],
+      "remote_applied_state": "unknown_not_checked"
+    },
+    {
+      "version": "0018",
+      "file": "supabase/migrations/0018_configure_sandwich_spread_items.sql",
+      "sha256": "192d721cac265ad6a1d5859d9233c1438400ecee19102d14409a93bc1d29680e",
+      "bytes": 7975,
+      "classification": "baseline_history_reference",
+      "declared_dependencies": [],
+      "remote_applied_state": "unknown_not_checked"
+    },
+    {
+      "version": "0019",
+      "file": "supabase/migrations/0019_add_daily_usage_and_cover.sql",
+      "sha256": "10c4c1267939dafcd213e95ff7487c2dbc2ffeb461d2d090b3f773279d6e3052",
+      "bytes": 3225,
+      "classification": "baseline_history_reference",
+      "declared_dependencies": [],
+      "remote_applied_state": "unknown_not_checked"
+    },
+    {
+      "version": "0020",
+      "file": "supabase/migrations/0020_cover_threshold_3days.sql",
+      "sha256": "2e48df516c1c1f23114193904fcfb119e8642f8092f7a1350243cf5e35a88053",
+      "bytes": 1944,
+      "classification": "baseline_history_reference",
+      "declared_dependencies": [],
+      "remote_applied_state": "unknown_not_checked"
+    },
+    {
+      "version": "0022",
+      "file": "supabase/migrations/0022_product_forecasts.sql",
+      "sha256": "ffe560fa548617553076d1bc85f8c1fc56012fa195171b5e782b81aa85f31548",
+      "bytes": 2381,
+      "classification": "baseline_history_reference",
+      "declared_dependencies": [],
+      "remote_applied_state": "unknown_not_checked"
+    },
+    {
+      "version": "0023",
+      "file": "supabase/migrations/0023_stock_takes.sql",
+      "sha256": "7ad49d79abd8a0c90eeeee013d23577d39f899ee228152fa229dc9dcfe4205d5",
+      "bytes": 1227,
+      "classification": "baseline_history_reference",
+      "declared_dependencies": [],
+      "remote_applied_state": "unknown_not_checked"
+    },
+    {
+      "version": "0024",
+      "file": "supabase/migrations/0024_product_conversion_master.sql",
+      "sha256": "0dffc427ce7b055ba5e9438e1d726685af0e66281d8308e0c83f343198d96bce",
+      "bytes": 13318,
+      "classification": "baseline_history_reference",
+      "declared_dependencies": [],
+      "remote_applied_state": "unknown_not_checked"
+    },
+    {
+      "version": "0026",
+      "file": "supabase/migrations/0026_enrollment_otps.sql",
+      "sha256": "a67d8f7970f7aeb36af81d49fffdfccdcb36faae21db3747db7a674aaf29612a",
+      "bytes": 977,
+      "classification": "baseline_history_reference",
+      "declared_dependencies": [],
+      "remote_applied_state": "unknown_not_checked"
+    },
+    {
+      "version": "0027",
+      "file": "supabase/migrations/0027_auth_enrollment_transactions.sql",
+      "sha256": "edf908bffd7e67e9e6b01d9feaa93e9f5d6251bd09518102572f96e387a0edf3",
+      "bytes": 4101,
+      "classification": "baseline_history_reference",
+      "declared_dependencies": [],
+      "remote_applied_state": "unknown_not_checked"
+    },
+    {
+      "version": "0028",
+      "file": "supabase/migrations/0028_auth_login_transactions.sql",
+      "sha256": "ff17c84aa551462002261386bb0b474e02dd4cfed8da9dabbfc0feda26d2bd71",
+      "bytes": 3324,
+      "classification": "baseline_history_reference",
+      "declared_dependencies": [],
+      "remote_applied_state": "unknown_not_checked"
+    },
+    {
+      "version": "0029",
+      "file": "supabase/migrations/0029_profiles_active_status.sql",
+      "sha256": "5e3cae0bec7fedda125169e2fb5edb4d3ac8cb0e9a7f5bcf8495ab4f6cf2de19",
+      "bytes": 825,
+      "classification": "baseline_history_reference",
+      "declared_dependencies": [],
+      "remote_applied_state": "unknown_not_checked"
+    },
+    {
+      "version": "0030",
+      "file": "supabase/migrations/0030_mix_fruit_jam_hide_raw_inventory.sql",
+      "sha256": "c94ccff7932c7e2118309675995ecf6a639184c440cdbfa548f388d34c11879e",
+      "bytes": 3011,
+      "classification": "baseline_history_reference",
+      "declared_dependencies": [],
+      "remote_applied_state": "unknown_not_checked"
+    },
+    {
+      "version": "0031",
+      "file": "supabase/migrations/0031_mfa_reset_logs.sql",
+      "sha256": "cec1e9b4eb00f21cec1b7581b17eee29536550b7742216272744e4fb34452fc6",
+      "bytes": 926,
+      "classification": "baseline_history_reference",
+      "declared_dependencies": [],
+      "remote_applied_state": "unknown_not_checked"
+    },
+    {
+      "version": "0032",
+      "file": "supabase/migrations/0032_add_onion_slices_to_meal_bookings.sql",
+      "sha256": "a9fe421243ec7a750fe47f2dcf8b65a1a829fa9896ac5023e37978c0d1cced23",
+      "bytes": 150,
+      "classification": "baseline_history_reference",
+      "declared_dependencies": [],
+      "remote_applied_state": "unknown_not_checked"
+    },
+    {
+      "version": "0033",
+      "file": "supabase/migrations/0033_add_food_to_request_category.sql",
+      "sha256": "30b6c3d3fc2d0d003ed4bdef3da651f87b81d4816b79cf7da7fcf6b3c36e9b09",
+      "bytes": 349,
+      "classification": "baseline_history_reference",
+      "declared_dependencies": [],
+      "remote_applied_state": "unknown_not_checked"
+    },
+    {
+      "version": "0034",
+      "file": "supabase/migrations/0034_meal_booking_reminder_cron.sql",
+      "sha256": "431e6f698a0395dd399aa5a205ec2b9c074db2d283eb9734e442eba2ba530840",
+      "bytes": 639,
+      "classification": "baseline_history_reference",
+      "declared_dependencies": [],
+      "remote_applied_state": "unknown_not_checked"
+    },
+    {
+      "version": "0035",
+      "file": "supabase/migrations/0035_meal_booking_reminder_final_cron.sql",
+      "sha256": "abd63dc19056154123e6994d228b994ebbc662b7f5f39546d5a4bd6fb2481b52",
+      "bytes": 652,
+      "classification": "baseline_history_reference",
+      "declared_dependencies": [],
+      "remote_applied_state": "unknown_not_checked"
+    },
+    {
+      "version": "0036",
+      "file": "supabase/migrations/0036_meal_booking_night_report_cron.sql",
+      "sha256": "37f4683a166d416334ef5abc367e3a226f27f622f3cad73c0d8d4002569b5c41",
+      "bytes": 654,
+      "classification": "baseline_history_reference",
+      "declared_dependencies": [],
+      "remote_applied_state": "unknown_not_checked"
+    },
+    {
+      "version": "0037",
+      "file": "supabase/migrations/0037_add_office_supplies_categories.sql",
+      "sha256": "7ee5c657c72e62b381363f961947da47ecef21bf48e7094c4707ad2b4e0cf7a7",
+      "bytes": 1485,
+      "classification": "baseline_history_reference",
+      "declared_dependencies": [],
+      "remote_applied_state": "unknown_not_checked"
+    },
+    {
+      "version": "0038",
+      "file": "supabase/migrations/0038_meal_skip_reminder_cron.sql",
+      "sha256": "27534bfd0a408e9f7e82bd4f55da96298d6a36f8d8cb4d90f4a32aec2e723d3b",
+      "bytes": 639,
+      "classification": "baseline_history_reference",
+      "declared_dependencies": [],
+      "remote_applied_state": "unknown_not_checked"
+    },
+    {
+      "version": "0039",
+      "file": "supabase/migrations/0039_meal_booking_confirmation_cron.sql",
+      "sha256": "12cf9529bc92471fc9292a4236a57aee80170a666798bf191bc6d59400438e26",
+      "bytes": 667,
+      "classification": "baseline_history_reference",
+      "declared_dependencies": [],
+      "remote_applied_state": "unknown_not_checked"
+    },
+    {
+      "version": "0040",
+      "file": "supabase/migrations/0040_sync_cabin_cron.sql",
+      "sha256": "8ecebdd30fcf14202bb564c2d7300bdf61d733c814488fd1ae577ca7bcb99a0e",
+      "bytes": 634,
+      "classification": "baseline_history_reference",
+      "declared_dependencies": [],
+      "remote_applied_state": "unknown_not_checked"
+    },
+    {
+      "version": "0041",
+      "file": "supabase/migrations/0041_guest_meal_columns.sql",
+      "sha256": "97ccccf57596fbc3f9feae2e1cdc46fd353594f301695d1d21d026f80d8806e0",
+      "bytes": 416,
+      "classification": "baseline_history_reference",
+      "declared_dependencies": [],
+      "remote_applied_state": "unknown_not_checked"
+    },
+    {
+      "version": "0041",
+      "file": "supabase/migrations/0041_meal_booking_night_shift_report_cron.sql",
+      "sha256": "ad346ad4cd85b3a21981ae33285cc4e4a67e4d2596c87de825f7e2378ea86388",
+      "bytes": 686,
+      "classification": "baseline_history_reference",
+      "declared_dependencies": [],
+      "remote_applied_state": "unknown_not_checked"
+    },
+    {
+      "version": "0042",
+      "file": "supabase/migrations/0042_token_items_and_usage.sql",
+      "sha256": "c955718ed1c49ff07d60be576b2cbadcacbc52e17e64a8bf9b0b6f860e538f57",
+      "bytes": 19138,
+      "classification": "baseline_history_reference",
+      "declared_dependencies": [],
+      "remote_applied_state": "unknown_not_checked"
+    },
+    {
+      "version": "0043",
+      "file": "supabase/migrations/0043_cafeteria_card_number.sql",
+      "sha256": "984469e3c0d7a006cd731e0b0e53a467cbd2832c6f38b3da1e45767c98b2923a",
+      "bytes": 572,
+      "classification": "baseline_history_reference",
+      "declared_dependencies": [],
+      "remote_applied_state": "unknown_not_checked"
+    },
+    {
+      "version": "0044",
+      "file": "supabase/migrations/0044_cafeteria_card_style.sql",
+      "sha256": "aa3a6e4b79938a23666b0030203ae06c556bb2f15ce6922bd5b50306766117ed",
+      "bytes": 241,
+      "classification": "baseline_history_reference",
+      "declared_dependencies": [],
+      "remote_applied_state": "unknown_not_checked"
+    },
+    {
+      "version": "0045",
+      "file": "supabase/migrations/0045_preferred_name_self_edit.sql",
+      "sha256": "fcef8c3a969a6bb61d1de105b849dbba2310ed4b586e4971ab6710fec77311c9",
+      "bytes": 805,
+      "classification": "baseline_history_reference",
+      "declared_dependencies": [],
+      "remote_applied_state": "unknown_not_checked"
+    },
+    {
+      "version": "0045",
+      "file": "supabase/migrations/0045_token_price_db_only.sql",
+      "sha256": "09bdcd7dc347b944eaa73745db4f223f280535d2791e47223347381068aadd02",
+      "bytes": 732,
+      "classification": "baseline_history_reference",
+      "declared_dependencies": [],
+      "remote_applied_state": "unknown_not_checked"
+    },
+    {
+      "version": "0046",
+      "file": "supabase/migrations/0046_cafeteria_card_alnum.sql",
+      "sha256": "327ddbfc9757c680be463dc87f9ca79bf7bcb3fe6aad5a0f4f64a2e80a9fe435",
+      "bytes": 351,
+      "classification": "baseline_history_reference",
+      "declared_dependencies": [],
+      "remote_applied_state": "unknown_not_checked"
+    },
+    {
+      "version": "0046",
+      "file": "supabase/migrations/0046_token_item_water.sql",
+      "sha256": "210e7d1c544bf7d805f9ca549d66d4d04bb6ad6f916dd0f2505373833a038ec1",
+      "bytes": 2136,
+      "classification": "baseline_history_reference",
+      "declared_dependencies": [],
+      "remote_applied_state": "unknown_not_checked"
+    },
+    {
+      "version": "0047",
+      "file": "supabase/migrations/0047_coin_prices_grant_and_one_meal.sql",
+      "sha256": "bafad01ddda0d0851c56c7837ae9357daafc9a92d3959d59fbf75ce0e88fad21",
+      "bytes": 6680,
+      "classification": "baseline_history_reference",
+      "declared_dependencies": [],
+      "remote_applied_state": "unknown_not_checked"
+    },
+    {
+      "version": "0048",
+      "file": "supabase/migrations/0048_meal_reviews.sql",
+      "sha256": "efda814083ad050f668de62d1c35ed611ead0edf72eb5a2c8a03736373067ddb",
+      "bytes": 1609,
+      "classification": "baseline_history_reference",
+      "declared_dependencies": [],
+      "remote_applied_state": "unknown_not_checked"
+    },
+    {
+      "version": "0049",
+      "file": "supabase/migrations/0049_pantry_item_fields_and_seed.sql",
+      "sha256": "02855b40c68396d6eabdda214ca6f693d8cf4c6bfd18bb6c8e916a1d2f8eb598",
+      "bytes": 3169,
+      "classification": "baseline_history_reference",
+      "declared_dependencies": [],
+      "remote_applied_state": "unknown_not_checked"
+    },
+    {
+      "version": "0050",
+      "file": "supabase/migrations/0050_cleanup_duplicate_avocado_salsa.sql",
+      "sha256": "9e0707ee442d2f6286a609e9ebd8f3937a85857a126a04c9f939380c909cfafc",
+      "bytes": 1806,
+      "classification": "baseline_history_reference",
+      "declared_dependencies": [],
+      "remote_applied_state": "unknown_not_checked"
+    },
+    {
+      "version": "0051",
+      "file": "supabase/migrations/0051_daily_consumption_report_recipients.sql",
+      "sha256": "7e857adc9d221ae44de3bf34d9c5e5127b3a66c26bdc7193010b9a1ad78cd88a",
+      "bytes": 230,
+      "classification": "baseline_history_reference",
+      "declared_dependencies": [],
+      "remote_applied_state": "unknown_not_checked"
+    },
+    {
+      "version": "0052",
+      "file": "supabase/migrations/0052_meal_confirmation_delivery_tracking.sql",
+      "sha256": "8036ea8241bb234ae335fa3ccf07c7bf522d0e38a96245560d32689f3b57968f",
+      "bytes": 235,
+      "classification": "baseline_history_reference",
+      "declared_dependencies": [],
+      "remote_applied_state": "unknown_not_checked"
+    },
+    {
+      "version": "0053",
+      "file": "supabase/migrations/0053_mail_recipients.sql",
+      "sha256": "a388e2c58c45b23115c2d94c14c2be3bf8a5dbfae6208d0aba99368bf8ebee94",
+      "bytes": 3349,
+      "classification": "baseline_history_reference",
+      "declared_dependencies": [],
+      "remote_applied_state": "unknown_not_checked"
+    },
+    {
+      "version": "0054",
+      "file": "supabase/migrations/0054_meal_checkins.sql",
+      "sha256": "4e6c3f1de8a6af69fadafeaa69a2b7f4d96620ca4ec5c812f788b69139770fb7",
+      "bytes": 1157,
+      "classification": "baseline_history_reference",
+      "declared_dependencies": [],
+      "remote_applied_state": "unknown_not_checked"
+    },
+    {
+      "version": "0055",
+      "file": "supabase/migrations/0055_meal_service_menus.sql",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "classification": "baseline_history_reference",
+      "declared_dependencies": [],
+      "remote_applied_state": "unknown_not_checked"
+    },
+    {
+      "version": "0056",
+      "file": "supabase/migrations/0056_add_vendor_role.sql",
+      "sha256": "39cfa7feaafb885cfb9317c14b2f4f0b731d74d5becee6896e1840f5b52e76c5",
+      "bytes": 62,
+      "classification": "baseline_history_reference",
+      "declared_dependencies": [],
+      "remote_applied_state": "unknown_not_checked"
+    },
+    {
+      "version": "0057",
+      "file": "supabase/migrations/0057_allow_vendor_email_domains.sql",
+      "sha256": "83c77dcf79bbd86dce131a1a26466bbf267c5f5a1ecebd8234a918f9f4539714",
+      "bytes": 2127,
+      "classification": "baseline_history_reference",
+      "declared_dependencies": [],
+      "remote_applied_state": "unknown_not_checked"
+    },
+    {
+      "version": "0058",
+      "file": "supabase/migrations/0058_vendor_pending_invitations.sql",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "classification": "baseline_history_reference",
+      "declared_dependencies": [],
+      "remote_applied_state": "unknown_not_checked"
+    },
+    {
+      "version": "0059",
+      "file": "supabase/migrations/0059_profiles_meals_blocked.sql",
+      "sha256": "bd77a8f52be2f3818f44526d7725563ef2c1b59ecba47ea7b85989f0691c2517",
+      "bytes": 1001,
+      "classification": "baseline_history_reference",
+      "declared_dependencies": [],
+      "remote_applied_state": "unknown_not_checked"
+    },
+    {
+      "version": "0060",
+      "file": "supabase/migrations/0060_admin_meal_skip.sql",
+      "sha256": "ccfd95cc1066eb640f662456efe035135e76a6f54576f86b1dd5bf35d0f7704a",
+      "bytes": 9821,
+      "classification": "baseline_history_reference",
+      "declared_dependencies": [],
+      "remote_applied_state": "unknown_not_checked"
+    },
+    {
+      "version": "0061",
+      "file": "supabase/migrations/0061_vendor_business_memberships.sql",
+      "sha256": "d804d9bdffb5e4d0f7484dca9eea292c1b768fe8d5b65ae06f871705c5afc957",
+      "bytes": 10463,
+      "classification": "vendor_forward_candidate",
+      "declared_dependencies": [
+        "Verify baseline through0060; reconcile duplicate0041/0045/0046 files against actual history"
+      ],
+      "remote_applied_state": "unknown_not_checked"
+    },
+    {
+      "version": "0062",
+      "file": "supabase/migrations/0062_vendor_service_allocation.sql",
+      "sha256": "cee4d269ab32a93fad5010becd95c64d00d2ffa4e7eb062fa50cd6700b257190",
+      "bytes": 23295,
+      "classification": "vendor_forward_candidate",
+      "declared_dependencies": [
+        "0061"
+      ],
+      "remote_applied_state": "unknown_not_checked"
+    },
+    {
+      "version": "0064",
+      "file": "supabase/migrations/0064_vendor_owner_fulfilment.sql",
+      "sha256": "46508458295b330ad44bdbb5e4625266bad19725f611f3e44ef076d848fe1284",
+      "bytes": 7921,
+      "classification": "vendor_forward_candidate",
+      "declared_dependencies": [
+        "0061",
+        "0062"
+      ],
+      "remote_applied_state": "unknown_not_checked"
+    },
+    {
+      "version": "0065",
+      "file": "supabase/migrations/0065_vendor_operations_delivery.sql",
+      "sha256": "cebe11b46986c7e7b09da011f7e18282bd4b2313664bbcd524d37caea7557128",
+      "bytes": 11890,
+      "classification": "vendor_forward_candidate",
+      "declared_dependencies": [
+        "0061",
+        "0062",
+        "0064"
+      ],
+      "remote_applied_state": "unknown_not_checked"
+    },
+    {
+      "version": "0066",
+      "file": "supabase/migrations/0066_vendor_count_email.sql",
+      "sha256": "9b89e361aaa86377bc86bf8eda435ab988c31474d655df949292202b64b4ac91",
+      "bytes": 12446,
+      "classification": "vendor_forward_candidate",
+      "declared_dependencies": [
+        "0061",
+        "0062"
+      ],
+      "remote_applied_state": "unknown_not_checked"
+    },
+    {
+      "version": "0067",
+      "file": "supabase/migrations/0067_vendor_owner_session_security.sql",
+      "sha256": "ff50d3ddb192e67454746cbaf3b672583f0e750d8868e37427c32021f2bd789f",
+      "bytes": 16256,
+      "classification": "vendor_forward_candidate",
+      "declared_dependencies": [
+        "0061",
+        "0062",
+        "0064",
+        "native Auth schema/trigger privileges"
+      ],
+      "remote_applied_state": "unknown_not_checked"
+    },
+    {
+      "version": "0068",
+      "file": "supabase/migrations/0068_vendor_invoices.sql",
+      "sha256": "9d2c4ac73dcdeca5cc831a0c12114caa329e8e2879a06bfb25d02353d58746e9",
+      "bytes": 25865,
+      "classification": "vendor_forward_candidate",
+      "declared_dependencies": [
+        "0061",
+        "0062",
+        "0064",
+        "0065",
+        "0067",
+        "private Storage schema/policies"
+      ],
+      "remote_applied_state": "unknown_not_checked"
+    },
+    {
+      "version": "0069",
+      "file": "supabase/migrations/0069_vendor_payments.sql",
+      "sha256": "f55d45044e9df000823234b796baffdd408afb869e987b1e33c93d6491376e5d",
+      "bytes": 23312,
+      "classification": "vendor_forward_candidate",
+      "declared_dependencies": [
+        "0068 and its invoice/session/delivery prerequisites"
+      ],
+      "remote_applied_state": "unknown_not_checked"
+    },
+    {
+      "version": "0070",
+      "file": "supabase/migrations/0070_vendor_staff_access.sql",
+      "sha256": "ee38974b0c958c53abe4f15201dd4acb985f52730181a033ab2d995670f3d4e3",
+      "bytes": 26608,
+      "classification": "vendor_forward_candidate",
+      "declared_dependencies": [
+        "0061",
+        "0067",
+        "existing profile trigger schema",
+        "native password/session behavior before activation"
+      ],
+      "remote_applied_state": "unknown_not_checked"
+    },
+    {
+      "version": "0071",
+      "file": "supabase/migrations/0071_vendor_staff_assignments.sql",
+      "sha256": "ab1ade843d22c59a2bdb2d50a865aebd8af9497dbef91f02288d152189557e32",
+      "bytes": 17703,
+      "classification": "vendor_forward_candidate",
+      "declared_dependencies": [
+        "0062",
+        "0067",
+        "0070"
+      ],
+      "remote_applied_state": "unknown_not_checked"
+    },
+    {
+      "version": "0072",
+      "file": "supabase/migrations/0072_vendor_meal_scan_sides.sql",
+      "sha256": "d34cfffa422f1c64c686c95344bb1e7a2198f00ec852b7f7d625d7a27ea3f67c",
+      "bytes": 31460,
+      "classification": "vendor_forward_candidate",
+      "declared_dependencies": [
+        "0054",
+        "0059",
+        "0062",
+        "0067",
+        "0070",
+        "0071"
+      ],
+      "remote_applied_state": "unknown_not_checked"
+    },
+    {
+      "version": "0073",
+      "file": "supabase/migrations/0073_vendor_scan_reporting.sql",
+      "sha256": "0ad5c76840f33c65694062053f2a4417fbb59f9e638558ba0e673d6e86f62272",
+      "bytes": 14640,
+      "classification": "vendor_forward_candidate",
+      "declared_dependencies": [
+        "0070",
+        "0071",
+        "0072"
+      ],
+      "remote_applied_state": "unknown_not_checked"
+    },
+    {
+      "version": "0074",
+      "file": "supabase/migrations/0074_vendor_weekly_lifecycle.sql",
+      "classification": "vendor_forward_candidate",
+      "declared_dependencies": [
+        "0061",
+        "0062",
+        "0064",
+        "0065",
+        "0066",
+        "0067",
+        "0068",
+        "0069",
+        "0070",
+        "0071",
+        "0072",
+        "0073"
+      ],
+      "remote_applied_state": "unknown_not_checked",
+      "sha256": "f0f5a8769a224337c79ae65073e291b5a302a9493ae067658f34a4a17570c51b",
+      "bytes": 15775
+    },
+    {
+      "version": "0075",
+      "file": "supabase/migrations/0075_vendor_role_workspaces.sql",
+      "classification": "vendor_forward_candidate",
+      "declared_dependencies": [
+        "0067",
+        "0068",
+        "0069",
+        "0070",
+        "0071",
+        "0072",
+        "0073",
+        "0074"
+      ],
+      "remote_applied_state": "unknown_not_checked",
+      "sha256": "0f79b11761340aa60556c87b8401998921ac9296fe1ca95c30ad2414a558fb8b",
+      "bytes": 6491
+    },
+    {
+      "version": "0076",
+      "file": "supabase/migrations/0076_vendor_service_staff_read.sql",
+      "classification": "vendor_forward_candidate",
+      "declared_dependencies": [
+        "0061",
+        "0062",
+        "0064",
+        "0067",
+        "0070",
+        "0071",
+        "0075"
+      ],
+      "remote_applied_state": "unknown_not_checked",
+      "sha256": "5bf9e16cb4441be81f0e4dccc613d3f2549b381bb8abcd66938d25e29142506a",
+      "bytes": 3667
+    },
+    {
+      "version": "0077",
+      "file": "supabase/migrations/0077_vendor_automatic_release.sql",
+      "classification": "vendor_forward_candidate",
+      "declared_dependencies": [
+        "0061",
+        "0062",
+        "0064",
+        "0065",
+        "0066",
+        "0067",
+        "0068",
+        "0069",
+        "0070",
+        "0071",
+        "0072",
+        "0073",
+        "0074",
+        "0075",
+        "0076"
+      ],
+      "remote_applied_state": "unknown_not_checked",
+      "sha256": "e5f77b573b9d6f55db0f9caed3d4ef16315f706349e835656e0144f70f7296b3",
+      "bytes": 22607
+    },
+    {
+      "version": "0078",
+      "file": "supabase/migrations/0078_vendor_staff_service_checkin.sql",
+      "classification": "vendor_forward_candidate",
+      "declared_dependencies": [
+        "0061",
+        "0062",
+        "0064",
+        "0065",
+        "0066",
+        "0067",
+        "0068",
+        "0069",
+        "0070",
+        "0071",
+        "0072",
+        "0073",
+        "0074",
+        "0075",
+        "0076",
+        "0077"
+      ],
+      "remote_applied_state": "unknown_not_checked",
+      "sha256": "0da8be025839473f025499b4f973a227e6b067721ca719eaca7245b5efacf05e",
+      "bytes": 25191
+    },
+    {
+      "version": "0079",
+      "file": "supabase/migrations/0079_office_meal_roster.sql",
+      "classification": "vendor_forward_candidate",
+      "declared_dependencies": [
+        "0078"
+      ],
+      "remote_applied_state": "unknown_not_checked",
+      "sha256": "f1a08fa75b1f5c3eab0018a5603cd202f0bf7eb194db253b06a24070ec84e981",
+      "bytes": 5086
+    },
+    {
+      "version": "0080",
+      "file": "supabase/migrations/0080_vendor_comparison_roster.sql",
+      "classification": "vendor_forward_candidate",
+      "declared_dependencies": [
+        "0079"
+      ],
+      "remote_applied_state": "unknown_not_checked",
+      "sha256": "8429a996dc49cf2837b10aaea00fa57a400857e232f39e362be986608b2689c4",
+      "bytes": 5012
+    },
+    {
+      "version": "0081",
+      "file": "supabase/migrations/0081_vendor_scanner_booking_summary.sql",
+      "classification": "vendor_forward_candidate",
+      "declared_dependencies": [
+        "0078"
+      ],
+      "remote_applied_state": "unknown_not_checked",
+      "sha256": "354980a0014e3bd833d4fc63cbb3f7b80206841cb9306ba95e912db25c0bf6da",
+      "bytes": 3095
+    },
+    {
+      "version": "0082",
+      "file": "supabase/migrations/0082_vendor_invoice_eligibility.sql",
+      "classification": "vendor_forward_candidate",
+      "declared_dependencies": [
+        "0068"
+      ],
+      "remote_applied_state": "unknown_not_checked",
+      "sha256": "66a6dc1400acb3f51119f3241c5d85e1aaa9c77b20c8f831c3c7d58420f990b5",
+      "bytes": 7683
+    },
+    {
+      "version": "0083",
+      "file": "supabase/migrations/0083_vendor_invoice_document_revision.sql",
+      "classification": "vendor_forward_candidate",
+      "declared_dependencies": ["0082"],
+      "remote_applied_state": "unknown_not_checked",
+      "sha256": "311e8bb261586616e7e574e17d90ce2b26b3a91536f49461ef5caa1853e9ef80",
+      "bytes": 6938
+    }
+  ],
+  "excluded": [
+    "supabase/migrations/rollback_0012_meal_box_system.sql",
+    "supabase/migrations/rollback_0023_stock_takes.sql",
+    "supabase/migrations/rollback_0024_product_conversion_master.sql",
+    "supabase/migrations/rollback_0026_enrollment_otps.sql",
+    "supabase/migrations/rollback_0040_sync_cabin_cron.sql",
+    "backend/spikes/vendor-owner-recovery.experimental.sql"
+  ],
+  "readability_review_on": "2026-11-25",
+  "readability_note": "Only 12 vendor candidate files reformatted/commented; baseline SQL unchanged. SQL behavior not intentionally changed. Remote history remains unknown.",
+  "updated_on": "2026-12-10",
+  "update_note": "Prepared0079 now returns full-roster per-category totals, server scan status and update time;0080 remains the read-only comparison RPC. No production application or new tables.",
+  "local_review_milestone5": {
+    "date": "2026-12-01",
+    "sql_changed": false,
+    "remote_history_checked": false,
+    "note": "Manual local review package only;75 local forward files /14 candidates. No migration or scheduler applied. See revised M5 report.",
+    "backend_tests_passed": 396,
+    "browser_tests_passed": 41,
+    "forward_hashes_verified": 75,
+    "human_acceptance": "pending",
+    "native_verification": "pending"
+  },
+  "service_staff_local_review": {
+    "date": "2026-12-01",
+    "backend_tests_passed": 403,
+    "browser_tests_passed": 48,
+    "forward_hashes_verified": 76,
+    "remote_history_checked": false,
+    "migration_applied_remotely": false,
+    "native_and_human_acceptance": "pending",
+    "report": "docs/vendor-platform-service-staff.md"
+  },
+  "signup_compatibility_local_review": {
+    "date": "2026-12-02",
+    "changed_migration": "supabase/migrations/0070_vendor_staff_access.sql",
+    "change": "Preserve ordinary Gmail allowance excluding vendor profiles; trusted vendor and reserved phone staff paths; no profile role conversion; qualified empty search path.",
+    "production_catalog_evidence": "Two user-supplied metadata exports on 2026-12-01; no application migration history present.",
+    "migration_applied_remotely": false,
+    "native_verification": "pending",
+    "report": "docs/vendor-platform-database-package.md",
+    "backend_tests_passed": 408,
+    "signup_tests_passed": 5,
+    "forward_hashes_verified": 76
+  },
+  "backend_view_grant_local_review": {
+    "date": "2026-12-02",
+    "changed_migration": "supabase/migrations/0061_vendor_business_memberships.sql",
+    "change": "Grant service_role EXECUTE on is_vendor_platform_identity; no anon grant or filter removal.",
+    "migration_applied_remotely": false,
+    "anonymous_view_access_decision": "pending",
+    "native_and_backup_acceptance": "pending",
+    "report": "docs/vendor-platform-database-compatibility-review.md",
+    "backend_tests_passed": 408,
+    "focused_tests_passed": 6,
+    "forward_hashes_verified": 76
+  },
+  "automatic_release_local_review": {
+    "date": "2026-12-02",
+    "sql_changed": true,
+    "prepared_migration": "supabase/migrations/0077_vendor_automatic_release.sql",
+    "migration_applied_remotely": false,
+    "scheduler_changed": false,
+    "report": "docs/vendor-platform-revision-milestone-2.md",
+    "native_and_human_acceptance": "pending",
+    "backend_tests_passed": 422,
+    "browser_tests_passed": 49,
+    "focused_visual_tests_passed": 1,
+    "forward_hashes_verified": 77
+  },
+  "staff_checkin_local_review": {
+    "date": "2026-12-02",
+    "prepared_migration": "supabase/migrations/0078_vendor_staff_service_checkin.sql",
+    "migration_applied_remotely": false,
+    "scheduler_changed": false,
+    "report": "docs/vendor-platform-staff-checkin.md",
+    "native_and_human_acceptance": "pending",
+    "backend_tests_passed": 443,
+    "browser_tests_passed": 57,
+    "forward_hashes_verified": 78,
+    "review": "one fresh read-only review;3 Important findings fixed via RED/GREEN and full suites; APNG coverage minor deferred"
+  }
+}

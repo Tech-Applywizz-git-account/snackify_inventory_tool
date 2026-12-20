@@ -1,3 +1,5 @@
+import { formatAnnouncement } from './announcementFormatting.js';
+
 /**
  * microsoftGraph.js — checks whether a login email belongs to a real,
  * enabled user in the ApplyWizz Azure (Entra) directory.
@@ -18,13 +20,59 @@ const CLIENT_SECRET = process.env.MICROSOFT_CLIENT_SECRET;
 let cachedToken = null;
 let cachedExpiry = 0; // epoch ms
 
+const ANNOUNCEMENT_SENDER = 'noreply@applywizz.ai';
+
+export async function sendSnackifyAnnouncement({ subject, body, recipients, poster, test = false, individual = false }) {
+  if (!isGraphConfigured()) throw new Error('Microsoft Graph is not configured.');
+  const token = await getGraphToken(AbortSignal.timeout(10000));
+  const addresses = recipients.map((address) => ({ emailAddress: { address } }));
+  const contentId = 'snackify-announcement-poster';
+  const posterHtml = poster
+    ? `<p><img src="cid:${contentId}" alt="Announcement poster" width="${poster.displayWidth ?? 600}" style="display:block;max-width:100%;height:auto"></p>`
+    : '';
+  const messageBody = { contentType: 'HTML', content: formatAnnouncement(body) + posterHtml };
+  let response;
+  try {
+    response = await fetch(`https://graph.microsoft.com/v1.0/users/${ANNOUNCEMENT_SENDER}/sendMail`, {
+      method: 'POST',
+      signal: AbortSignal.timeout(20000),
+      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        message: {
+          subject,
+          body: messageBody,
+          ...(poster && {
+            attachments: [{
+              '@odata.type': '#microsoft.graph.fileAttachment',
+              name: poster.contentType === 'image/png' ? 'poster.png' : 'poster.jpg',
+              contentType: poster.contentType,
+              contentBytes: poster.contentBytes,
+              isInline: true,
+              contentId,
+            }],
+          }),
+          ...(test || individual ? { toRecipients: addresses } : { bccRecipients: addresses }),
+        },
+        saveToSentItems: true,
+      }),
+    });
+  } catch (error) {
+    throw Object.assign(new Error('Announcement submission could not be confirmed.', { cause: error }), { uncertain: true });
+  }
+  if (response.status !== 202) {
+    throw Object.assign(new Error(`Announcement rejected by Microsoft Graph (${response.status}).`), {
+      uncertain: response.status === 408 || response.status >= 500 || response.ok,
+    });
+  }
+}
+
 /** True when Graph credentials are configured. */
 export function isGraphConfigured() {
   return Boolean(TENANT_ID && CLIENT_ID && CLIENT_SECRET);
 }
 
 /** Get (and cache) an app-only access token for Microsoft Graph. */
-async function getGraphToken() {
+async function getGraphToken(signal) {
   const now = Date.now();
   if (cachedToken && now < cachedExpiry) return cachedToken;
 
@@ -37,6 +85,7 @@ async function getGraphToken() {
   });
 
   const res = await fetch(url, {
+    signal,
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
     body,
@@ -97,7 +146,7 @@ export async function isDirectoryUser(email) {
  */
 export async function sendOtpEmail(email, code) {
   const token = await getGraphToken();
-  const res = await fetch('https://graph.microsoft.com/v1.0/users/support@applywizz.ai/sendMail', {
+  const res = await fetch('https://graph.microsoft.com/v1.0/users/noreply@applywizz.ai/sendMail', {
     method: 'POST',
     headers: {
       Authorization: `Bearer ${token}`,
@@ -126,13 +175,15 @@ export async function sendOtpEmail(email, code) {
 }
 
 /** Send vendor account emails from the mailbox explicitly assigned to this workflow. */
+export const VENDOR_EMAIL_SENDER = 'noreply@applywizz.ai';
+
 export async function sendVendorAccountEmail(email, subject, html) {
   if (!isGraphConfigured()) {
     throw new Error('Microsoft Graph not configured; vendor email was not sent.');
   }
 
   const token = await getGraphToken();
-  const res = await fetch('https://graph.microsoft.com/v1.0/users/support@applywizz.ai/sendMail', {
+  const res = await fetch(`https://graph.microsoft.com/v1.0/users/${VENDOR_EMAIL_SENDER}/sendMail`, {
     method: 'POST',
     headers: {
       Authorization: `Bearer ${token}`,
@@ -289,7 +340,7 @@ export async function sendDailyConsumptionReportEmail(reportDate, rows, recipien
     </div>`;
 
   const token = await getGraphToken();
-  const res = await fetch('https://graph.microsoft.com/v1.0/users/support@applywizz.ai/sendMail', {
+  const res = await fetch('https://graph.microsoft.com/v1.0/users/noreply@applywizz.ai/sendMail', {
     method: 'POST',
     headers: {
       Authorization: `Bearer ${token}`,
@@ -410,7 +461,7 @@ export async function sendMealBookingReminderEmail(email, mealDate, isFinal = fa
     </div>
   `;
 
-  const res = await fetch('https://graph.microsoft.com/v1.0/users/support@applywizz.ai/sendMail', {
+  const res = await fetch('https://graph.microsoft.com/v1.0/users/noreply@applywizz.ai/sendMail', {
     method: 'POST',
     headers: {
       Authorization: `Bearer ${token}`,
@@ -528,7 +579,7 @@ export async function sendMealSkipReminderEmail(email, mealDate) {
     </div>
   `;
 
-  const res = await fetch('https://graph.microsoft.com/v1.0/users/support@applywizz.ai/sendMail', {
+  const res = await fetch('https://graph.microsoft.com/v1.0/users/noreply@applywizz.ai/sendMail', {
     method: 'POST',
     headers: {
       Authorization: `Bearer ${token}`,
@@ -694,7 +745,7 @@ export async function sendMealNightReportEmail(emails, reportData) {
     </div>
   `;
 
-  const res = await fetch('https://graph.microsoft.com/v1.0/users/support@applywizz.ai/sendMail', {
+  const res = await fetch('https://graph.microsoft.com/v1.0/users/noreply@applywizz.ai/sendMail', {
     method: 'POST',
     headers: {
       Authorization: `Bearer ${token}`,
@@ -813,7 +864,7 @@ export async function sendMealBookingConfirmationEmail(email, name, choice, meal
     </div>
   `;
 
-  const res = await fetch('https://graph.microsoft.com/v1.0/users/support@applywizz.ai/sendMail', {
+  const res = await fetch('https://graph.microsoft.com/v1.0/users/noreply@applywizz.ai/sendMail', {
     method: 'POST',
     headers: {
       Authorization: `Bearer ${token}`,
@@ -927,7 +978,7 @@ export async function sendGuestMealNotificationEmail({ bookingId, guestName, mea
     .filter((email) => !toSet.has(String(email).toLowerCase()))
     .map((email) => ({ emailAddress: { address: email } }));
 
-  const res = await fetch('https://graph.microsoft.com/v1.0/users/support@applywizz.ai/sendMail', {
+  const res = await fetch('https://graph.microsoft.com/v1.0/users/noreply@applywizz.ai/sendMail', {
     method: 'POST',
     headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
     body: JSON.stringify({
@@ -1001,7 +1052,7 @@ export async function sendSupportTicketEmail({
     .map((address) => ({ emailAddress: { address } }));
 
   const token = await getGraphToken();
-  const resMail = await fetch('https://graph.microsoft.com/v1.0/users/support@applywizz.ai/sendMail', {
+  const resMail = await fetch('https://graph.microsoft.com/v1.0/users/noreply@applywizz.ai/sendMail', {
     method: 'POST',
     headers: {
       Authorization: `Bearer ${token}`,
@@ -1023,4 +1074,22 @@ export async function sendSupportTicketEmail({
     const text = await resMail.text().catch(() => '');
     throw new Error(`Graph sendMail failed (${resMail.status}): ${text.slice(0, 200)}`);
   }
+}
+
+/** Prepare provider auth BEFORE acquiring submission permission; no blind retries after submission. */
+export async function prepareVendorMealCountSend(timeoutMs) {
+  if(!isGraphConfigured()) throw Object.assign(new Error('Email provider is not configured'),{retryable:false,ambiguous:false,code:'PROVIDER_NOT_CONFIGURED'});
+  let token;
+  try { token=await getGraphToken(AbortSignal.timeout(timeoutMs)); }
+  catch { throw Object.assign(new Error('Provider authentication unavailable'),{retryable:true,ambiguous:false,code:'PROVIDER_AUTH_FAILED'}); }
+  return async ({to,cc,subject,html,sender}) => {
+    let response;
+    try {
+      response=await fetch(`https://graph.microsoft.com/v1.0/users/${encodeURIComponent(sender)}/sendMail`,{
+        method:'POST',headers:{Authorization:`Bearer ${token}`,'Content-Type':'application/json'},signal:AbortSignal.timeout(timeoutMs),
+        body:JSON.stringify({message:{subject,body:{contentType:'HTML',content:html},toRecipients:to.map(address=>({emailAddress:{address}})),ccRecipients:cc.map(address=>({emailAddress:{address}}))},saveToSentItems:true}),
+      });
+    } catch { throw Object.assign(new Error('Provider submission outcome unknown'),{ambiguous:true,retryable:false,code:'DELIVERY_UNKNOWN'}); }
+    if(!response.ok){const ambiguous=response.status>=500||response.status===408;throw Object.assign(new Error('Provider rejected or could not confirm submission'),{ambiguous,retryable:response.status===429,code:ambiguous?'DELIVERY_UNKNOWN':'PROVIDER_REJECTED',retryAfterSeconds:/^\d+$/.test(response.headers.get('retry-after')||'')?Number(response.headers.get('retry-after')):0});}
+  };
 }
