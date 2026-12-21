@@ -354,6 +354,15 @@ export const api = {
     request(`/api/meal-reviews/me${date ? `?date=${date}` : ''}`),
   listMealReviews: (date) =>
     request(`/api/meal-reviews${date ? `?date=${date}` : ''}`),
+  getServedMealItems: (date, shift) => {
+    const params = new URLSearchParams();
+    if (date) params.set('date', date);
+    if (shift) params.set('shift', shift);
+    const query = params.toString();
+    return request(`/api/meal-reviews/served-items${query ? `?${query}` : ''}`);
+  },
+  saveServedMealItems: (body) =>
+    request('/api/meal-reviews/served-items', { method: 'PUT', body: JSON.stringify(body) }),
 
   // Meal Box System
   myMealToken: (date) => request(`/api/meal-print/my-token?date=${date}`),

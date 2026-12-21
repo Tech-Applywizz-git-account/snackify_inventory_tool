@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { supabaseAdmin } from '../lib/supabase.js';
 import { requireRole } from '../middleware/auth.js';
 import { CABIN_PRINT_ORDER, getCabinName, resolveBookingCabin } from './cron.js';
+import { isBlockedMealDate } from '../lib/blockedMealDates.js';
 
 const router = Router();
 
@@ -28,14 +29,17 @@ function getISTDateString(now = new Date()) {
 function getNextWorkingDay(fromDateStr = getISTDateString()) {
   const [year, month, day] = fromDateStr.split('-').map(Number);
   const next = new Date(Date.UTC(year, month - 1, day + 1));
-  while (next.getUTCDay() === 0 || next.getUTCDay() === 6) {
+  while (true) {
+    const dateStr = [
+      next.getUTCFullYear(),
+      String(next.getUTCMonth() + 1).padStart(2, '0'),
+      String(next.getUTCDate()).padStart(2, '0'),
+    ].join('-');
+    if (next.getUTCDay() !== 0 && next.getUTCDay() !== 6 && !isBlockedMealDate(dateStr)) {
+      return dateStr;
+    }
     next.setUTCDate(next.getUTCDate() + 1);
   }
-  return [
-    next.getUTCFullYear(),
-    String(next.getUTCMonth() + 1).padStart(2, '0'),
-    String(next.getUTCDate()).padStart(2, '0'),
-  ].join('-');
 }
 
 // ── Reprint time-window enforcement ──────────────────────────────────────────

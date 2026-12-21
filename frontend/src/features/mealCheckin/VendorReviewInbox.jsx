@@ -189,14 +189,15 @@ export default function VendorReviewInbox({ mealDate }) {
       autoTable(pdf, {
         startY: 83,
         head: [
-          ['S. No.', 'Employee', 'Meal type', 'Rating', 'Experience', 'Comment', 'Reviewed (IST)'],
+          ['S. No.', 'Employee', 'Rating', 'Item ratings', 'Comment', 'Reviewed (IST)'],
         ],
         body: reviews.map((review, index) => [
           String(index + 1),
           review.preferred_name || review.full_name || 'Unknown',
-          review.meal_type === 'veg' ? 'Veg' : 'Non-veg',
           `${review.rating}/5`,
-          review.vibe_label || review.vibe || '',
+          (review.item_ratings || []).length
+            ? review.item_ratings.map((item) => `${item.item_name} ${item.rating}/5`).join(', ')
+            : review.vibe_label || review.vibe || '',
           review.comment?.trim() || '',
           review.created_at
             ? new Date(review.created_at).toLocaleString('en-IN', {
@@ -231,10 +232,9 @@ export default function VendorReviewInbox({ mealDate }) {
         columnStyles: {
           0: { cellWidth: 15, halign: 'center' },
           1: { cellWidth: 39, fontStyle: 'bold' },
-          2: { cellWidth: 25 },
-          3: { cellWidth: 22, halign: 'center' },
-          4: { cellWidth: 32 },
-          6: { cellWidth: 42 },
+          2: { cellWidth: 22, halign: 'center' },
+          3: { cellWidth: 55 },
+          5: { cellWidth: 42 },
         },
         didDrawPage: (data) => {
           drawHeader();
@@ -371,14 +371,20 @@ export default function VendorReviewInbox({ mealDate }) {
                   <Rating value={review.rating} />
                 </div>
                 <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-slate-100 pt-3">
-                  <span
-                    className={`rounded-md px-2 py-1 text-xs font-medium ${review.meal_type === 'veg' ? 'bg-emerald-50 text-emerald-800' : 'bg-orange-50 text-orange-800'}`}
-                  >
-                    {review.meal_type === 'veg' ? 'Veg' : 'Non-veg'}
-                  </span>
-                  <span className="text-xs font-semibold text-slate-700">
-                    {review.vibe_label || review.vibe}
-                  </span>
+                  {(review.item_ratings || []).length ? (
+                    review.item_ratings.map((item) => (
+                      <span
+                        key={`${review.id}-${item.item_name}`}
+                        className="rounded-md bg-amber-50 px-2 py-1 text-xs font-medium text-amber-800"
+                      >
+                        {item.item_name} {item.rating}/5
+                      </span>
+                    ))
+                  ) : (
+                    <span className="text-xs font-semibold text-slate-700">
+                      {review.vibe_label || review.vibe}
+                    </span>
+                  )}
                 </div>
                 <p className="mt-3 whitespace-pre-wrap break-words text-sm leading-5 text-slate-600">
                   {review.comment?.trim() || (
@@ -400,9 +406,8 @@ export default function VendorReviewInbox({ mealDate }) {
                 <tr className="border-b border-slate-200 bg-slate-50 text-[11px] font-semibold uppercase text-slate-500">
                   <th className="px-4 py-3">S. No.</th>
                   <th className="px-4 py-3">Employee</th>
-                  <th className="px-4 py-3">Meal type</th>
                   <th className="px-4 py-3">Rating</th>
-                  <th className="px-4 py-3">Experience</th>
+                  <th className="px-4 py-3">Item ratings</th>
                   <th className="w-[30%] px-4 py-3">Comment</th>
                   <th className="px-4 py-3">Reviewed</th>
                 </tr>
@@ -422,17 +427,12 @@ export default function VendorReviewInbox({ mealDate }) {
                       </div>
                     </td>
                     <td className="whitespace-nowrap px-4 py-3">
-                      <span
-                        className={`rounded-md px-2 py-1 text-xs font-medium ${review.meal_type === 'veg' ? 'bg-emerald-50 text-emerald-800' : 'bg-orange-50 text-orange-800'}`}
-                      >
-                        {review.meal_type === 'veg' ? 'Veg' : 'Non-veg'}
-                      </span>
-                    </td>
-                    <td className="whitespace-nowrap px-4 py-3">
                       <Rating value={review.rating} />
                     </td>
-                    <td className="whitespace-nowrap px-4 py-3 text-xs font-semibold text-slate-700">
-                      {review.vibe_label || review.vibe}
+                    <td className="px-4 py-3 text-xs leading-5 text-slate-700">
+                      {(review.item_ratings || []).length
+                        ? review.item_ratings.map((item) => `${item.item_name} ${item.rating}/5`).join(' · ')
+                        : review.vibe_label || review.vibe || '—'}
                     </td>
                     <td className="whitespace-normal break-words px-4 py-3 leading-5 text-slate-600">
                       <span className={review.comment?.trim() ? '' : 'italic text-slate-400'}>

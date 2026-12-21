@@ -6,6 +6,7 @@ import { getSecret } from '../lib/secrets.js';
 import { supabaseAdmin } from '../lib/supabase.js';
 import { authMiddleware, requireRole } from '../middleware/auth.js';
 import { CABIN_PRINT_ORDER } from './cron.js';
+import { getBlockedMealDateError, isBlockedMealDate } from '../lib/blockedMealDates.js';
 
 const router = Router();
 
@@ -45,6 +46,11 @@ router.post(
       }
 
       const mealDate = getISTDateString();
+      if (isBlockedMealDate(mealDate)) {
+        return res.status(400).json({
+          error: getBlockedMealDateError(mealDate),
+        });
+      }
 
       // Find which Guest profile IDs are already booked for today
       const { data: todayBookings, error: fetchErr } = await supabaseAdmin
