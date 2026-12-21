@@ -437,4 +437,105 @@ describe('Meal Booking Reminder Cron Endpoint', () => {
     const sendMailCalls = fetchCalls.filter((c) => c.url.includes('sendMail'));
     assert.equal(sendMailCalls.length, 0);
   });
+
+  it('reminds unbooked users for 4 Jan on 23 Dec at 3:30 PM', async () => {
+    const app = express();
+    app.use(express.json());
+    app.use('/api/cron', cronRouter);
+
+    globalThis.Date = class extends originalDate {
+      constructor(...args) {
+        if (args.length === 0) {
+          return new originalDate('2026-12-23T15:30:00+05:30');
+        }
+        return new originalDate(...args);
+      }
+    };
+
+    const mockProfiles = [
+      { id: 'user-1', email: 'alice@applywizz.ai', full_name: 'Alice' },
+      { id: 'user-2', email: 'bob@applywizz.ai', full_name: 'Bob' },
+    ];
+    const mockBookings = [{ user_id: 'user-1', choice: 'veg' }];
+
+    supabaseAdmin.from = (table) => {
+      dbQueries.push(table);
+      if (table === 'profiles') {
+        return makeMockChain(mockProfiles);
+      }
+      if (table === 'meal_bookings') {
+        return makeMockChain((filters) => {
+          const userFilter = filters.find((filter) => filter[0] === 'eq' && filter[1] === 'user_id');
+          return userFilter
+            ? mockBookings.filter((booking) => booking.user_id === userFilter[2])
+            : mockBookings;
+        });
+      }
+      return makeMockChain([]);
+    };
+
+    const res = await postToApp(
+      app,
+      '/api/cron/meal-booking-reminder',
+      {},
+      { 'x-cron-secret': 'test-only-cron-secret-not-for-production' }
+    );
+
+    assert.equal(res.status, 200);
+    assert.equal(res.body.ok, true);
+    assert.equal(res.body.meal_date, '2027-01-04');
+    assert.equal(res.body.queuedCount, 1);
+
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+
+    const sendMailCalls = fetchCalls.filter((c) => c.url.includes('sendMail'));
+    assert.equal(sendMailCalls.length, 1);
+    const payload = JSON.parse(sendMailCalls[0].options.body).message;
+    assert.equal(payload.toRecipients[0].emailAddress.address, 'bob@applywizz.ai');
+    assert.match(payload.subject, /2027-01-04/);
+    assert.match(payload.body.content, /2027-01-04/);
+    assert.doesNotMatch(payload.body.content, /tomorrow/i);
+  });
+
+  it('does not send the 4 Jan holiday reminder on off days or at 5:15 PM', async () => {
+    const app = express();
+    app.use(express.json());
+    app.use('/api/cron', cronRouter);
+
+    globalThis.Date = class extends originalDate {
+      constructor(...args) {
+        if (args.length === 0) {
+          return new originalDate('2026-12-24T15:30:00+05:30');
+        }
+        return new originalDate(...args);
+      }
+    };
+
+    const offDay = await postToApp(
+      app,
+      '/api/cron/meal-booking-reminder',
+      {},
+      { 'x-cron-secret': 'test-only-cron-secret-not-for-production' }
+    );
+    assert.equal(offDay.status, 200);
+    assert.equal(offDay.body.skipped, true);
+
+    globalThis.Date = class extends originalDate {
+      constructor(...args) {
+        if (args.length === 0) {
+          return new originalDate('2026-12-23T17:15:00+05:30');
+        }
+        return new originalDate(...args);
+      }
+    };
+
+    const finalRun = await postToApp(
+      app,
+      '/api/cron/meal-booking-reminder',
+      {},
+      { 'x-cron-secret': 'test-only-cron-secret-not-for-production' }
+    );
+    assert.equal(finalRun.status, 200);
+    assert.equal(finalRun.body.skipped, true);
+  });
 });
