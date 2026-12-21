@@ -47,6 +47,9 @@ if [[ -f "${REPO_DIR}/aws/systemd/snackify-api.service" ]]; then
 fi
 
 sudo systemctl restart snackify-api
+
+echo "[deploy] Applying no-cache rules for HTML and the service worker..."
+sudo env "PATH=${PATH}" node "${REPO_DIR}/aws/scripts/apply-nginx-cache.mjs"
 sudo nginx -t
 sudo systemctl reload nginx
 
