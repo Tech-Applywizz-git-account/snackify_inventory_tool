@@ -1,9 +1,4 @@
 import { BLOCKED_MEAL_DATES, DAY_OPTIONS } from './mealMenu.js';
-import {
-  YEAR_END_RESUME_BOOKING,
-  getYearEndResumeMealActions,
-  isYearEndResumeBookingDateActive,
-} from './blockedMealDates.js';
 
 export function getISTParts(dateObj = new Date()) {
   try {
@@ -119,18 +114,6 @@ export function getAllowedActions(mealDate, shift = 'morning', mockDate) {
   }
 
   const nextWD = getNextWorkingDay(nowDate);
-  const todayStr = `${parts.year}-${String(parts.month + 1).padStart(2, '0')}-${String(parts.day).padStart(2, '0')}`;
-
-  if (
-    mealDate === YEAR_END_RESUME_BOOKING.mealDate &&
-    isYearEndResumeBookingDateActive(todayStr)
-  ) {
-    return getYearEndResumeMealActions(mealDate, shift, {
-      dateStr: todayStr,
-      hour: parts.hour,
-      minute: parts.minute,
-    });
-  }
 
   if (shift === 'morning') {
     if (mealDate !== nextWD) {
@@ -198,19 +181,11 @@ export function getNightWindowMeta(nowDate = new Date()) {
   end.setUTCDate(end.getUTCDate() + 1);
   const windowStart = `${formatUTCDateStr(start)}T18:00:00+05:30`;
   const windowEnd = `${mondayWindow ? mealDate : formatUTCDateStr(end)}T00:00:00+05:30`;
-  const todayStr = `${parts.year}-${String(parts.month + 1).padStart(2, '0')}-${String(parts.day).padStart(2, '0')}`;
-  const resumeNightOpen =
-    mealDate === YEAR_END_RESUME_BOOKING.mealDate &&
-    getYearEndResumeMealActions(mealDate, 'night', {
-      dateStr: todayStr,
-      hour: parts.hour,
-      minute: parts.minute,
-    })?.reason === 'open';
 
   return {
     meal_date: mealDate,
     date_label: formatMealDateLabel(mealDate),
-    in_window: resumeNightOpen || (nowDate >= new Date(windowStart) && nowDate < new Date(windowEnd)),
+    in_window: nowDate >= new Date(windowStart) && nowDate < new Date(windowEnd),
     window_starts_at: windowStart,
     window_ends_at: windowEnd,
     reopen_after_seconds: BOOKING_PROMPT_REOPEN_SECONDS,
