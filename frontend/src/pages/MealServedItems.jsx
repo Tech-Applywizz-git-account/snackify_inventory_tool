@@ -1,5 +1,5 @@
-import { Plus, Trash2 } from 'lucide-react';
-import { useCallback, useEffect, useState } from 'react';
+import { Check, Pencil, Plus, Trash2, X } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from '../lib/api.js';
 
 function todayIST() {
@@ -13,20 +13,29 @@ function defaultShift() {
   return hour >= 17 ? 'night' : 'morning';
 }
 
+function normalizeName(value) {
+  return String(value || '').replace(/\s+/g, ' ').trim();
+}
+
 export default function MealServedItemsPage() {
   const [date, setDate] = useState(todayIST);
   const [shift, setShift] = useState(defaultShift);
   const [items, setItems] = useState([]);
   const [draft, setDraft] = useState('');
+  const [editingIndex, setEditingIndex] = useState(null);
+  const [editDraft, setEditDraft] = useState('');
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [err, setErr] = useState('');
   const [saved, setSaved] = useState('');
+  const editInputRef = useRef(null);
 
   const load = useCallback(async () => {
     setLoading(true);
     setErr('');
     setSaved('');
+    setEditingIndex(null);
+    setEditDraft('');
     try {
       const data = await api.getServedMealItems(date, shift);
       setItems((data?.items || []).map((item) => item.item_name));
@@ -42,8 +51,14 @@ export default function MealServedItemsPage() {
     load();
   }, [load]);
 
+  useEffect(() => {
+    if (editingIndex === null) return;
+    editInputRef.current?.focus();
+    editInputRef.current?.select();
+  }, [editingIndex]);
+
   function addItem() {
-    const name = draft.replace(/\s+/g, ' ').trim();
+    const name = normalizeName(draft);
     if (!name) return;
     if (items.some((item) => item.toLowerCase() === name.toLowerCase())) {
       setErr('That item is already on the list.');
@@ -59,12 +74,71 @@ export default function MealServedItemsPage() {
     setSaved('');
   }
 
-  function removeItem(name) {
-    setItems((prev) => prev.filter((item) => item !== name));
+  function startEdit(index) {
+    setEditingIndex(index);
+    setEditDraft(items[index] || '');
+    setErr('');
+    setSaved('');
+  }
+
+  function cancelEdit() {
+    setEditingIndex(null);
+    setEditDraft('');
+  }
+
+  function commitEdit() {
+    if (editingIndex === null) return true;
+    const name = normalizeName(editDraft);
+    if (!name) {
+      setErr('Item name cannot be empty.');
+      return false;
+    }
+    const duplicate = items.some(
+      (item, index) => index !== editingIndex && item.toLowerCase() === name.toLowerCase()
+    );
+    if (duplicate) {
+      setErr('That item is already on the list.');
+      return false;
+    }
+    setItems((prev) => prev.map((item, index) => (index === editingIndex ? name : item)));
+    setEditingIndex(null);
+    setEditDraft('');
+    setErr('');
+    setSaved('');
+    return true;
+  }
+
+  function removeItem(index) {
+    setItems((prev) => prev.filter((_, itemIndex) => itemIndex !== index));
+    if (editingIndex === index) {
+      cancelEdit();
+    } else if (editingIndex !== null && editingIndex > index) {
+      setEditingIndex(editingIndex - 1);
+    }
     setSaved('');
   }
 
   async function save() {
+    let nextItems = items;
+    if (editingIndex !== null) {
+      const name = normalizeName(editDraft);
+      if (!name) {
+        setErr('Item name cannot be empty.');
+        return;
+      }
+      const duplicate = items.some(
+        (item, index) => index !== editingIndex && item.toLowerCase() === name.toLowerCase()
+      );
+      if (duplicate) {
+        setErr('That item is already on the list.');
+        return;
+      }
+      nextItems = items.map((item, index) => (index === editingIndex ? name : item));
+      setItems(nextItems);
+      setEditingIndex(null);
+      setEditDraft('');
+    }
+
     setSaving(true);
     setErr('');
     setSaved('');
@@ -72,12 +146,12 @@ export default function MealServedItemsPage() {
       const data = await api.saveServedMealItems({
         meal_date: date,
         shift,
-        items,
+        items: nextItems,
       });
       setItems((data?.items || []).map((item) => item.item_name));
       setSaved(
-        items.length
-          ? `Saved ${items.length} item${items.length === 1 ? '' : 's'} for ${shift === 'night' ? 'night-shift dinner' : 'day-shift lunch'}. Employees can now rate each item.`
+        nextItems.length
+          ? `Saved ${nextItems.length} item${nextItems.length === 1 ? '' : 's'} for ${shift === 'night' ? 'night-shift dinner' : 'day-shift lunch'}. Employees can now rate each item.`
           : 'Cleared the served-item list for this meal.'
       );
     } catch (e) {
@@ -164,24 +238,80 @@ export default function MealServedItemsPage() {
           </div>
         ) : (
           <ul className="space-y-2">
-            {items.map((name, index) => (
-              <li
-                key={`${name}-${index}`}
-                className="flex items-center justify-between gap-3 rounded-xl border border-slate-100 bg-slate-50 px-3 py-2"
-              >
-                <span className="text-sm font-semibold text-slate-800">
-                  {index + 1}. {name}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => removeItem(name)}
-                  className="rounded-lg p-1.5 text-slate-400 hover:bg-white hover:text-rose-600"
-                  aria-label={`Remove ${name}`}
+            {items.map((name, index) => {
+              const editing = editingIndex === index;
+              return (
+                <li
+                  key={`${name}-${index}`}
+                  className="flex items-center justify-between gap-3 rounded-xl border border-slate-100 bg-slate-50 px-3 py-2"
                 >
-                  <Trash2 size={16} />
-                </button>
-              </li>
-            ))}
+                  {editing ? (
+                    <input
+                      ref={editInputRef}
+                      value={editDraft}
+                      onChange={(e) => setEditDraft(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          e.preventDefault();
+                          commitEdit();
+                        }
+                        if (e.key === 'Escape') {
+                          e.preventDefault();
+                          cancelEdit();
+                        }
+                      }}
+                      aria-label={`Edit ${name}`}
+                      className="min-w-0 flex-1 rounded-lg border-2 border-slate-100 bg-white px-2 py-1 text-sm font-semibold text-slate-800 focus:border-brand focus:outline-none"
+                    />
+                  ) : (
+                    <span className="text-sm font-semibold text-slate-800">
+                      {index + 1}. {name}
+                    </span>
+                  )}
+                  <div className="flex items-center gap-1">
+                    {editing ? (
+                      <>
+                        <button
+                          type="button"
+                          onClick={commitEdit}
+                          className="rounded-lg p-1.5 text-slate-400 hover:bg-white hover:text-emerald-600"
+                          aria-label={`Save edited name for ${name}`}
+                        >
+                          <Check size={16} />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={cancelEdit}
+                          className="rounded-lg p-1.5 text-slate-400 hover:bg-white hover:text-slate-700"
+                          aria-label={`Cancel editing ${name}`}
+                        >
+                          <X size={16} />
+                        </button>
+                      </>
+                    ) : (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => startEdit(index)}
+                          className="rounded-lg p-1.5 text-slate-400 hover:bg-white hover:text-brand"
+                          aria-label={`Edit ${name}`}
+                        >
+                          <Pencil size={16} />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => removeItem(index)}
+                          className="rounded-lg p-1.5 text-slate-400 hover:bg-white hover:text-rose-600"
+                          aria-label={`Remove ${name}`}
+                        >
+                          <Trash2 size={16} />
+                        </button>
+                      </>
+                    )}
+                  </div>
+                </li>
+              );
+            })}
           </ul>
         )}
 
