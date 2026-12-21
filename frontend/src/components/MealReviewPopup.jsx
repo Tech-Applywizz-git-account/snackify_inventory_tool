@@ -41,13 +41,12 @@ export default function MealReviewGate() {
         publishMealReviewStatus(data);
         return data;
       }
-      if (data?.show_popup) {
+      if (data?.in_window) {
         setWindowClosed(false);
-        setOpen(true);
       } else {
         setOpen(false);
         clearReopenTimer();
-        console.info('[meal-review] popup not shown', {
+        console.info('[meal-review] review window closed', {
           in_window: data?.in_window,
           already_reviewed: data?.already_reviewed,
           skip_reason: data?.skip_reason,
@@ -124,24 +123,10 @@ export default function MealReviewGate() {
     return () => clearInterval(timer);
   }, [session, skipMealReview, open, status?.already_reviewed, status?.in_window, status?.items_ready, refreshStatus]);
 
-  function scheduleReopen(secs) {
-    clearReopenTimer();
-    const delayMs = Math.max(5, Number(secs) || 120) * 1000;
-    reopenTimerRef.current = setTimeout(async () => {
-      reopenTimerRef.current = null;
-      const data = await refreshStatus();
-      if (data?.show_popup) setOpen(true);
-    }, delayMs);
-  }
-
   function handleClose() {
     setOpen(false);
     setWindowClosed(false);
-    if (submittedRef.current) return;
-    const secs = status?.reopen_after_seconds ?? 120;
-    if (status?.show_popup || status?.in_window) {
-      scheduleReopen(secs);
-    }
+    clearReopenTimer();
   }
 
   function handleSubmitted(review) {
@@ -165,32 +150,14 @@ export default function MealReviewGate() {
 
   if (profileLoading || skipMealReview) return null;
 
-  const alreadyReviewed = Boolean(status?.already_reviewed);
-  const showReviewButton =
-    Boolean(session) && Boolean(status) && !open && (!windowClosed || alreadyReviewed);
-
   return (
-    <>
-      {showReviewButton && (
-        <button
-          type="button"
-          onClick={() => {
-            setWindowClosed(!status?.in_window && !status?.already_reviewed);
-            setOpen(true);
-          }}
-          className="fixed right-4 top-20 z-[70] rounded-full bg-brand px-5 py-2.5 text-sm font-bold text-white shadow-lg transition-colors hover:bg-brand/90"
-        >
-          {alreadyReviewed ? 'View my review' : 'Review meal items'}
-        </button>
-      )}
-      <MealReviewPopup
-        open={open || windowClosed}
-        windowClosed={windowClosed}
-        status={status}
-        onClose={handleClose}
-        onSubmitted={handleSubmitted}
-      />
-    </>
+    <MealReviewPopup
+      open={open || windowClosed}
+      windowClosed={windowClosed}
+      status={status}
+      onClose={handleClose}
+      onSubmitted={handleSubmitted}
+    />
   );
 }
 
@@ -205,7 +172,7 @@ function StarRow({ itemName, value, hover, onHover, onLeave, onChange, disabled 
             type="button"
             disabled={disabled}
             onMouseEnter={() => onHover(n)}
-            onClick={() => onChange(n)}
+            onClick={() => onChange(value === n ? 0 : n)}
             className="p-0.5 disabled:opacity-60"
             aria-label={`${itemName} ${n} star${n > 1 ? 's' : ''}`}
           >
@@ -224,6 +191,7 @@ export function MealReviewPopup({ open, windowClosed, status, onClose, onSubmitt
   const servedItems = status?.served_items || [];
   const alreadyReviewed = Boolean(status?.already_reviewed);
   const [ratings, setRatings] = useState({});
+  const [itemComments, setItemComments] = useState({});
   const [hover, setHover] = useState({});
   const [comment, setComment] = useState('');
   const [busy, setBusy] = useState(false);
@@ -232,13 +200,18 @@ export function MealReviewPopup({ open, windowClosed, status, onClose, onSubmitt
   useEffect(() => {
     if (open) {
       const next = {};
+      const nextComments = {};
       for (const row of status?.my_review?.item_ratings || []) {
         const match = servedItems.find(
           (item) => item.id === row.served_item_id || item.item_name === row.item_name
         );
-        if (match) next[match.id] = row.rating;
+        if (match) {
+          next[match.id] = Number(row.rating) || 0;
+          nextComments[match.id] = row.comment || '';
+        }
       }
       setRatings(next);
+      setItemComments(nextComments);
       setHover({});
       setComment(status?.my_review?.comment || '');
       setError('');
@@ -255,12 +228,6 @@ export function MealReviewPopup({ open, windowClosed, status, onClose, onSubmitt
       setError('The office boy has not posted today\'s served items yet.');
       return;
     }
-    const missing = servedItems.find((item) => !ratings[item.id]);
-    if (missing) {
-      setError(`Please rate ${missing.item_name}.`);
-      return;
-    }
-
     setBusy(true);
     try {
       const result = await api.submitMealReview({
@@ -269,7 +236,8 @@ export function MealReviewPopup({ open, windowClosed, status, onClose, onSubmitt
         item_ratings: servedItems.map((item) => ({
           item_id: item.id,
           item_name: item.item_name,
-          rating: ratings[item.id],
+          rating: Number(ratings[item.id]) || 0,
+          comment: itemComments[item.id] || null,
         })),
       });
       onSubmitted(result?.review);
@@ -296,7 +264,7 @@ export function MealReviewPopup({ open, windowClosed, status, onClose, onSubmitt
           animate={{ opacity: 1, y: 0, scale: 1 }}
           exit={{ opacity: 0, y: 12, scale: 0.98 }}
           transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
-          className="fixed bottom-4 right-4 z-[80] flex max-h-[min(78vh,36rem)] w-[min(calc(100%-1.5rem),24rem)] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl"
+          className="fixed bottom-4 right-4 z-[80] flex max-h-[min(82vh,40rem)] w-[min(calc(100%-1.5rem),26rem)] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl"
         >
           <div className="flex items-start justify-between gap-3 border-b border-slate-100 px-4 py-3">
             <div>
@@ -310,7 +278,7 @@ export function MealReviewPopup({ open, windowClosed, status, onClose, onSubmitt
               <p className="mt-0.5 text-xs text-slate-500">
                 {alreadyReviewed
                   ? 'Your item ratings are saved.'
-                  : 'Rate each served item'}
+                  : 'Ratings are optional. Unrated items are saved as 0.'}
               </p>
             </div>
             <button
@@ -338,9 +306,14 @@ export function MealReviewPopup({ open, windowClosed, status, onClose, onSubmitt
                 {(status?.my_review?.item_ratings || []).length ? (
                   <ul className="space-y-2">
                     {(status?.my_review?.item_ratings || []).map((row) => (
-                      <li key={`${row.served_item_id || row.item_name}`} className="flex items-center justify-between gap-3 text-sm">
-                        <span className="font-semibold text-slate-800">{row.item_name}</span>
-                        <span className="font-bold text-amber-700">{row.rating}/5</span>
+                      <li key={`${row.served_item_id || row.item_name}`} className="space-y-1 text-sm">
+                        <div className="flex items-center justify-between gap-3">
+                          <span className="font-semibold text-slate-800">{row.item_name}</span>
+                          <span className="font-bold text-amber-700">{Number(row.rating) || 0}/5</span>
+                        </div>
+                        {row.comment ? (
+                          <p className="whitespace-pre-wrap break-words text-xs text-slate-600">{row.comment}</p>
+                        ) : null}
                       </li>
                     ))}
                   </ul>
@@ -374,9 +347,7 @@ export function MealReviewPopup({ open, windowClosed, status, onClose, onSubmitt
                     >
                       <div className="flex items-center justify-between gap-2">
                         <span className="text-sm font-semibold text-slate-800">{item.item_name}</span>
-                        {ratings[item.id] ? (
-                          <span className="text-xs font-bold text-brand">{ratings[item.id]}/5</span>
-                        ) : null}
+                        <span className="text-xs font-bold text-brand">{Number(ratings[item.id]) || 0}/5</span>
                       </div>
                       <StarRow
                         itemName={item.item_name}
@@ -385,6 +356,23 @@ export function MealReviewPopup({ open, windowClosed, status, onClose, onSubmitt
                         onHover={(n) => setHover((prev) => ({ ...prev, [item.id]: n }))}
                         onLeave={() => setHover((prev) => ({ ...prev, [item.id]: 0 }))}
                         onChange={(n) => setRatings((prev) => ({ ...prev, [item.id]: n }))}
+                      />
+                      <label
+                        htmlFor={`meal-item-comment-${item.id}`}
+                        className="mt-2 mb-1 block text-[11px] font-bold uppercase tracking-wider text-slate-500"
+                      >
+                        Description
+                      </label>
+                      <textarea
+                        id={`meal-item-comment-${item.id}`}
+                        value={itemComments[item.id] || ''}
+                        onChange={(e) =>
+                          setItemComments((prev) => ({ ...prev, [item.id]: e.target.value }))
+                        }
+                        rows={2}
+                        maxLength={400}
+                        placeholder={`Review about ${item.item_name}`}
+                        className="min-h-[52px] w-full resize-y rounded-xl border-2 border-slate-100 bg-white px-3 py-2 text-sm focus:border-brand focus:outline-none"
                       />
                     </li>
                   ))}

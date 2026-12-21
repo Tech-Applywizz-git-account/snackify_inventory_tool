@@ -180,7 +180,9 @@ test('review API resolves employee shifts, saves dinner dates, and rejects repea
   assert.equal((await request('get', '/status', 'night')).data.in_window, false);
   assert.equal((await request('post', '/', 'night', nightBody)).status, 400);
   now = new OriginalDate('2026-12-18T01:00:00+05:30');
-  assert.equal((await request('post', '/', 'night', { meal_date: '2026-12-17', item_ratings: [] })).status, 400);
+  assert.equal((await request('post', '/', 'night', { meal_date: '2026-12-17', item_ratings: [] })).status, 201);
+  assert.equal(reviews[0].item_ratings[0].rating, 0);
+  reviews.length = 0;
   assert.equal((await request('post', '/', 'night', nightBody)).status, 201);
   assert.equal(reviews[0].meal_date, '2026-12-17');
   assert.equal(reviews[0].item_ratings[0].item_name, 'Chapati');

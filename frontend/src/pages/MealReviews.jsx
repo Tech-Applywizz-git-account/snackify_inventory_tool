@@ -101,7 +101,13 @@ export default function MealReviewsPage() {
                     </td>
                     <td className="break-words px-1.5 py-2.5 text-left text-xs leading-5 text-slate-600 sm:px-2">
                       {(r.item_ratings || []).length
-                        ? r.item_ratings.map((item) => `${item.item_name} ${item.rating}/5`).join(' · ')
+                        ? r.item_ratings
+                            .map((item) =>
+                              item.comment
+                                ? `${item.item_name} ${item.rating}/5 (${item.comment})`
+                                : `${item.item_name} ${item.rating}/5`
+                            )
+                            .join(' · ')
                         : '—'}
                     </td>
                     <td className="whitespace-normal break-words px-1.5 py-2.5 leading-5 text-slate-600 sm:px-2">
