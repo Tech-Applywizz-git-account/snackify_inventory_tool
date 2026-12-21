@@ -202,6 +202,17 @@ export default function HeaderNavigation({
               {wallet.balance}
             </div>
           )}
+          {profile?.role !== 'vendor' && onReview && (
+            <button
+              type="button"
+              onClick={onReview}
+              className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-brand px-3 py-2 text-sm font-bold text-white transition-colors hover:bg-brand/90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+            >
+              <MessageSquare size={16} aria-hidden="true" />
+              <span className="hidden sm:inline">{alreadyReviewed ? 'View review' : 'Review'}</span>
+              <span className="sm:hidden">{alreadyReviewed ? 'View' : 'Review'}</span>
+            </button>
+          )}
           <div className="relative">
             <button
               type="button"

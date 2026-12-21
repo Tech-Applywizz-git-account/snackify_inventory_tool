@@ -19,6 +19,7 @@ const FORCE_OPEN = String(process.env.MEAL_REVIEW_FORCE_OPEN || '').toLowerCase(
 const STAFF_ITEM_ROLES = ['office_boy', 'leadership', 'facility_manager'];
 const MAX_SERVED_ITEMS = 20;
 const MAX_ITEM_NAME = 80;
+const MAX_ITEM_COMMENT = 400;
 
 export const MEAL_TYPES = [
   { value: 'veg', label: 'Veg' },
@@ -189,7 +190,7 @@ async function getUserWindow(userId) {
 function catalogPayload() {
   return {
     meal_types: MEAL_TYPES,
-    rating_scale: { min: 1, max: 5 },
+    rating_scale: { min: 0, max: 5 },
     vibes: VIBES,
   };
 }
@@ -243,11 +244,20 @@ function parseItemRatings(value) {
 }
 
 function shapeItemRating(row) {
+  const rating = Number(row.rating);
   return {
     served_item_id: row.served_item_id || null,
     item_name: row.item_name,
-    rating: row.rating,
+    rating: Number.isInteger(rating) ? rating : 0,
+    comment: row.comment ? String(row.comment) : null,
   };
+}
+
+function normalizeItemComment(value) {
+  if (value === undefined || value === null) return null;
+  const text = String(value).replace(/\s+/g, ' ').trim();
+  if (!text) return null;
+  return text.slice(0, MAX_ITEM_COMMENT);
 }
 
 async function shapeMyReview(row) {
@@ -436,7 +446,8 @@ router.post('/', async (req, res, next) => {
             item_id: z.string().optional(),
             served_item_id: z.string().optional(),
             item_name: z.string().optional(),
-            rating: z.number().int().min(1).max(5),
+            rating: z.number().int().min(0).max(5).optional(),
+            comment: z.string().optional().nullable(),
           })
         )
         .optional(),
@@ -472,34 +483,47 @@ router.post('/', async (req, res, next) => {
     }
 
     const ratingsByKey = new Map();
+    const commentsByKey = new Map();
     for (const row of body.item_ratings || []) {
-      const rating = Number(row.rating);
-      if (!Number.isInteger(rating) || rating < 1 || rating > 5) {
-        return res.status(400).json({ error: 'Each item needs a rating from 1 to 5.' });
+      const rawRating = row.rating === undefined || row.rating === null || row.rating === ''
+        ? 0
+        : Number(row.rating);
+      if (!Number.isInteger(rawRating) || rawRating < 0 || rawRating > 5) {
+        return res.status(400).json({ error: 'Each item rating must be from 0 to 5.' });
       }
+      const comment = normalizeItemComment(row.comment);
       const id = row.item_id || row.served_item_id;
-      if (id) ratingsByKey.set(`id:${id}`, rating);
+      if (id) {
+        ratingsByKey.set(`id:${id}`, rawRating);
+        commentsByKey.set(`id:${id}`, comment);
+      }
       const name = normalizeItemName(row.item_name).toLowerCase();
-      if (name) ratingsByKey.set(`name:${name}`, rating);
+      if (name) {
+        ratingsByKey.set(`name:${name}`, rawRating);
+        commentsByKey.set(`name:${name}`, comment);
+      }
     }
 
     const resolved = [];
     for (const item of servedItems) {
-      const rating =
-        ratingsByKey.get(`id:${item.id}`) ||
-        ratingsByKey.get(`name:${item.item_name.toLowerCase()}`);
-      if (!rating) {
-        return res.status(400).json({
-          error: `Please rate ${item.item_name}.`,
-          missing_item: item.item_name,
-        });
-      }
-      resolved.push({ item, rating });
+      const idKey = `id:${item.id}`;
+      const nameKey = `name:${item.item_name.toLowerCase()}`;
+      const rating = ratingsByKey.has(idKey)
+        ? ratingsByKey.get(idKey)
+        : ratingsByKey.has(nameKey)
+          ? ratingsByKey.get(nameKey)
+          : 0;
+      const comment = commentsByKey.has(idKey)
+        ? commentsByKey.get(idKey)
+        : commentsByKey.has(nameKey)
+          ? commentsByKey.get(nameKey)
+          : null;
+      resolved.push({ item, rating, comment });
     }
 
     const average =
       resolved.reduce((sum, row) => sum + row.rating, 0) / resolved.length;
-    const overallRating = Math.max(1, Math.min(5, Math.round(average)));
+    const overallRating = Math.max(0, Math.min(5, Math.round(average)));
     const mealType =
       body.meal_type && MEAL_TYPE_VALUES.has(body.meal_type)
         ? body.meal_type
@@ -516,6 +540,7 @@ router.post('/', async (req, res, next) => {
       served_item_id: row.item.id,
       item_name: row.item.item_name,
       rating: row.rating,
+      comment: row.comment,
     }));
 
     const { data, error } = await supabaseAdmin

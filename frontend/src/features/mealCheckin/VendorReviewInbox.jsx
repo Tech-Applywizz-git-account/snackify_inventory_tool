@@ -196,7 +196,13 @@ export default function VendorReviewInbox({ mealDate }) {
           review.preferred_name || review.full_name || 'Unknown',
           `${review.rating}/5`,
           (review.item_ratings || []).length
-            ? review.item_ratings.map((item) => `${item.item_name} ${item.rating}/5`).join(', ')
+            ? review.item_ratings
+                .map((item) =>
+                  item.comment
+                    ? `${item.item_name} ${item.rating}/5 (${item.comment})`
+                    : `${item.item_name} ${item.rating}/5`
+                )
+                .join(', ')
             : review.vibe_label || review.vibe || '',
           review.comment?.trim() || '',
           review.created_at
@@ -378,6 +384,7 @@ export default function VendorReviewInbox({ mealDate }) {
                         className="rounded-md bg-amber-50 px-2 py-1 text-xs font-medium text-amber-800"
                       >
                         {item.item_name} {item.rating}/5
+                        {item.comment ? ` · ${item.comment}` : ''}
                       </span>
                     ))
                   ) : (
@@ -431,7 +438,13 @@ export default function VendorReviewInbox({ mealDate }) {
                     </td>
                     <td className="px-4 py-3 text-xs leading-5 text-slate-700">
                       {(review.item_ratings || []).length
-                        ? review.item_ratings.map((item) => `${item.item_name} ${item.rating}/5`).join(' · ')
+                        ? review.item_ratings
+                            .map((item) =>
+                              item.comment
+                                ? `${item.item_name} ${item.rating}/5 (${item.comment})`
+                                : `${item.item_name} ${item.rating}/5`
+                            )
+                            .join(' · ')
                         : review.vibe_label || review.vibe || '—'}
                     </td>
                     <td className="whitespace-normal break-words px-4 py-3 leading-5 text-slate-600">
