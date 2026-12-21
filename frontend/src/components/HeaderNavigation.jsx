@@ -37,6 +37,7 @@ export default function HeaderNavigation({
   onSupport,
   onReview,
   onSignOut,
+  isChristmas = false,
 }) {
   const location = useLocation();
   const root = useRef(null);
@@ -111,16 +112,23 @@ export default function HeaderNavigation({
     <header
       ref={root}
       onKeyDown={closeOnEscape}
-      className="relative z-40 border-b border-slate-200 bg-white"
+      className={`relative z-40 border-b bg-white ${isChristmas ? 'border-red-200/80' : 'border-slate-200'}`}
     >
       <div className="mx-auto flex min-h-16 max-w-7xl items-center justify-between gap-3 px-3 py-3 sm:gap-4 sm:px-6">
         <Link to="/" aria-label="ApplyWizz home" className="flex shrink-0 items-center gap-2.5 rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand">
-          <div className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-brand text-lg font-bold text-white">
+          <div className="relative grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-brand text-lg font-bold text-white">
             A
+            {isChristmas && (
+              <span aria-hidden="true" className="absolute -top-2 -right-2 text-xs leading-none drop-shadow-sm">
+                🎅
+              </span>
+            )}
           </div>
-          <span className="font-semibold tracking-tight text-slate-950 sm:hidden">Pantry</span>
+          <span className="font-semibold tracking-tight text-slate-950 sm:hidden">
+            {isChristmas ? '🎄 Pantry' : 'Pantry'}
+          </span>
           <span className="hidden whitespace-nowrap font-semibold tracking-tight text-slate-950 sm:block">
-            Applywizz Pantry
+            {isChristmas ? '🎄 Applywizz Pantry' : 'Applywizz Pantry'}
           </span>
         </Link>
 

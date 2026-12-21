@@ -224,6 +224,10 @@ export const api = {
     request('/api/admin/email-announcements/send', { method: 'POST', body: JSON.stringify(body) }),
   mealTokenReconciliation: (date, shift, options) =>
     request(`/api/admin/meal-token-reconciliation?${new URLSearchParams({ date, shift })}`, options),
+  missedMealDashboard: (date, shift, options) =>
+    request(`/api/admin/meal-token-reconciliation/dashboard?${new URLSearchParams({ date, shift })}`, options),
+  syncHrmsMissedMeals: (body) =>
+    request('/api/admin/meal-token-reconciliation/sync-hrms', { method: 'POST', body: JSON.stringify(body) }),
   applyMealTokenReconciliation: (body) =>
     request('/api/admin/meal-token-reconciliation', { method: 'POST', body: JSON.stringify(body) }),
   retryMealRestrictionEmail: (body) =>
@@ -329,7 +333,11 @@ export const api = {
     }),
 
    // Cafeteria
-   cafeteriaItems: () => request('/api/cafeteria/items'),
+   cafeteriaItems: (includeScheduled = false) =>
+     request(`/api/cafeteria/items${includeScheduled ? '?include_scheduled=true' : ''}`),
+   getUiTheme: () => request('/api/cafeteria/theme'),
+   setUiTheme: (theme) =>
+     request('/api/cafeteria/theme', { method: 'PATCH', body: JSON.stringify({ theme }) }),
    cafeteriaDiscounts: () => request('/api/cafeteria/discounts'),
    updateCafeteriaDiscount: (id, body) =>
      request(`/api/cafeteria/discounts/${id}`, { method: 'PATCH', body: JSON.stringify(body) }),
@@ -340,6 +348,10 @@ export const api = {
      request('/api/cafeteria/items', { method: 'POST', body: JSON.stringify(body) }),
    updateCafeteriaItem: (id, body) =>
      request(`/api/cafeteria/items/${id}`, { method: 'PATCH', body: JSON.stringify(body) }),
+   resetCafeteriaItemQuotas: (id) =>
+     request(`/api/cafeteria/items/${id}/reset-quotas`, { method: 'POST' }),
+   deleteCafeteriaItem: (id) =>
+     request(`/api/cafeteria/items/${id}`, { method: 'DELETE' }),
    selfPickupStatus: () => request('/api/cafeteria/self-pickup-status'),
   applyOBLeave: (body) =>
     request('/api/cafeteria/ob-leave', { method: 'POST', body: JSON.stringify(body) }),

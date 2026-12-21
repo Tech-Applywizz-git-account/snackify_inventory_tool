@@ -265,7 +265,11 @@ export default function StaffView() {
   const [pantryItem, setPantryItem] = useState({
     name: '', category: 'food', emoji: '🍽️', description: '', coinPrice: '',
     stockQuantity: '0', frontName: '', sandwichType: 'regular', customSandwichType: '',
+    isSpecialOccasion: false, occasionTag: 'Christmas Special', maxPerUser: '',
+    limitWindow: 'campaign', availableFrom: '', availableUntil: '',
   });
+  const [uiTheme, setUiTheme] = useState('default');
+  const [themeSaving, setThemeSaving] = useState(false);
   const [editingItem, setEditingItem] = useState(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const sandwichTypeOptions = Array.from(new Set([
@@ -307,7 +311,22 @@ export default function StaffView() {
         .then((data) => { if (Array.isArray(data)) setDiscountItems(data); })
         .catch(() => {});
     }
+    api.getUiTheme().then((d) => setUiTheme(d?.theme === 'christmas' ? 'christmas' : 'default')).catch(() => {});
   }, [isStaff]);
+
+  async function handleToggleTheme(nextTheme) {
+    setThemeSaving(true);
+    try {
+      const res = await api.setUiTheme(nextTheme);
+      const active = res?.theme === 'christmas' ? 'christmas' : 'default';
+      setUiTheme(active);
+      window.dispatchEvent(new CustomEvent('snackify:theme-change', { detail: { theme: active } }));
+    } catch (e) {
+      alert(`Failed to update theme: ${e.message}`);
+    } finally {
+      setThemeSaving(false);
+    }
+  }
 
   async function saveDiscount(item, changes) {
     setDiscountSaving((state) => ({ ...state, [item.id]: true }));
@@ -322,6 +341,34 @@ export default function StaffView() {
       alert(`Failed to save discount: ${error.message}`);
     } finally {
       setDiscountSaving((state) => ({ ...state, [item.id]: false }));
+    }
+  }
+
+  async function handleDeleteCafeteriaItem(item) {
+    if (!window.confirm(`Delete "${item.item_name}" from cafeteria items?`)) return;
+    setStockSaving((s) => ({ ...s, [item.id]: true }));
+    try {
+      await api.deleteCafeteriaItem(item.id);
+      setCafItems((prev) => prev.filter((r) => r.id !== item.id));
+    } catch (e) {
+      alert(`Failed to delete item: ${e.message}`);
+    } finally {
+      setStockSaving((s) => ({ ...s, [item.id]: false }));
+    }
+  }
+
+  async function handleResetItemQuotas(item) {
+    if (!window.confirm(`Start a fresh booking round for "${item.item_name}"? Previous bookings will stay in history, and all employees can book again.`)) {
+      return;
+    }
+    setStockSaving((s) => ({ ...s, [item.id]: true }));
+    try {
+      const updated = await api.resetCafeteriaItemQuotas(item.id);
+      setCafItems((prev) => prev.map((r) => (r.id === item.id ? { ...r, ...updated } : r)));
+    } catch (e) {
+      alert(`Failed to reset quotas: ${e.message}`);
+    } finally {
+      setStockSaving((s) => ({ ...s, [item.id]: false }));
     }
   }
 
@@ -429,11 +476,22 @@ export default function StaffView() {
         stock_quantity: Number(pantryItem.stockQuantity),
         frontend_name: (pantryItem.frontName || pantryItem.name).trim(),
         sandwich_type: sandwichType,
+        is_special_occasion: Boolean(pantryItem.isSpecialOccasion),
+        occasion_tag: pantryItem.isSpecialOccasion ? (pantryItem.occasionTag.trim() || 'Special') : null,
+        max_per_user: pantryItem.maxPerUser !== '' ? Number(pantryItem.maxPerUser) : null,
+        limit_window: pantryItem.limitWindow || 'campaign',
+        available_from: pantryItem.availableFrom ? new Date(pantryItem.availableFrom).toISOString() : null,
+        available_until: pantryItem.availableUntil ? new Date(pantryItem.availableUntil).toISOString() : null,
       });
-      const updated = await api.cafeteriaItems();
+      const updated = await api.cafeteriaItems(true);
       setCafItems(updated);
       setShowPantryItemModal(false);
-      setPantryItem({ name: '', category: 'food', emoji: '🍽️', description: '', coinPrice: '', stockQuantity: '0', frontName: '', sandwichType: 'regular', customSandwichType: '' });
+      setPantryItem({
+        name: '', category: 'food', emoji: '🍽️', description: '', coinPrice: '',
+        stockQuantity: '0', frontName: '', sandwichType: 'regular', customSandwichType: '',
+        isSpecialOccasion: false, occasionTag: 'Christmas Special', maxPerUser: '',
+        limitWindow: 'campaign', availableFrom: '', availableUntil: '',
+      });
     } catch (error) {
       alert(`Failed to add pantry item: ${error.message}`);
     } finally {
@@ -538,13 +596,26 @@ export default function StaffView() {
           📎 Office Supplies
         </button>
         {canAddPantryItem && (
-          <button
-            type="button"
-            onClick={() => setShowPantryItemModal(true)}
-            className="mb-2 rounded-xl bg-brand px-4 py-2 text-xs font-bold text-white hover:opacity-90"
-          >
-            + Add Pantry Item
-          </button>
+          <div className="ml-auto mb-2 flex items-center gap-2">
+            {['leadership', 'admin', 'facility_manager'].includes(profile?.role) && (
+              <button
+                type="button"
+                disabled={themeSaving}
+                onClick={() => handleToggleTheme(uiTheme === 'christmas' ? 'default' : 'christmas')}
+                className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+                title="Switch app-wide UI theme"
+              >
+                {uiTheme === 'christmas' ? '🎄 Theme: Christmas (Switch to Default)' : '🎨 Theme: Default (Switch to Christmas)'}
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => setShowPantryItemModal(true)}
+              className="rounded-xl bg-brand px-4 py-2 text-xs font-bold text-white hover:opacity-90"
+            >
+              + Add Pantry Item
+            </button>
+          </div>
         )}
       </div>
 
@@ -675,6 +746,16 @@ export default function StaffView() {
                                 className={`text-sm font-semibold ${isOut ? 'text-slate-400 line-through' : 'text-slate-800'}`}
                               >
                                 {item.item_name}
+                                {item.is_special_occasion && (
+                                  <span className="ml-2 rounded-full bg-red-100 px-2 py-0.5 text-[10px] font-bold text-red-700">
+                                    🎄 {item.occasion_tag || 'Special'}
+                                  </span>
+                                )}
+                                {item.max_per_user != null && (
+                                  <span className="ml-1.5 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-800">
+                                    Max {item.max_per_user}/{item.limit_window === 'daily' ? 'day' : item.limit_window === 'weekly' ? 'wk' : 'event'}
+                                  </span>
+                                )}
                               </div>
                               {isOut && (
                                 <div className="text-xs text-rose-500 font-medium">
@@ -683,8 +764,32 @@ export default function StaffView() {
                               )}
                             </div>
                           </div>
-                          <button
-                            onClick={() => toggleStock(item)}
+                          <div className="flex items-center gap-2">
+                            {(item.max_per_user != null || item.is_special_occasion) &&
+                              ['leadership', 'admin', 'facility_manager'].includes(profile?.role) && (
+                                <button
+                                  type="button"
+                                  disabled={saving}
+                                  onClick={() => handleResetItemQuotas(item)}
+                                  className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+                                  title="Start a fresh booking round without deleting past history"
+                                >
+                                  🔄 Reset Quotas
+                                </button>
+                              )}
+                            {['leadership', 'admin', 'facility_manager'].includes(profile?.role) && (
+                              <button
+                                type="button"
+                                disabled={saving}
+                                onClick={() => handleDeleteCafeteriaItem(item)}
+                                className="rounded-lg border border-rose-200 bg-white px-2 py-1 text-[11px] font-semibold text-rose-600 hover:bg-rose-50 disabled:opacity-50"
+                                title="Delete this cafeteria item"
+                              >
+                                🗑️
+                              </button>
+                            )}
+                            <button
+                              onClick={() => toggleStock(item)}
                             disabled={saving}
                             className={`relative w-11 rounded-full transition-colors shrink-0 ${
                               isOut ? 'bg-rose-400' : 'bg-emerald-400'
@@ -704,6 +809,7 @@ export default function StaffView() {
                               />
                             )}
                           </button>
+                          </div>
                         </div>
                       );
                     })}
@@ -1050,30 +1156,139 @@ export default function StaffView() {
 
       {showPantryItemModal && canAddPantryItem && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
-          <div className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-xl">
-            <div className="mb-4 flex items-center justify-between">
-              <h3 className="text-lg font-bold text-slate-800">Add Pantry Item</h3>
-              <button type="button" onClick={() => setShowPantryItemModal(false)} className="text-xl text-slate-400">✕</button>
-            </div>
-            <form onSubmit={handleAddPantryItemSubmit} className="grid grid-cols-2 gap-3">
-              <input required placeholder="Product name" value={pantryItem.name} onChange={(e) => setPantryItem({ ...pantryItem, name: e.target.value })} className="col-span-2 rounded-xl border-2 border-slate-100 px-3 py-2 text-sm" />
-              <select value={pantryItem.category} onChange={(e) => setPantryItem({ ...pantryItem, category: e.target.value })} className="rounded-xl border-2 border-slate-100 px-3 py-2 text-sm">
-                <option value="food">Food</option><option value="snack">Snack</option><option value="beverage">Beverage</option><option value="meal">Meal</option>
-              </select>
-              <input required placeholder="Emoji" value={pantryItem.emoji} onChange={(e) => setPantryItem({ ...pantryItem, emoji: e.target.value })} className="rounded-xl border-2 border-slate-100 px-3 py-2 text-sm" />
-              <textarea placeholder="Description" value={pantryItem.description} onChange={(e) => setPantryItem({ ...pantryItem, description: e.target.value })} className="col-span-2 rounded-xl border-2 border-slate-100 px-3 py-2 text-sm" />
-              <input required min="0" type="number" placeholder="Coin price" value={pantryItem.coinPrice} onChange={(e) => setPantryItem({ ...pantryItem, coinPrice: e.target.value })} className="rounded-xl border-2 border-slate-100 px-3 py-2 text-sm" />
-              <input required min="0" type="number" placeholder="Stock quantity" value={pantryItem.stockQuantity} onChange={(e) => setPantryItem({ ...pantryItem, stockQuantity: e.target.value })} className="rounded-xl border-2 border-slate-100 px-3 py-2 text-sm" />
-              <input placeholder="Frontend name" value={pantryItem.frontName} onChange={(e) => setPantryItem({ ...pantryItem, frontName: e.target.value })} className="rounded-xl border-2 border-slate-100 px-3 py-2 text-sm" />
+          <div className="w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-2xl bg-white p-6 shadow-xl">
+            <div className="mb-4 flex items-center justify-between border-b border-slate-100 pb-3">
               <div>
-                <label htmlFor="pantry-sandwich-type" className="sr-only">Sandwich type</label>
+                <h3 className="text-lg font-bold text-slate-800">Add Pantry Item</h3>
+                <p className="text-xs text-slate-500">Add a regular or special-occasion item to the employee cafeteria.</p>
+              </div>
+              <button type="button" onClick={() => setShowPantryItemModal(false)} className="text-xl text-slate-400 hover:text-slate-600">✕</button>
+            </div>
+            <form onSubmit={handleAddPantryItemSubmit} className="grid grid-cols-2 gap-3.5">
+              <div className="col-span-2">
+                <label htmlFor="pantry-product-name" className="block text-xs font-bold text-slate-600 mb-1">
+                  Product Name <span className="text-rose-500">*</span>
+                </label>
+                <input
+                  id="pantry-product-name"
+                  required
+                  placeholder="e.g. Christmas Plum Cake"
+                  value={pantryItem.name}
+                  onChange={(e) => setPantryItem({ ...pantryItem, name: e.target.value })}
+                  className="w-full rounded-xl border-2 border-slate-100 px-3 py-2 text-sm focus:border-brand focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label htmlFor="pantry-category" className="block text-xs font-bold text-slate-600 mb-1">
+                  Category
+                </label>
+                <select
+                  id="pantry-category"
+                  value={pantryItem.category}
+                  onChange={(e) => {
+                    const nextCat = e.target.value;
+                    const catEmojis = { food: '🍽️', snack: '🍿', beverage: '☕', meal: '🍱' };
+                    const isDefaultEmoji = !pantryItem.emoji || Object.values(catEmojis).includes(pantryItem.emoji);
+                    setPantryItem({
+                      ...pantryItem,
+                      category: nextCat,
+                      emoji: isDefaultEmoji ? (catEmojis[nextCat] || '🍽️') : pantryItem.emoji,
+                    });
+                  }}
+                  className="w-full rounded-xl border-2 border-slate-100 px-3 py-2 text-sm bg-white focus:border-brand focus:outline-none"
+                >
+                  <option value="food">Food</option>
+                  <option value="snack">Snack</option>
+                  <option value="beverage">Beverage</option>
+                  <option value="meal">Meal</option>
+                </select>
+              </div>
+
+              <div>
+                <label htmlFor="pantry-emoji" className="block text-xs font-bold text-slate-600 mb-1">
+                  Icon / Emoji <span className="text-rose-500">*</span>
+                </label>
+                <input
+                  id="pantry-emoji"
+                  required
+                  placeholder="e.g. 🍰 or 🎄"
+                  value={pantryItem.emoji}
+                  onChange={(e) => setPantryItem({ ...pantryItem, emoji: e.target.value })}
+                  className="w-full rounded-xl border-2 border-slate-100 px-3 py-2 text-sm focus:border-brand focus:outline-none"
+                />
+              </div>
+
+              <div className="col-span-2">
+                <label htmlFor="pantry-description" className="block text-xs font-bold text-slate-600 mb-1">
+                  Description <span className="font-normal text-slate-400">(optional)</span>
+                </label>
+                <textarea
+                  id="pantry-description"
+                  rows={2}
+                  placeholder="Short note shown to employees under the item name"
+                  value={pantryItem.description}
+                  onChange={(e) => setPantryItem({ ...pantryItem, description: e.target.value })}
+                  className="w-full rounded-xl border-2 border-slate-100 px-3 py-2 text-sm focus:border-brand focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label htmlFor="pantry-coin-price" className="block text-xs font-bold text-slate-600 mb-1">
+                  Coin Price <span className="font-normal text-slate-400">(0 = Free)</span>
+                </label>
+                <input
+                  id="pantry-coin-price"
+                  required
+                  min="0"
+                  type="number"
+                  placeholder="e.g. 0 or 15"
+                  value={pantryItem.coinPrice}
+                  onChange={(e) => setPantryItem({ ...pantryItem, coinPrice: e.target.value })}
+                  className="w-full rounded-xl border-2 border-slate-100 px-3 py-2 text-sm focus:border-brand focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label htmlFor="pantry-stock-qty" className="block text-xs font-bold text-slate-600 mb-1">
+                  Initial Stock Quantity <span className="text-rose-500">*</span>
+                </label>
+                <input
+                  id="pantry-stock-qty"
+                  required
+                  min="0"
+                  type="number"
+                  placeholder="e.g. 50"
+                  value={pantryItem.stockQuantity}
+                  onChange={(e) => setPantryItem({ ...pantryItem, stockQuantity: e.target.value })}
+                  className="w-full rounded-xl border-2 border-slate-100 px-3 py-2 text-sm focus:border-brand focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label htmlFor="pantry-frontend-name" className="block text-xs font-bold text-slate-600 mb-1">
+                  Display Name <span className="font-normal text-slate-400">(optional)</span>
+                </label>
+                <input
+                  id="pantry-frontend-name"
+                  placeholder="Defaults to Product Name"
+                  value={pantryItem.frontName}
+                  onChange={(e) => setPantryItem({ ...pantryItem, frontName: e.target.value })}
+                  className="w-full rounded-xl border-2 border-slate-100 px-3 py-2 text-sm focus:border-brand focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label htmlFor="pantry-sandwich-type" className="block text-xs font-bold text-slate-600 mb-1">
+                  Prep / Spread Type
+                </label>
                 <input
                   id="pantry-sandwich-type"
                   list="pantry-sandwich-types"
                   value={pantryItem.sandwichType}
                   onChange={(e) => setPantryItem({ ...pantryItem, sandwichType: e.target.value })}
-                  placeholder="Sandwich type"
-                  className="w-full rounded-xl border-2 border-slate-100 px-3 py-2 text-sm"
+                  placeholder="Default: regular"
+                  className="w-full rounded-xl border-2 border-slate-100 px-3 py-2 text-sm focus:border-brand focus:outline-none"
                 />
                 <datalist id="pantry-sandwich-types">
                   {sandwichTypeOptions.map((sandwichType) => <option key={sandwichType} value={sandwichType} />)}
@@ -1084,11 +1299,96 @@ export default function StaffView() {
                     required
                     value={pantryItem.customSandwichType}
                     onChange={(e) => setPantryItem({ ...pantryItem, customSandwichType: e.target.value })}
-                    placeholder="Enter custom sandwich type"
-                    className="mt-2 w-full rounded-xl border-2 border-slate-100 px-3 py-2 text-sm"
+                    placeholder="Enter custom prep type"
+                    className="mt-2 w-full rounded-xl border-2 border-slate-100 px-3 py-2 text-sm focus:border-brand focus:outline-none"
                   />
                 )}
               </div>
+
+              <div className="col-span-2 rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 space-y-2.5">
+                <label className="flex items-center justify-between text-xs font-bold text-slate-700 cursor-pointer">
+                  <span>🎄 Special Occasion &amp; Booking Limit</span>
+                  <input
+                    type="checkbox"
+                    checked={pantryItem.isSpecialOccasion}
+                    onChange={(e) => setPantryItem({ ...pantryItem, isSpecialOccasion: e.target.checked })}
+                    className="h-4 w-4 accent-brand"
+                  />
+                </label>
+                <p className="text-[11px] text-slate-500">
+                  Highlight this item for an event (e.g. Christmas) and restrict how many units each employee can book.
+                </p>
+
+                {pantryItem.isSpecialOccasion && (
+                  <div>
+                    <label htmlFor="pantry-occasion-tag" className="block text-[11px] font-semibold text-slate-600 mb-1">
+                      Occasion Badge Label
+                    </label>
+                    <input
+                      id="pantry-occasion-tag"
+                      placeholder="e.g. Christmas Special"
+                      value={pantryItem.occasionTag}
+                      onChange={(e) => setPantryItem({ ...pantryItem, occasionTag: e.target.value })}
+                      className="w-full rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-sm"
+                    />
+                  </div>
+                )}
+
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <label className="block text-[11px] font-semibold text-slate-500 mb-1">
+                      Max Qty Per User (blank = unlimited)
+                    </label>
+                    <input
+                      type="number"
+                      min="1"
+                      step="1"
+                      placeholder="e.g. 1 or 2"
+                      value={pantryItem.maxPerUser}
+                      onChange={(e) => setPantryItem({ ...pantryItem, maxPerUser: e.target.value })}
+                      className="w-full rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-sm"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-semibold text-slate-500 mb-1">
+                      Limit Period
+                    </label>
+                    <select
+                      value={pantryItem.limitWindow}
+                      onChange={(e) => setPantryItem({ ...pantryItem, limitWindow: e.target.value })}
+                      className="w-full rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-sm"
+                    >
+                      <option value="campaign">Per Event (Total)</option>
+                      <option value="daily">Per Day</option>
+                      <option value="weekly">Per Week</option>
+                    </select>
+                  </div>
+                </div>
+
+                {pantryItem.isSpecialOccasion && (
+                  <div className="grid grid-cols-2 gap-2">
+                    <div>
+                      <label className="block text-[11px] font-semibold text-slate-500 mb-1">Available From</label>
+                      <input
+                        type="datetime-local"
+                        value={pantryItem.availableFrom}
+                        onChange={(e) => setPantryItem({ ...pantryItem, availableFrom: e.target.value })}
+                        className="w-full rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-semibold text-slate-500 mb-1">Available Until</label>
+                      <input
+                        type="datetime-local"
+                        value={pantryItem.availableUntil}
+                        onChange={(e) => setPantryItem({ ...pantryItem, availableUntil: e.target.value })}
+                        className="w-full rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs"
+                      />
+                    </div>
+                  </div>
+                )}
+              </div>
+
               <div className="col-span-2 flex gap-3 border-t border-slate-100 pt-3">
                 <button type="button" onClick={() => setShowPantryItemModal(false)} className="flex-1 rounded-xl border border-slate-200 py-2 text-sm font-bold text-slate-600">Cancel</button>
                 <button type="submit" disabled={isSubmitting} className="flex-1 rounded-xl bg-brand py-2 text-sm font-bold text-white disabled:opacity-50">{isSubmitting ? 'Adding...' : 'Add Item'}</button>

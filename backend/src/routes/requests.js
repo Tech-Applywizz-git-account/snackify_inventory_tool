@@ -9,6 +9,11 @@ import { sendPushToUsers } from './push.js';
 import { attachTokenPrice, loadCatalog, spendTokens, refundTokens, queuePrint, walletForUser } from '../lib/tokens.js';
 import { applyCafeteriaDiscount } from '../lib/cafeteriaDiscounts.js';
 import { canApplyGuestFreeMode, guestFreeChargeResult } from '../lib/guestFreeOrders.js';
+import {
+  recordSpecialItemClaims,
+  releaseSpecialItemClaims,
+  validateSpecialItemBooking,
+} from '../lib/cafeteriaSpecials.js';
 
 const router = Router();
 
@@ -753,9 +758,11 @@ router.post('/', async (req, res, next) => {
       }
 
       // 2. Perform actual stock deduction
+      const claimEntries = [];
       for (const it of items) {
         const qty = parseInt(it.qty, 10) || 1;
-        await deductStockForRequest(req.user, it.name, qty, '', it.breadType || '');
+        const deductedRow = await deductStockForRequest(req.user, it.name, qty, '', it.breadType || '');
+        if (deductedRow) claimEntries.push({ itemRow: deductedRow, qty });
       }
 
       // 3. Build text descriptions and summary
@@ -826,6 +833,7 @@ router.post('/', async (req, res, next) => {
         }
       }
       if (qErr) throw qErr;
+      await recordSpecialItemClaims(supabaseAdmin, req.user.id, qData.id, claimEntries);
 
       const charged = guestFree
         ? guestFreeChargeResult()
@@ -895,8 +903,9 @@ router.post('/', async (req, res, next) => {
       const rawText = `${qty}x ${quick_item}${locPart}${breadPart}`;
 
       // Stock check and decrement happens after local formatting succeeds.
+      let deductedItemRow = null;
       try {
-        await deductStockForRequest(req.user, quick_item, qty, quick_instruction, quick_bread_type);
+        deductedItemRow = await deductStockForRequest(req.user, quick_item, qty, quick_instruction, quick_bread_type);
       } catch (err) {
         return res.status(400).json({ error: err.message });
       }
@@ -943,6 +952,11 @@ router.post('/', async (req, res, next) => {
         }
       }
       if (qErr) throw qErr;
+      if (deductedItemRow) {
+        await recordSpecialItemClaims(supabaseAdmin, req.user.id, qData.id, [
+          { itemRow: deductedItemRow, qty },
+        ]);
+      }
 
       const charged = guestFree
         ? guestFreeChargeResult()
@@ -1698,7 +1712,7 @@ async function checkStockOnly(user, itemName, qty, breadType) {
 
   const itemRow = await findCafeteriaItemForOrder(
     itemName,
-    'item_name, display_name, frontend_name, stock_today, stock_servings, dependencies'
+    'id, item_name, display_name, frontend_name, stock_today, stock_servings, dependencies'
   );
 
   if (!itemRow) {
@@ -1708,6 +1722,8 @@ async function checkStockOnly(user, itemName, qty, breadType) {
     }
     return;
   }
+
+  await validateSpecialItemBooking(supabaseAdmin, user.id, itemRow, qty);
 
   const effectiveStock = itemRow.stock_servings ?? itemRow.stock_today;
   if (effectiveStock !== null && effectiveStock !== undefined && effectiveStock < qty) {
@@ -1856,19 +1872,21 @@ async function deductStockForRequest(user, itemName, qty, instruction, breadType
   // ── Regular (non-virtual) item path ──────────────────────────────────────
 
   // 1b. Fetch the real DB row for this item
-  const itemRow = await findCafeteriaItemForOrder(
+  const rawItemRow = await findCafeteriaItemForOrder(
     itemName,
     'id, item_name, display_name, frontend_name, stock_today, stock_servings, sides_option, dependencies'
   );
 
-  if (!itemRow) {
+  if (!rawItemRow) {
     if (isSandwichSpread(itemName)) {
       const userTone = await getUserTone(user.id);
       throw new Error(getOOSMessage(userTone, displayOrderItemName(itemName)));
     }
     // Item not found in DB — allow order through but skip stock deduction
-    return;
+    return null;
   }
+
+  const itemRow = await validateSpecialItemBooking(supabaseAdmin, user.id, rawItemRow, qty);
 
   // 2. Check if we need to deduct stirrers
   const needsStirrers = isBeverageUsingStirrer(itemName);
@@ -1985,6 +2003,8 @@ async function deductStockForRequest(user, itemName, qty, instruction, breadType
       .update({ stock_servings: stirrerItem.stock_servings - stirrerNeeded })
       .eq('id', stirrerItem.id);
   }
+
+  return itemRow;
 }
 
 async function restoreSingleItemStock(itemName, rawQty, isBoth, breadType) {
@@ -2105,6 +2125,8 @@ async function restoreSingleItemStock(itemName, rawQty, isBoth, breadType) {
 
 async function restoreStockForRequest(order) {
   if (!order) return;
+
+  await releaseSpecialItemClaims(supabaseAdmin, order.id);
 
   const isBoth = /both\s*(side|slice)/i.test(order.instruction || '');
 

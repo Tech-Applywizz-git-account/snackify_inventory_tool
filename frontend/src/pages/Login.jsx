@@ -5,6 +5,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth.js';
 import { api } from '../lib/api.js';
 import { supabase } from '../lib/supabase.js';
+import ChristmasDecorations from '../components/ChristmasDecorations.jsx';
 
 export default function Login() {
   const navigate = useNavigate();
@@ -265,7 +266,10 @@ export default function Login() {
     submitting.current = false;
   }
 
-  return (<LoginLayout>
+  const isChristmas =
+    typeof document !== 'undefined' && document.documentElement.getAttribute('data-theme') === 'christmas';
+
+  return (<><ChristmasDecorations enabled={isChristmas} /><LoginLayout>
                   <AnimatePresence mode="wait">
                     {/* ═══ STEP: Email ═══ */}
                     {step === 'email' && (
@@ -640,7 +644,7 @@ export default function Login() {
                       </motion.div>
                     )}
                   </AnimatePresence>
-  </LoginLayout>);
+  </LoginLayout></>);
 }
 
 /* ═══ Shared sub-components ═══ */

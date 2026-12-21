@@ -613,6 +613,12 @@ function ItemChip({
   const blockedByBread = needsBread && !breadAvailable;
   const displayName = getItemDisplayName(item);
   const _cal = item.calories_per_serving;
+  const remainingQuota =
+    item.max_per_user != null && item.remaining_user_quota !== null && item.remaining_user_quota !== undefined
+      ? Number(item.remaining_user_quota)
+      : null;
+  const quotaExhausted = remainingQuota !== null && remainingQuota <= 0;
+  const atQuotaLimit = remainingQuota !== null && qty >= remainingQuota;
 
   if (needsMilk) {
     return (
@@ -667,14 +673,40 @@ function ItemChip({
     );
   }
 
+  if (quotaExhausted && !inCart) {
+    return (
+      <div className="relative rounded-2xl border-2 border-emerald-200 bg-emerald-50/60 p-3 flex flex-col gap-2 opacity-75">
+        {item.is_special_occasion && (
+          <div className="text-[9px] font-extrabold text-emerald-700 bg-emerald-100 px-1.5 py-0.5 rounded-full self-center">
+            🎄 {item.occasion_tag || 'Special'}
+          </div>
+        )}
+        <div className="text-2xl text-center">
+          {item.emoji || CATEGORY_EMOJI[item.category] || '☕'}
+        </div>
+        <div className="text-center">
+          <div className="text-xs font-bold text-slate-600 leading-tight">{displayName}</div>
+          <div className="text-[10px] text-emerald-700 font-bold mt-1">
+            Claimed ({item.user_booked_count || item.max_per_user}/{item.max_per_user})
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <motion.div
       whileHover={{ scale: 1.02 }}
       whileTap={{ scale: 0.97 }}
       className={`relative rounded-2xl border-2 p-2 sm:p-3 flex flex-col gap-1.5 sm:gap-2 transition-all cursor-pointer
-        ${inCart ? 'border-brand bg-brand/5' : 'border-slate-100 bg-white hover:border-brand/30'}`}
-      onClick={() => !inCart && onAdd()}
+        ${inCart ? 'border-brand bg-brand/5' : item.is_special_occasion ? 'border-red-200 bg-red-50/30 hover:border-brand/40' : 'border-slate-100 bg-white hover:border-brand/30'}`}
+      onClick={() => !inCart && !atQuotaLimit && onAdd()}
     >
+      {item.is_special_occasion && (
+        <div className="text-[9px] font-extrabold text-red-700 bg-red-100 px-1.5 py-0.5 rounded-full self-center">
+          🎄 {item.occasion_tag || 'Special'}
+        </div>
+      )}
       <div className="text-2xl text-center">
         {item.emoji || CATEGORY_EMOJI[item.category] || '☕'}
       </div>
@@ -695,6 +727,11 @@ function ItemChip({
           </div>
         {item.description && (
           <div className="text-[10px] text-slate-400 mt-0.5 leading-tight">{item.description}</div>
+        )}
+        {remainingQuota !== null && (
+          <div className="text-[10px] font-semibold text-amber-700 mt-0.5">
+            Limit: {item.max_per_user} {item.limit_window === 'daily' ? '/day' : item.limit_window === 'weekly' ? '/wk' : 'per event'} · {Math.max(0, remainingQuota - qty)} left
+          </div>
         )}
       </div>
 
@@ -721,11 +758,12 @@ function ItemChip({
           </button>
           <span className="font-bold text-brand text-sm w-4 text-center">{qty}</span>
           <button
+            disabled={atQuotaLimit}
             onClick={(e) => {
               e.stopPropagation();
-              onAdd();
+              if (!atQuotaLimit) onAdd();
             }}
-            className="h-6 w-6 rounded-full bg-brand text-white flex items-center justify-center hover:bg-brand/80 transition-all"
+            className="h-6 w-6 rounded-full bg-brand text-white flex items-center justify-center hover:bg-brand/80 disabled:opacity-40 disabled:cursor-not-allowed transition-all"
           >
             <Plus size={12} />
           </button>
@@ -1970,6 +2008,14 @@ export default function Cafeteria() {
   }
 
   function handleAdd(item) {
+    if (
+      item?.max_per_user != null &&
+      item.remaining_user_quota !== null &&
+      item.remaining_user_quota !== undefined &&
+      (cart[item.id] || 0) >= Number(item.remaining_user_quota)
+    ) {
+      return;
+    }
     if (isSandwichSpreadItem(item)) {
       // Sandwich spreads must choose bread and one-slice/both-slices spread.
       setJamTarget(item);
@@ -2609,6 +2655,55 @@ export default function Cafeteria() {
         )}
         {/* Inline error placeholder — real error shows as floating toast below */}
       </AnimatePresence>
+
+      {/* ── Special Occasion / Christmas Specials ── */}
+      {(() => {
+        const specialItems = (items || []).filter((it) => it.is_special_occasion);
+        if (!specialItems.length) return null;
+        return (
+          <section className="christmas-shimmer rounded-2xl border-2 border-red-200 bg-gradient-to-br from-red-50/70 via-white to-emerald-50/70 p-4 shadow-sm">
+            <div className="flex items-center gap-2 mb-3">
+              <motion.span
+                className="text-xl inline-block"
+                animate={{ rotate: [-6, 6, -6] }}
+                transition={{ duration: 2.6, repeat: Infinity, ease: 'easeInOut' }}
+              >
+                🎄
+              </motion.span>
+              <div>
+                <h2 className="font-extrabold text-slate-900 text-sm sm:text-base">
+                  Christmas &amp; Special Occasion Treats
+                </h2>
+                <p className="text-xs text-slate-500">
+                  Limited-edition items — per-employee booking limits apply where shown.
+                </p>
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-2 sm:gap-3 sm:grid-cols-3">
+              {specialItems.map((item) => {
+                const stockServings = item.stock_servings ?? item.stock_today;
+                const isOut =
+                  !item.orderable ||
+                  (stockServings !== null && stockServings !== undefined && stockServings <= 0);
+                return (
+                  <ItemChip
+                    key={`special-${item.id}`}
+                    item={item}
+                    qty={cart[item.id] || 0}
+                    outOfStock={isOut}
+                    onAdd={() => handleAdd(item)}
+                    onRemove={() => removeFromCart(item.id)}
+                    tone={tone}
+                    needsBread={false}
+                    breadAvailable
+                    needsMilk={false}
+                  />
+                );
+              })}
+            </div>
+          </section>
+        );
+      })()}
 
       {/* ── Catalog switcher ── */}
       <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
