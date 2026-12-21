@@ -81,6 +81,7 @@ const JSON_COLUMNS = new Set([
   'employee_daily_learning_logs.score_changes',
   'manual_purchases.ai_extracted_json',
   'meal_booking_duplicate_cleanup_audit.removed_booking',
+  'meal_reviews.item_ratings',
   'receipt_design.config',
   'stock_takes.ai_counts',
   'stock_takes.diff',

@@ -1,6 +1,7 @@
 import { AnimatePresence, motion } from 'framer-motion';
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '../lib/api.js';
+import { YEAR_END_RESUME_BOOKING, isBlockedMealDate } from '../lib/blockedMealDates.js';
 
 const CHOICE_UI = {
   veg: {
@@ -59,15 +60,17 @@ function getNextWorkingDay() {
   const d = new Date(now);
   d.setDate(d.getDate() + 1); // start from tomorrow
 
-  // Skip weekends
-  while (d.getDay() === 0 || d.getDay() === 6) {
+  // Skip weekends and office-closed meal dates
+  while (true) {
+    const yyyy = d.getFullYear();
+    const mm = String(d.getMonth() + 1).padStart(2, '0');
+    const dd = String(d.getDate()).padStart(2, '0');
+    const dateStr = `${yyyy}-${mm}-${dd}`;
+    if (d.getDay() !== 0 && d.getDay() !== 6 && !isBlockedMealDate(dateStr)) {
+      return dateStr;
+    }
     d.setDate(d.getDate() + 1);
   }
-
-  const yyyy = d.getFullYear();
-  const mm = String(d.getMonth() + 1).padStart(2, '0');
-  const dd = String(d.getDate()).padStart(2, '0');
-  return `${yyyy}-${mm}-${dd}`;
 }
 
 function CountdownTimer({ cutoffHour }) {
@@ -174,13 +177,18 @@ export default function MealCard({ userShift = 'morning' }) {
           </div>
         </div>
         <div className="flex flex-col items-end gap-0.5">
-          {reason === 'open' && (
+          {reason === 'open' && targetDate !== YEAR_END_RESUME_BOOKING.mealDate && (
             <>
               <CountdownTimer cutoffHour={userShift === 'night' ? 24 : 20} />
               <span className="text-[10px] text-slate-300 font-medium">
                 Book by {userShift === 'night' ? '12 AM' : '8 PM'}
               </span>
             </>
+          )}
+          {reason === 'open' && targetDate === YEAR_END_RESUME_BOOKING.mealDate && (
+            <span className="text-[10px] text-slate-400 font-medium">
+              Book by {userShift === 'night' ? '4 Jan, 12 AM' : '3 Jan, 8 PM'}
+            </span>
           )}
           {reason === 'skip_only' && (
             <span className="text-xs bg-amber-50 text-amber-600 font-bold px-2 py-1 rounded-full">
@@ -202,8 +210,9 @@ export default function MealCard({ userShift = 'morning' }) {
 
       {userShift === 'night' && (
         <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-center text-sm font-extrabold text-amber-900">
-          Night shift: book the meal for {formatDate(targetDate)} between 6:00 PM and 12:00 AM,
-          one day before.
+          {targetDate === YEAR_END_RESUME_BOOKING.mealDate
+            ? 'Night shift: booking for 4 Jan stays open from 23 Dec 6:00 PM to 4 Jan 12:00 AM IST.'
+            : `Night shift: book the meal for ${formatDate(targetDate)} between 6:00 PM and 12:00 AM, one day before.`}
         </div>
       )}
 
@@ -244,7 +253,11 @@ export default function MealCard({ userShift = 'morning' }) {
       {waitingForNightWindow && !currentChoice && (
         <div className="flex items-center gap-2 p-3 rounded-xl bg-amber-50 border border-amber-200">
           <span className="text-lg">🌙</span>
-          <span className="font-bold text-sm text-amber-700">Night booking opens at 6:00 PM IST</span>
+          <span className="font-bold text-sm text-amber-700">
+            {targetDate === YEAR_END_RESUME_BOOKING.mealDate
+              ? 'Night booking for 4 Jan opens on 23 Dec at 6:00 PM IST'
+              : 'Night booking opens at 6:00 PM IST'}
+          </span>
         </div>
       )}
 

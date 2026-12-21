@@ -4,6 +4,14 @@ import { requireRole } from '../middleware/auth.js';
 import { applyMealTokens, mealTokenPrice, walletForUser } from '../lib/tokens.js';
 import { sendMealBookingConfirmationEmail } from '../lib/microsoftGraph.js';
 import { getRequireReviewToBookMeals } from '../lib/mealReviewBookingSetting.js';
+import {
+  YEAR_END_RESUME_BOOKING,
+  getBlockedMealDateError,
+  getYearEndResumeBookingMessage,
+  getYearEndResumeMealActions,
+  isBlockedMealDate,
+  isYearEndResumeBookingDateActive,
+} from '../lib/blockedMealDates.js';
 
 const router = Router();
 
@@ -85,13 +93,6 @@ async function findMealBooking(userId, mealDate, columns = '*') {
   return data || null;
 }
 
-/** Dates closed for meal booking (holidays / office closed). */
-const BLOCKED_MEAL_DATES = new Set(['2026-09-05', '2026-09-06', '2026-09-07']);
-
-function isBlockedMealDate(dateStr) {
-  return BLOCKED_MEAL_DATES.has(String(dateStr || ''));
-}
-
 const MEALS_BLOCKED_RESPONSE = {
   error: 'Meal booking is blocked for your account. Contact admin to unblock.',
   code: 'MEALS_BLOCKED',
@@ -113,7 +114,7 @@ function getNextWorkingDay(nowDate = new Date()) {
   const p = getISTParts(nowDate);
   const d = new Date(Date.UTC(p.year, p.month, p.day));
   d.setUTCDate(d.getUTCDate() + 1); // start from tomorrow
-  // Skip weekends and blocked meal dates (e.g. 5–7 Sep 2026 → unlocks 8 Sep)
+  // Skip weekends and blocked meal dates (e.g. 24 Dec 2026–3 Jan 2027 → unlocks 4 Jan)
   while (true) {
     const dow = d.getUTCDay();
     const dateStr = formatUTCDateStr(d);
@@ -133,10 +134,14 @@ function getNextWorkingDay(nowDate = new Date()) {
  * Night (dinner):
  *   - Can book the next working day only
  *   - Open 6:00 PM – 12:00 AM IST the evening before (Fri/Sat/Sun evenings cover Monday)
+ * Year-end resume meal (4 Jan 2027):
+ *   - Day shift stays open from 23 Dec 9:00 AM through 3 Jan 8:00 PM IST
+ *   - Night shift stays open from 23 Dec 6:00 PM through 4 Jan 12:00 AM IST
  */
 function getAllowedActions(mealDate, shift = 'morning', mockDate) {
   const parts = getISTParts(mockDate || new Date());
   const currentHour = parts.hour + parts.minute / 60;
+  const todayStr = `${parts.year}-${String(parts.month + 1).padStart(2, '0')}-${String(parts.day).padStart(2, '0')}`;
 
   const [tYear, tMonth, tDay] = mealDate.split('-').map(Number);
   if (!tYear || !tMonth || !tDay) {
@@ -156,6 +161,17 @@ function getAllowedActions(mealDate, shift = 'morning', mockDate) {
   }
 
   const nextWD = getNextWorkingDay(mockDate || new Date());
+
+  if (
+    mealDate === YEAR_END_RESUME_BOOKING.mealDate &&
+    isYearEndResumeBookingDateActive(todayStr)
+  ) {
+    return getYearEndResumeMealActions(mealDate, shift, {
+      dateStr: todayStr,
+      hour: parts.hour,
+      minute: parts.minute,
+    });
+  }
 
   if (shift === 'morning') {
     if (mealDate !== nextWD) {
@@ -229,11 +245,18 @@ function getNightWindowMeta(nowDate = new Date()) {
   const parts = getISTParts(nowDate);
   const currentHour = parts.hour + parts.minute / 60;
   const mealDate = getNextWorkingDay(nowDate);
-  const inWindow = currentHour >= 18;
   const yyyy = parts.year;
   const mm = String(parts.month + 1).padStart(2, '0');
   const dd = String(parts.day).padStart(2, '0');
   const todayStr = `${yyyy}-${mm}-${dd}`;
+  const resumeNightOpen =
+    mealDate === YEAR_END_RESUME_BOOKING.mealDate &&
+    getYearEndResumeMealActions(mealDate, 'night', {
+      dateStr: todayStr,
+      hour: parts.hour,
+      minute: parts.minute,
+    })?.reason === 'open';
+  const inWindow = resumeNightOpen || currentHour >= 18;
   const windowEnd = new Date(Date.UTC(parts.year, parts.month, parts.day));
   windowEnd.setUTCDate(windowEnd.getUTCDate() + 1);
   const windowEndStr = formatUTCDateStr(windowEnd);
@@ -421,7 +444,7 @@ router.post('/book', async (req, res, next) => {
 
     if (isBlockedMealDate(date)) {
       return res.status(400).json({
-        error: 'Meal booking is not available on this date (office closed).',
+        error: getBlockedMealDateError(date),
       });
     }
 
@@ -459,11 +482,17 @@ router.post('/book', async (req, res, next) => {
         const lockedMsg = {
           past: 'You can only book lunch for the next working day.',
           not_open_yet:
-            userShift === 'night'
-              ? 'Night-shift booking opens at 6:00 PM IST and closes at 12:00 AM IST.'
-              : 'Booking opens at 9:00 AM IST.',
+            date === YEAR_END_RESUME_BOOKING.mealDate
+              ? getYearEndResumeBookingMessage(userShift, 'not_open_yet')
+              : userShift === 'night'
+                ? 'Night-shift booking opens at 6:00 PM IST and closes at 12:00 AM IST.'
+                : 'Booking opens at 9:00 AM IST.',
+          locked:
+            date === YEAR_END_RESUME_BOOKING.mealDate
+              ? getYearEndResumeBookingMessage(userShift, 'locked')
+              : 'Booking is currently closed.',
           future_locked: 'This date is not open for booking yet.',
-          blocked: 'Meal booking is not available on this date (office closed).',
+          blocked: getBlockedMealDateError(date),
           weekend: 'Not a working day.',
         };
         return res.status(400).json({

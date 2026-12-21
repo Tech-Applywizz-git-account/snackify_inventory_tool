@@ -11,6 +11,7 @@ const GROUPS = [
       '/meals',
       '/my-meal-box',
       '/meal-reviews',
+      '/meal-items',
       '/meal-token-dashboard',
       '/vendor/meal-check-in',
     ],
@@ -46,6 +47,7 @@ export default function HeaderNavigation({
   const [open, setOpen] = useState(null);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [mobileGroup, setMobileGroup] = useState(null);
+  const [alreadyReviewed, setAlreadyReviewed] = useState(false);
   const allowed = new Set(links);
   const groups = GROUPS.map((group) => ({
     ...group,
@@ -76,6 +78,14 @@ export default function HeaderNavigation({
     }
     document.addEventListener('pointerdown', closeOutside);
     return () => document.removeEventListener('pointerdown', closeOutside);
+  }, []);
+  useEffect(() => {
+    setAlreadyReviewed(Boolean(window.__mealReviewStatus?.already_reviewed));
+    function onReviewStatus(event) {
+      setAlreadyReviewed(Boolean(event.detail?.already_reviewed));
+    }
+    window.addEventListener('meal-review-status', onReviewStatus);
+    return () => window.removeEventListener('meal-review-status', onReviewStatus);
   }, []);
 
   function toggleGroup(name) {
@@ -251,14 +261,16 @@ export default function HeaderNavigation({
                     Settings
                   </NavLink>
                 )}
-                <button
-                  type="button"
-                  onClick={() => runAction(onReview)}
-                  className="flex min-h-11 w-full items-center gap-2 rounded-lg px-3 text-left text-sm text-slate-600 hover:bg-slate-50"
-                >
-                  <MessageSquare size={16} aria-hidden="true" />
-                  Review latest meal
-                </button>
+                {profile?.role !== 'vendor' && (
+                  <button
+                    type="button"
+                    onClick={() => runAction(onReview)}
+                    className="flex min-h-11 w-full items-center gap-2 rounded-lg px-3 text-left text-sm text-slate-600 hover:bg-slate-50"
+                  >
+                    <MessageSquare size={16} aria-hidden="true" />
+                    {alreadyReviewed ? 'View meal review' : 'Review latest meal'}
+                  </button>
+                )}
                 {!hasCard && profile?.id && (
                   <button
                     type="button"

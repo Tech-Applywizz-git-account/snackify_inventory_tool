@@ -1,3 +1,5 @@
+import { isBlockedMealDate } from './blockedMealDates.js';
+
 export function filterDayMealBookings(bookings, preferences) {
   const nightShiftUserIds = new Set(
     (preferences || [])
@@ -135,7 +137,8 @@ export function getEveningReportMealDate(date = new Date()) {
   }
 
   // Sunday → Monday; Mon–Thu → tomorrow (same as before for Tue–Fri meals).
-  return getNextWorkingMealDate(date);
+  const mealDate = getNextWorkingMealDate(date);
+  return isBlockedMealDate(mealDate) ? null : mealDate;
 }
 
 /**
@@ -149,5 +152,6 @@ export function getNightShiftReportMealDate(date = new Date()) {
   const istWeekday = new Date(Date.UTC(year, month - 1, day, 12, 0, 0)).getUTCDay();
 
   if (istWeekday === 0 || istWeekday === 6) return null;
+  if (isBlockedMealDate(istDate)) return null;
   return istDate;
 }

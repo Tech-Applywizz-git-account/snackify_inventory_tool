@@ -24,6 +24,7 @@ import MealAttendanceReportPage from './pages/MealAttendanceReport.jsx';
 import MealBookingPage from './pages/MealBooking.jsx';
 import MealHistoryPage from './pages/MealHistory.jsx';
 import MealReviewsPage from './pages/MealReviews.jsx';
+import MealServedItemsPage from './pages/MealServedItems.jsx';
 import MealTokenDashboardPage from './pages/MealTokenDashboard.jsx';
 import MyMealBoxPage from './pages/MyMealBox.jsx';
 import OnboardingPage from './pages/Onboarding.jsx';
@@ -150,6 +151,7 @@ export default function App() {
         path="/vendor/meal-check-in"
         element={
           <Protected allow={['leadership', 'office_boy', 'admin', 'vendor']} allowAal1Roles={['vendor']}>
+            <MealReviewGate />
             <Suspense fallback={<div className="p-8 text-slate-500">Loading vendor check-in...</div>}>
               <VendorMealCheckinPage />
             </Suspense>
@@ -238,6 +240,14 @@ export default function App() {
           element={
             <Protected allow={['leadership', 'finance']}>
               <MealReviewsPage />
+            </Protected>
+          }
+        />
+        <Route
+          path="/meal-items"
+          element={
+            <Protected allow={['office_boy', 'leadership', 'facility_manager']}>
+              <MealServedItemsPage />
             </Protected>
           }
         />
