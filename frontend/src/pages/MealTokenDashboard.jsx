@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '../lib/api.js';
+import { isBlockedMealDate } from '../lib/blockedMealDates.js';
 
 // ── IST date helpers ──────────────────────────────────────────────────────────
 function getISTDate() {
@@ -25,10 +26,13 @@ function getISTDate() {
 function getNextWorkingDayIST() {
   const ist = new Date(new Date().toLocaleString('en-US', { timeZone: 'Asia/Kolkata' }));
   ist.setDate(ist.getDate() + 1);
-  while (ist.getDay() === 0 || ist.getDay() === 6) {
+  while (true) {
+    const dateStr = `${ist.getFullYear()}-${String(ist.getMonth() + 1).padStart(2, '0')}-${String(ist.getDate()).padStart(2, '0')}`;
+    if (ist.getDay() !== 0 && ist.getDay() !== 6 && !isBlockedMealDate(dateStr)) {
+      return dateStr;
+    }
     ist.setDate(ist.getDate() + 1);
   }
-  return ist.toISOString().slice(0, 10);
 }
 
 // ── Status config ──────────────────────────────────────────────────────────────

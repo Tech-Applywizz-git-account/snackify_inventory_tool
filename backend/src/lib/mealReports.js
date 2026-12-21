@@ -1,4 +1,5 @@
 import { supabaseAdmin } from './supabase.js';
+import { getTelegramChatIdsByRoles } from './telegramRecipients.js';
 import { sendMealNightReportEmail } from './microsoftGraph.js';
 import { getMailRecipients } from './mailRecipients.js';
 import {
@@ -108,13 +109,12 @@ function buildTelegramMessage(payload, reportDate = getISTDateString()) {
 }
 
 async function sendTelegramReport(msg) {
-  const { data: mappings, error: mapErr } = await supabaseAdmin
-    .from('telegram_user_map')
-    .select('telegram_chat_id, profiles!user_id!inner(role)')
-    .in('profiles.role', ['office_boy', 'facility_manager', 'leadership', 'admin']);
-  if (mapErr) throw mapErr;
-
-  const chatIds = [...new Set(mappings?.map((mapping) => mapping.telegram_chat_id).filter(Boolean) || [])];
+  const chatIds = await getTelegramChatIdsByRoles(supabaseAdmin, [
+    'office_boy',
+    'facility_manager',
+    'leadership',
+    'admin',
+  ]);
   const botToken = process.env.TELEGRAM_BOT_TOKEN;
   if (!botToken || chatIds.length === 0) {
     return { chatCount: chatIds.length, succeeded: 0, failed: 0, skipped: true };

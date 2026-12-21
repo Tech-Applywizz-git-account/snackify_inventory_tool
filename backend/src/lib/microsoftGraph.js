@@ -369,16 +369,18 @@ export async function sendDailyConsumptionReportEmail(reportDate, rows, recipien
  * @param {string} mealDate - the date of the meal (YYYY-MM-DD)
  * @param {boolean} isFinal - whether this is the final reminder before cutoff
  */
-export async function sendMealBookingReminderEmail(email, mealDate, isFinal = false) {
+export async function sendMealBookingReminderEmail(email, mealDate, isFinal = false, options = {}) {
   if (!isGraphConfigured()) {
     console.warn('[MealReminder] Microsoft Graph not configured — skipping email reminder.');
     return;
   }
 
   const token = await getGraphToken();
+  const advance = Boolean(options.advance);
+  const mealWhen = advance ? mealDate : `tomorrow (${mealDate})`;
   const subject = isFinal 
     ? `🚨 Final Reminder: Book your meal for tomorrow (${mealDate})`
-    : `🍽️ Reminder: Book your meal for tomorrow (${mealDate})`;
+    : `🍽️ Reminder: Book your meal for ${mealWhen}`;
 
   const warningText = isFinal
     ? `<p style="margin: 0 0 20px 0; font-size: 15px; line-height: 24px; color: #dc2626; font-weight: 600;">
@@ -398,7 +400,7 @@ export async function sendMealBookingReminderEmail(email, mealDate, isFinal = fa
           <td align="center" style="padding: 40px 40px 20px 40px;">
             <span style="font-size: 42px;">🍲</span>
             <h2 style="margin: 16px 0 8px 0; color: #1e293b; font-size: 24px; font-weight: 700; letter-spacing: -0.025em; line-height: 32px;">
-              ${isFinal ? 'Final Call: Book Your Meal' : "Don't Miss Tomorrow's Meal!"}
+              ${isFinal ? 'Final Call: Book Your Meal' : advance ? `Don't Miss Your Meal on ${mealDate}` : "Don't Miss Tomorrow's Meal!"}
             </h2>
             <p style="margin: 0; color: #64748b; font-size: 14px; font-weight: 500;">
               ${isFinal ? 'Urgent Cafeteria Notification' : 'Snackify Cafeteria Notification'}
@@ -414,7 +416,7 @@ export async function sendMealBookingReminderEmail(email, mealDate, isFinal = fa
             ${warningText}
 
             <p style="margin: 0 0 24px 0; font-size: 15px; line-height: 26px; color: #475569;">
-              We noticed you still haven't booked your lunch for tomorrow, <strong style="color: #0f172a;">${mealDate}</strong>. Please let us know your choice:
+              We noticed you still haven't booked your lunch for ${advance ? '' : 'tomorrow, '}<strong style="color: #0f172a;">${mealDate}</strong>. Please let us know your choice:
             </p>
 
             <!-- Date Card Badge -->
@@ -444,7 +446,7 @@ export async function sendMealBookingReminderEmail(email, mealDate, isFinal = fa
             </p>
             
             <p style="margin: 24px 0 0 0; font-size: 14px; line-height: 24px; color: #64748b; text-align: center;">
-              If you plan to skip tomorrow's meal, please mark it as <strong>Skip</strong> in the portal so we are informed.
+              If you plan to skip ${advance ? `the meal on ${mealDate}` : "tomorrow's meal"}, please mark it as <strong>Skip</strong> in the portal so we are informed.
             </p>
           </td>
         </tr>

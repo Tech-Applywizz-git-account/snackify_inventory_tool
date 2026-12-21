@@ -1,3 +1,5 @@
+import { getTelegramChatIdsByRoles } from './telegramRecipients.js';
+
 async function sendTelegramMessage(botToken, chatId, text) {
   const url = `https://api.telegram.org/bot${botToken}/sendMessage`;
   try {
@@ -76,12 +78,7 @@ export async function checkAndNotifyLowStock(supabaseAdmin, botToken) {
   const nextShiftFactor = isNextNight ? 0.22 : 0.78; // 20/90 or 70/90
 
   // 3. Fetch Leadership Chat IDs
-  const { data: mappings } = await supabaseAdmin
-    .from('telegram_user_map')
-    .select('telegram_chat_id, profiles!user_id!inner(role)')
-    .eq('profiles.role', 'leadership');
-
-  const chatIds = mappings?.map((m) => m.telegram_chat_id).filter(Boolean) || [];
+  const chatIds = await getTelegramChatIdsByRoles(supabaseAdmin, ['leadership']);
   if (chatIds.length === 0) return;
 
   // 4. Process each item
@@ -206,12 +203,7 @@ export async function sendDailyStockDigest(supabaseAdmin, botToken) {
   if (!rows || rows.length === 0) return { sent: 0, items: 0 }; // silence = all good
 
   // 2. Leadership chat ids.
-  const { data: mappings } = await supabaseAdmin
-    .from('telegram_user_map')
-    .select('telegram_chat_id, profiles!user_id!inner(role)')
-    .eq('profiles.role', 'leadership');
-
-  const chatIds = mappings?.map((m) => m.telegram_chat_id).filter(Boolean) || [];
+  const chatIds = await getTelegramChatIdsByRoles(supabaseAdmin, ['leadership']);
   if (chatIds.length === 0) return { sent: 0, items: rows.length };
 
   // 3. Build one combined message, ordered by urgency.

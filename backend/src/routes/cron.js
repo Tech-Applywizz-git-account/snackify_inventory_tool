@@ -9,6 +9,12 @@ import { sendPushToUsers } from './push.js';
 import { sendMealBookingReminderEmail, sendMealSkipReminderEmail, sendMealBookingConfirmationEmail } from '../lib/microsoftGraph.js';
 import { ensureMonthGrant } from '../lib/tokens.js';
 import { sendMealShiftReport } from '../lib/mealReports.js';
+import { getTelegramChatIdsByRoles } from '../lib/telegramRecipients.js';
+import {
+  YEAR_END_RESUME_BOOKING,
+  isBlockedMealDate,
+  isYearEndResumeReminderDay,
+} from '../lib/blockedMealDates.js';
 import {
   buildNightShiftReportData,
   countMealBookings,
@@ -89,7 +95,11 @@ function isWorkingDayToday() {
   const now = new Date();
   const ist = new Date(now.toLocaleString('en-US', { timeZone: 'Asia/Kolkata' }));
   const day = ist.getDay();
-  return day >= 1 && day <= 5;
+  if (day < 1 || day > 5) return false;
+  const yyyy = ist.getFullYear();
+  const mm = String(ist.getMonth() + 1).padStart(2, '0');
+  const dd = String(ist.getDate()).padStart(2, '0');
+  return !isBlockedMealDate(`${yyyy}-${mm}-${dd}`);
 }
 
 // ── Helper: generate token number ─────────────────────────────────────────────
@@ -466,12 +476,7 @@ router.post('/weekly-forecast', async (req, res, next) => {
 async function sendWeeklyForecastDigest(items, botToken) {
   if (!botToken || !items.length) return;
 
-  const { data: mappings } = await supabaseAdmin
-    .from('telegram_user_map')
-    .select('telegram_chat_id, profiles!user_id!inner(role)')
-    .eq('profiles.role', 'leadership');
-
-  const chatIds = mappings?.map((m) => m.telegram_chat_id).filter(Boolean) || [];
+  const chatIds = await getTelegramChatIdsByRoles(supabaseAdmin, ['leadership']);
   if (!chatIds.length) return;
 
   const dateLabel = new Date().toLocaleDateString('en-GB', {
@@ -554,12 +559,15 @@ router.post('/meal-booking-reminder', async (req, res, next) => {
     const mm = String(istTomorrow.getMonth() + 1).padStart(2, '0');
     const dd = String(istTomorrow.getDate()).padStart(2, '0');
     const tomorrowStr = `${yyyy}-${mm}-${dd}`;
+    const todayStr = `${istNow.getFullYear()}-${String(istNow.getMonth() + 1).padStart(2, '0')}-${String(istNow.getDate()).padStart(2, '0')}`;
+    const sendYearEndResumeReminder = isYearEndResumeReminderDay(todayStr) && !isFinal;
+    const mealDate = sendYearEndResumeReminder ? YEAR_END_RESUME_BOOKING.mealDate : tomorrowStr;
 
-    // 2. Check if tomorrow is a working day (Mon-Fri)
+    // 2. Check if tomorrow is a working day (Mon-Fri), unless this is a 4 Jan holiday reminder day.
     const tomorrowDay = istTomorrow.getDay(); // 0=Sun, 6=Sat
-    const isTomorrowWorkingDay = tomorrowDay >= 1 && tomorrowDay <= 5;
+    const isTomorrowWorkingDay = tomorrowDay >= 1 && tomorrowDay <= 5 && !isBlockedMealDate(tomorrowStr);
 
-    if (!isTomorrowWorkingDay) {
+    if (!sendYearEndResumeReminder && !isTomorrowWorkingDay) {
       return res.json({
         ok: true,
         skipped: true,
@@ -576,11 +584,11 @@ router.post('/meal-booking-reminder', async (req, res, next) => {
 
     if (profilesErr) throw profilesErr;
 
-    // 4. Query meal bookings for tomorrow
+    // 4. Query meal bookings for the reminder meal date
     const { data: bookings, error: bookingsErr } = await supabaseAdmin
       .from('meal_bookings')
       .select('user_id')
-      .eq('meal_date', tomorrowStr);
+      .eq('meal_date', mealDate);
 
     if (bookingsErr) throw bookingsErr;
 
@@ -592,7 +600,7 @@ router.post('/meal-booking-reminder', async (req, res, next) => {
     if (nonBookedUsers.length === 0) {
       return res.json({
         ok: true,
-        message: 'All active users have already booked their meals for tomorrow.',
+        message: `All active users have already booked their meals for ${mealDate}.`,
         emailsSent: 0,
       });
     }
@@ -609,19 +617,21 @@ router.post('/meal-booking-reminder', async (req, res, next) => {
           .from('meal_bookings')
           .select('id')
           .eq('user_id', user.id)
-          .eq('meal_date', tomorrowStr)
+          .eq('meal_date', mealDate)
           .maybeSingle();
 
         if (latestBookingErr) throw latestBookingErr;
         if (latestBooking) {
-          console.log(`[MealReminder] Skipping ${user.email}; meal already booked for ${tomorrowStr}`);
+          console.log(`[MealReminder] Skipping ${user.email}; meal already booked for ${mealDate}`);
           continue;
         }
 
         let lastError;
         for (let attempt = 1; attempt <= 3; attempt += 1) {
           try {
-            await sendMealBookingReminderEmail(user.email, tomorrowStr, isFinal);
+            await sendMealBookingReminderEmail(user.email, mealDate, isFinal, {
+              advance: sendYearEndResumeReminder,
+            });
             lastError = null;
             break;
           } catch (e) {
@@ -631,7 +641,7 @@ router.post('/meal-booking-reminder', async (req, res, next) => {
         }
         if (lastError) throw lastError;
 
-        console.log(`[MealReminder] Email sent successfully to ${user.email} (${user.full_name}) for ${tomorrowStr} (isFinal: ${isFinal})`);
+        console.log(`[MealReminder] Email sent successfully to ${user.email} (${user.full_name}) for ${mealDate} (isFinal: ${isFinal})`);
         sent++;
       } catch (e) {
         console.error(`[MealReminder] Failed to send email to ${user.email}:`, e.message);
@@ -645,7 +655,8 @@ router.post('/meal-booking-reminder', async (req, res, next) => {
     return res.json({
       ok: failed === 0,
       message: `Meal reminders processed. Sent: ${sent}, failed: ${failed}.`,
-      tomorrow: tomorrowStr,
+      tomorrow: mealDate,
+      meal_date: mealDate,
       queuedCount: nonBookedUsers.length,
       emailsSent: sent,
       emailsFailed: failed,
@@ -711,7 +722,7 @@ router.post('/meal-skip-reminder', async (req, res, next) => {
 
     // 2. Check if tomorrow is a working day (Mon-Fri)
     const tomorrowDay = istTomorrow.getDay(); // 0=Sun, 6=Sat
-    const isTomorrowWorkingDay = tomorrowDay >= 1 && tomorrowDay <= 5;
+    const isTomorrowWorkingDay = tomorrowDay >= 1 && tomorrowDay <= 5 && !isBlockedMealDate(tomorrowStr);
 
     if (!isTomorrowWorkingDay) {
       return res.json({
@@ -811,7 +822,7 @@ router.post('/meal-booking-confirmation', async (req, res, next) => {
 
     // 2. Check if tomorrow is a working day (Mon-Fri)
     const tomorrowDay = istTomorrow.getDay(); // 0=Sun, 6=Sat
-    const isTomorrowWorkingDay = tomorrowDay >= 1 && tomorrowDay <= 5;
+    const isTomorrowWorkingDay = tomorrowDay >= 1 && tomorrowDay <= 5 && !isBlockedMealDate(tomorrowStr);
 
     if (!isTomorrowWorkingDay) {
       return res.json({

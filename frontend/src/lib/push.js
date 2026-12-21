@@ -1,5 +1,7 @@
 // Push notification subscription helper
 
+import { serviceWorkerUrl } from './appUpdate.js';
+
 const VAPID_PUBLIC_KEY = import.meta.env.VITE_VAPID_PUBLIC_KEY;
 const API_BASE = import.meta.env.VITE_API_BASE_URL || '';
 
@@ -17,7 +19,7 @@ export function isPushSupported() {
 export async function getPushStatus() {
   if (!isPushSupported()) return 'unsupported';
   if (Notification.permission === 'denied') return 'denied';
-  const reg = await navigator.serviceWorker.getRegistration('/sw.js').catch(() => null);
+  const reg = await navigator.serviceWorker.getRegistration('/').catch(() => null);
   if (!reg) return 'not_subscribed';
   const sub = await reg.pushManager.getSubscription().catch(() => null);
   return sub ? 'subscribed' : 'not_subscribed';
@@ -29,7 +31,10 @@ export async function subscribeToPush(authToken) {
   const permission = await Notification.requestPermission();
   if (permission !== 'granted') throw new Error('Notification permission denied');
 
-  const reg = await navigator.serviceWorker.register('/sw.js', { scope: '/' });
+  const reg = await navigator.serviceWorker.register(serviceWorkerUrl(), {
+    scope: '/',
+    updateViaCache: 'none',
+  });
   await navigator.serviceWorker.ready;
 
   const sub = await reg.pushManager.subscribe({
@@ -47,7 +52,7 @@ export async function subscribeToPush(authToken) {
 }
 
 export async function unsubscribeFromPush(authToken) {
-  const reg = await navigator.serviceWorker.getRegistration('/sw.js').catch(() => null);
+  const reg = await navigator.serviceWorker.getRegistration('/').catch(() => null);
   if (!reg) return;
   const sub = await reg.pushManager.getSubscription().catch(() => null);
   if (!sub) return;

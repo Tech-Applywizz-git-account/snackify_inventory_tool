@@ -30,10 +30,16 @@ async function setup(page, status, now) {
   return { submitted, update: (next) => { currentStatus = next; } };
 }
 
+const dinnerItems = [
+  { id: 'item-rice', item_name: 'Rice' },
+  { id: 'item-dal', item_name: 'Dal' },
+];
+
 const closedDinner = {
   shift: 'night', meal_date: '2026-12-17', in_window: false, show_popup: false,
-  window_starts_at: '2026-12-17T18:30:00.000Z', window_ends_at: '2026-12-17T20:30:00.000Z',
-  window_message: 'Night-shift dinner reviews open from 12:00 AM to 2:00 AM IST the following day.',
+  window_starts_at: '2026-12-17T18:30:00.000Z', window_ends_at: '2026-12-18T14:30:00.000Z',
+  window_message: 'Dinner reviews open from 12:00 AM until 8:00 PM IST the next day.',
+  served_items: dinnerItems, items_ready: true,
 };
 
 test('night review shows the upcoming window, then opens for the correct dinner', async ({ page }) => {
@@ -42,34 +48,46 @@ test('night review shows the upcoming window, then opens for the correct dinner'
   await expect(page.getByRole('heading', { name: 'How was your dinner?' })).toBeVisible();
   await expect(page.getByText(closedDinner.window_message)).toBeVisible();
   await expect(page.getByRole('button', { name: 'Submit review' })).toHaveCount(0);
-  update({ ...closedDinner, in_window: true, show_popup: true, vibes: [{ key: 'good', label: 'Good' }] });
+  update({ ...closedDinner, in_window: true, show_popup: true });
   await page.clock.setFixedTime(new Date('2026-12-18T00:00:00+05:30'));
   await page.evaluate(() => window.dispatchEvent(new Event('open-meal-review')));
   await expect(page.getByRole('button', { name: 'Submit review' })).toBeVisible();
-  await page.getByRole('button', { name: 'Veg', exact: false }).first().click();
-  await page.getByRole('button', { name: '5 stars' }).click();
-  await page.getByLabel('Vibe').selectOption('good');
+  await expect(page.getByText('Rice')).toBeVisible();
+  await expect(page.getByText('Dal')).toBeVisible();
+  await expect(page.getByPlaceholder('Optional note about Rice')).toBeVisible();
+  await expect(page.getByPlaceholder('Optional note about Dal')).toBeVisible();
+  await page.getByRole('button', { name: 'Rice 5 stars' }).click();
+  await page.getByRole('button', { name: 'Dal 4 stars' }).click();
   const saved = page.waitForResponse((response) => response.url().endsWith('/test-review') && response.request().method() === 'POST');
   await page.getByRole('button', { name: 'Submit review' }).click();
   await saved;
   await expect.poll(() => submitted[0]?.meal_date).toBe('2026-12-17');
-  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect.poll(() => submitted[0]?.item_ratings?.length).toBe(2);
+  await expect(page.getByRole('heading', { name: 'Review successfully submitted' })).toBeVisible();
+  await expect(page.getByText('5/5')).toBeVisible();
+  await expect(page.getByText('4/5')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Submit review' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Rice 5 stars' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Close review' }).click();
+  await page.evaluate(() => window.dispatchEvent(new Event('open-meal-review')));
+  await expect(page.getByRole('heading', { name: 'Review successfully submitted' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Submit review' })).toHaveCount(0);
 });
 
 
-test('extended dinner review shows the December 16 date and the 8 PM deadline', async ({ page }) => {
-  const extension = {
-    ...closedDinner, meal_date: '2026-12-16', in_window: true, show_popup: true,
-    extended_window: true, window_ends_at: '2026-12-17T14:30:00.000Z',
-    window_message: 'December 16 dinner reviews are open until December 17, 8:00 PM IST.',
+test('night review stays open until 8 PM the next day', async ({ page }) => {
+  const openDinner = {
+    ...closedDinner, in_window: true, show_popup: true,
+    window_ends_at: '2026-12-18T14:30:00.000Z',
+    window_message: 'Dinner reviews open from 12:00 AM until 8:00 PM IST the next day.',
   };
-  const { update } = await setup(page, extension, '2026-12-17T19:59:58+05:30');
-  await expect(page.getByText(extension.window_message)).toBeVisible();
-  await expect(page.getByText(/2026-12-16/)).toBeVisible();
+  const { update } = await setup(page, openDinner, '2026-12-18T19:59:58+05:30');
+  await expect(page.getByRole('button', { name: 'Submit review' })).toHaveCount(0);
+  await page.evaluate(() => window.dispatchEvent(new Event('open-meal-review')));
   await expect(page.getByRole('button', { name: 'Submit review' })).toBeVisible();
   update(closedDinner);
   const expired = page.waitForResponse((response) => response.url().endsWith('/test-review'));
-  await page.clock.setFixedTime(new Date('2026-12-17T20:00:00+05:30'));
+  await page.clock.setFixedTime(new Date('2026-12-18T20:00:00+05:30'));
   await expired;
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await page.evaluate(() => window.dispatchEvent(new Event('open-meal-review')));
@@ -79,11 +97,15 @@ test('extended dinner review shows the December 16 date and the 8 PM deadline', 
 test('day shift displays its separate lunch review schedule', async ({ page }) => {
   const lunch = {
     ...closedDinner, shift: 'morning', meal_date: '2026-12-17',
-    window_message: 'Lunch reviews open on weekdays from 14:00 to 16:00 IST.',
+    window_message: 'Lunch reviews open from 14:00 until 10:00 IST the next day.',
+    served_items: [{ id: 'item-idli', item_name: 'Idli' }],
   };
   await setup(page, lunch, '2026-12-17T13:00:00+05:30');
   await page.evaluate(() => window.dispatchEvent(new Event('open-meal-review')));
   await expect(page.getByRole('heading', { name: 'How was your lunch?' })).toBeVisible();
   await expect(page.getByText(lunch.window_message)).toBeVisible();
+  await expect(page.getByText('2026-12-17')).toHaveCount(0);
+  await expect(page.getByText('Day shift')).toHaveCount(0);
+  await expect(page.getByText('Night shift')).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Submit review' })).toHaveCount(0);
 });

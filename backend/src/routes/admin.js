@@ -23,6 +23,7 @@ import { isMealDate, isMealServiceClosed } from '../features/mealCheckin/service
 import { getCabinName } from './cron.js';
 import { createAdminAnnouncementsRouter } from './adminAnnouncements.js';
 import { createMealTokenReconciliationRouter } from './mealTokenReconciliation.js';
+import { getBlockedMealDateError, isBlockedMealDate } from '../lib/blockedMealDates.js';
 import {
   DEFAULT_RECEIPT_DESIGN,
   normalizeReceiptDesign,
@@ -1613,6 +1614,9 @@ export function createAdminRouter(overrides = {}) {
       }
       if (meal_date === today && getISTParts().hour >= 11) {
         return res.status(400).json({ error: "Today's admin meal booking closed at 11:00 AM IST." });
+      }
+      if (isBlockedMealDate(meal_date)) {
+        return res.status(400).json({ error: getBlockedMealDateError(meal_date) });
       }
       const mealDate = meal_date;
       const options = mealOptionsForDate(mealDate);

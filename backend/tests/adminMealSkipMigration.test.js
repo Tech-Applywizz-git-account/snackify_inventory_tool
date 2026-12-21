@@ -4,7 +4,9 @@ import { after, before, test } from 'node:test';
 import { PGlite } from '@electric-sql/pglite';
 
 const migrationPath = new URL('../../supabase/migrations/0060_admin_meal_skip.sql', import.meta.url);
+const holidayMigrationPath = new URL('../../supabase/migrations/0061_block_year_end_meal_dates.sql', import.meta.url);
 const migration = await readFile(migrationPath, 'utf8').catch(() => '');
+const holidayMigration = await readFile(holidayMigrationPath, 'utf8').catch(() => '');
 const actor = '10000000-0000-4000-8000-000000000001';
 const user = '10000000-0000-4000-8000-000000000002';
 const booking = '20000000-0000-4000-8000-000000000001';
@@ -35,7 +37,9 @@ before(async () => {
     // First compile the exact production migration. Then replace only its clock
     // calls in the isolated database so boundary tests don't depend on wall time.
     await db.exec(migration);
+    if (holidayMigration) await db.exec(holidayMigration);
     await db.exec(migration.replaceAll('clock_timestamp()', 'public.test_clock()'));
+    if (holidayMigration) await db.exec(holidayMigration.replaceAll('clock_timestamp()', 'public.test_clock()'));
     await db.exec(`ALTER TABLE meal_bookings ADD COLUMN token_number text, ALTER COLUMN id SET DEFAULT gen_random_uuid();
       CREATE UNIQUE INDEX ON meal_bookings (user_id, meal_date);
       CREATE TABLE public.meal_print_jobs (id uuid DEFAULT gen_random_uuid(), meal_date date);`);
@@ -75,6 +79,8 @@ test('policy handles shift cutoffs, exact boundaries, weekends and blocked dates
   assert.equal((await policy('2026-11-23', '2026-11-20T21:00:00+05:30')).shifts.day.can_manage, true);
   assert.equal((await policy('2026-11-23', '2026-11-22T20:00:00+05:30')).shifts.day.can_manage, false);
   assert.equal((await policy('2026-09-08', '2026-09-04T12:00:00+05:30')).next_working_date, '2026-09-08');
+  assert.equal((await policy('2027-01-04', '2026-12-23T12:00:00+05:30')).next_working_date, '2027-01-04');
+  assert.equal((await policy('2026-12-24', '2026-12-23T12:00:00+05:30')).can_manage, false);
   assert.equal((await policy('2026-11-19', '2026-11-19T12:00:00+05:30')).can_manage, false);
 });
 

@@ -5,6 +5,14 @@ import { useNavigate } from 'react-router-dom';
 import AdminMealBookings from '../components/AdminMealBookings.jsx';
 import { useAuth } from '../hooks/useAuth.js';
 import { api } from '../lib/api.js';
+import {
+  BLOCKED_MEAL_DATES,
+  YEAR_END_HOLIDAY_COPY,
+  YEAR_END_RESUME_BOOKING,
+  getYearEndResumeMealActions,
+  isYearEndPaidHoliday,
+  isYearEndResumeBookingDateActive,
+} from '../lib/blockedMealDates.js';
 import { supabase } from '../lib/supabase.js';
 import GuestMealDialog from '../components/GuestMealDialog.jsx';
 import SnackCoin from '../components/SnackCoin.jsx';
@@ -49,43 +57,33 @@ function getISTParts(dateObj = new Date()) {
   }
 }
 
-/** Dates closed for meal booking (holidays / office closed). */
-const BLOCKED_MEAL_DATES = new Set(['2026-09-05', '2026-09-06', '2026-09-07']);
+function formatMealDateUTC(dateObj) {
+  return `${dateObj.getUTCFullYear()}-${String(dateObj.getUTCMonth() + 1).padStart(2, '0')}-${String(dateObj.getUTCDate()).padStart(2, '0')}`;
+}
+
+function getPreviousOpenMealDate(mealDateStr) {
+  const [year, month, day] = mealDateStr.split('-').map(Number);
+  const openDate = new Date(Date.UTC(year, month - 1, day));
+  openDate.setUTCDate(openDate.getUTCDate() - 1);
+  while (true) {
+    const dow = openDate.getUTCDay();
+    if (dow !== 0 && dow !== 6 && !BLOCKED_MEAL_DATES.has(formatMealDateUTC(openDate))) {
+      return openDate;
+    }
+    openDate.setUTCDate(openDate.getUTCDate() - 1);
+  }
+}
 
 function getOpeningTimeLabel(mealDateStr, shift) {
-  const [year, month, day] = mealDateStr.split('-').map(Number);
-  const mealDateObj = new Date(Date.UTC(year, month - 1, day));
-  const dow = mealDateObj.getUTCDay(); // 0 = Sun, 1 = Mon, ..., 6 = Sat
-
-  const openDate = new Date(mealDateObj);
-  if (shift === 'morning') {
-    // Morning shift opens at 9:00 AM on the day before, except Monday which opens on Friday
-    if (dow === 1) {
-      // Monday
-      openDate.setUTCDate(mealDateObj.getUTCDate() - 3); // Friday
-    } else {
-      openDate.setUTCDate(mealDateObj.getUTCDate() - 1); // Day before
-    }
-    const formatter = new Intl.DateTimeFormat('en-IN', {
-      weekday: 'long',
-      day: 'numeric',
-      month: 'short',
-      timeZone: 'Asia/Kolkata',
-    });
-    const dayName = formatter.format(openDate);
-    return `${dayName} at 9:00 AM`;
-  } else {
-    // Night shift opens at 6:00 PM on the day before.
-    openDate.setUTCDate(mealDateObj.getUTCDate() - 1); // Day before
-    const formatter = new Intl.DateTimeFormat('en-IN', {
-      weekday: 'long',
-      day: 'numeric',
-      month: 'short',
-      timeZone: 'Asia/Kolkata',
-    });
-    const dayName = formatter.format(openDate);
-    return `${dayName} at 6:00 PM`;
-  }
+  const openDate = getPreviousOpenMealDate(mealDateStr);
+  const formatter = new Intl.DateTimeFormat('en-IN', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'short',
+    timeZone: 'Asia/Kolkata',
+  });
+  const dayName = formatter.format(openDate);
+  return shift === 'morning' ? `${dayName} at 9:00 AM` : `${dayName} at 6:00 PM`;
 }
 
 function getToneMessage(tone, shift, openTimeLabel) {
@@ -130,6 +128,7 @@ function getBookingStatus(dateStr, shift = 'morning', todayDateObj) {
 
   const parts = getISTParts(nowObj);
   const currentHour = parts.hour + parts.minute / 60;
+  const todayStr = `${parts.year}-${String(parts.month + 1).padStart(2, '0')}-${String(parts.day).padStart(2, '0')}`;
 
   const [tYear, tMonth, tDay] = dateStr.split('-').map(Number);
   if (!tYear || !tMonth || !tDay) {
@@ -161,6 +160,17 @@ function getBookingStatus(dateStr, shift = 'morning', todayDateObj) {
   }
 
   const nextWD = getNextWorkingDay(parts.year, parts.month, parts.day);
+
+  if (
+    dateStr === YEAR_END_RESUME_BOOKING.mealDate &&
+    isYearEndResumeBookingDateActive(todayStr)
+  ) {
+    return getYearEndResumeMealActions(dateStr, shift, {
+      dateStr: todayStr,
+      hour: parts.hour,
+      minute: parts.minute,
+    });
+  }
 
   if (shift === 'morning') {
     if (dateStr !== nextWD) {
@@ -624,8 +634,11 @@ export default function MealBooking() {
   function getNextWorkingDay() {
     const d = new Date(now.getFullYear(), now.getMonth(), now.getDate());
     d.setDate(d.getDate() + 1);
-    while (d.getDay() === 0 || d.getDay() === 6) d.setDate(d.getDate() + 1);
-    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    while (true) {
+      const dateStr = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      if (d.getDay() !== 0 && d.getDay() !== 6 && !BLOCKED_MEAL_DATES.has(dateStr)) return dateStr;
+      d.setDate(d.getDate() + 1);
+    }
   }
   const _nextWorkingDay = getNextWorkingDay();
 
@@ -846,6 +859,10 @@ export default function MealBooking() {
           <span className="w-2 h-2 rounded-full bg-slate-300" />
           <span className="text-slate-400">Not booked</span>
         </div>
+        <div className="flex items-center gap-1">
+          <span>🎄</span>
+          <span className="text-slate-500">{YEAR_END_HOLIDAY_COPY.legend}</span>
+        </div>
       </div>
 
       {/* Month Navigation */}
@@ -929,7 +946,9 @@ export default function MealBooking() {
                 ) : bStatus.reason === 'meals_blocked' ? (
                   <span className="text-[9px] text-rose-500 font-bold">Blocked</span>
                 ) : isBlocked ? (
-                  <span className="text-[9px] text-slate-400 font-bold">Closed</span>
+                  <span className="text-[9px] text-amber-700 font-bold">
+                    {isYearEndPaidHoliday(dateStr) ? YEAR_END_HOLIDAY_COPY.calendar : 'Closed'}
+                  </span>
                 ) : isBookable ? (
                   <span className="text-[9px] text-brand font-bold">Book</span>
                 ) : (
@@ -968,15 +987,15 @@ export default function MealBooking() {
 
           {userPrefs.shift === 'night' && (
             <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-center text-sm font-bold text-amber-900">
-              Night shift: book the meal for{' '}
-              {new Date(`${selectedDate}T00:00:00+05:30`).toLocaleDateString('en-IN', {
-                weekday: 'long',
-                day: 'numeric',
-                month: 'short',
-                year: 'numeric',
-                timeZone: 'Asia/Kolkata',
-              })}{' '}
-              between 6:00 PM and 12:00 AM (midnight), one day before.
+              {selectedDate === YEAR_END_RESUME_BOOKING.mealDate
+                ? 'Night shift: booking for Monday, 4 Jan 2027 stays open from 23 Dec 6:00 PM to 4 Jan 12:00 AM IST.'
+                : `Night shift: book the meal for ${new Date(`${selectedDate}T00:00:00+05:30`).toLocaleDateString('en-IN', {
+                    weekday: 'long',
+                    day: 'numeric',
+                    month: 'short',
+                    year: 'numeric',
+                    timeZone: 'Asia/Kolkata',
+                  })} between 6:00 PM and 12:00 AM (midnight), one day before.`}
             </div>
           )}
 
@@ -1075,12 +1094,17 @@ export default function MealBooking() {
                 );
               }
               if (bStatus.reason === 'blocked') {
+                const yearEndHoliday = isYearEndPaidHoliday(selectedDate);
                 return (
-                  <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 text-center space-y-1">
-                    <span className="text-lg">🚫</span>
-                    <div className="text-sm font-semibold text-slate-600">Meals not available</div>
-                    <div className="text-xs text-slate-500 font-medium leading-relaxed px-2 py-1">
-                      Office is closed on this day. Meal booking is blocked for 5–7 Sep 2026.
+                  <div className={`p-4 rounded-xl text-center space-y-1 ${yearEndHoliday ? 'bg-amber-50 border border-amber-200' : 'bg-slate-50 border border-slate-200'}`}>
+                    <span className="text-lg">{yearEndHoliday ? '🎄' : '🚫'}</span>
+                    <div className={`text-sm font-semibold ${yearEndHoliday ? 'text-amber-900' : 'text-slate-600'}`}>
+                      {yearEndHoliday ? YEAR_END_HOLIDAY_COPY.title : 'Meals not available'}
+                    </div>
+                    <div className={`text-xs font-medium leading-relaxed px-2 py-1 ${yearEndHoliday ? 'text-amber-800' : 'text-slate-500'}`}>
+                      {yearEndHoliday
+                        ? YEAR_END_HOLIDAY_COPY.detail
+                        : 'Office is closed on this day. Meal booking is paused.'}
                     </div>
                     {b && (
                       <div className={`mt-2 p-2 rounded-lg ${CHOICE_UI[b.choice]?.bg}`}>
@@ -1093,13 +1117,24 @@ export default function MealBooking() {
                 );
               }
               const openTimeLabel = getOpeningTimeLabel(selectedDate, userPrefs.shift);
-              const toneMsg = userPrefs.shift === 'night'
-                ? 'Night-shift meals must be booked one day before, between 6:00 PM and 12:00 AM.'
-                : getToneMessage(userPrefs.notification_tone, userPrefs.shift, openTimeLabel);
+              const resumeMeal = selectedDate === YEAR_END_RESUME_BOOKING.mealDate;
+              const toneMsg = resumeMeal
+                ? userPrefs.shift === 'night'
+                  ? bStatus.reason === 'locked'
+                    ? 'Night-shift booking for 4 Jan 2027 closed at 12:00 AM IST on 4 Jan 2027.'
+                    : 'Night-shift booking for 4 Jan 2027 opens on 23 Dec 2026 at 6:00 PM IST and stays open until 4 Jan 2027 at 12:00 AM IST.'
+                  : bStatus.reason === 'locked'
+                    ? 'Day-shift booking for 4 Jan 2027 closed at 8:00 PM IST on 3 Jan 2027.'
+                    : 'Day-shift booking for 4 Jan 2027 opens on 23 Dec 2026 at 9:00 AM IST and stays open until 3 Jan 2027 at 8:00 PM IST.'
+                : userPrefs.shift === 'night'
+                  ? 'Night-shift meals must be booked one day before, between 6:00 PM and 12:00 AM.'
+                  : getToneMessage(userPrefs.notification_tone, userPrefs.shift, openTimeLabel);
               return (
                 <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 text-center space-y-1">
                   <span className="text-lg">🔒</span>
-                  <div className="text-sm font-semibold text-slate-500">Not available yet</div>
+                  <div className="text-sm font-semibold text-slate-500">
+                    {bStatus.reason === 'locked' ? 'Booking closed' : 'Not available yet'}
+                  </div>
                   <div className="text-xs text-slate-500 font-medium leading-relaxed px-2 py-1">
                     {toneMsg}
                   </div>

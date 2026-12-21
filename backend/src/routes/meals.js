@@ -1,6 +1,6 @@
 import {
   getAllowedActions, getISTParts, getMealDateDay, getNextWorkingDay, getNightWindowMeta,
-  getOptionsForDate, isBlockedMealDate, isWorkingDay,
+  getOptionsForDate, isWorkingDay,
 } from '../lib/mealBookingPolicy.js';
 import { Router } from 'express';
 import { supabaseAdmin } from '../lib/supabase.js';
@@ -8,6 +8,14 @@ import { requireRole } from '../middleware/auth.js';
 import { applyMealTokens, mealTokenPrice, walletForUser } from '../lib/tokens.js';
 import { sendMealBookingConfirmationEmail } from '../lib/microsoftGraph.js';
 import { getRequireReviewToBookMeals } from '../lib/mealReviewBookingSetting.js';
+import {
+  YEAR_END_RESUME_BOOKING,
+  getBlockedMealDateError,
+  getYearEndResumeBookingMessage,
+  getYearEndResumeMealActions,
+  isBlockedMealDate,
+  isYearEndResumeBookingDateActive,
+} from '../lib/blockedMealDates.js';
 
 const router = Router();
 
@@ -216,7 +224,7 @@ router.post('/book', async (req, res, next) => {
 
     if (isBlockedMealDate(date)) {
       return res.status(400).json({
-        error: 'Meal booking is not available on this date (office closed).',
+        error: getBlockedMealDateError(date),
       });
     }
 
@@ -254,11 +262,17 @@ router.post('/book', async (req, res, next) => {
         const lockedMsg = {
           past: 'You can only book lunch for the next working day.',
           not_open_yet:
-            userShift === 'night'
-              ? 'Night-shift booking opens at 6:00 PM IST and closes at 12:00 AM IST.'
-              : 'Booking opens at 9:00 AM IST.',
+            date === YEAR_END_RESUME_BOOKING.mealDate
+              ? getYearEndResumeBookingMessage(userShift, 'not_open_yet')
+              : userShift === 'night'
+                ? 'Night-shift booking opens at 6:00 PM IST and closes at 12:00 AM IST.'
+                : 'Booking opens at 9:00 AM IST.',
+          locked:
+            date === YEAR_END_RESUME_BOOKING.mealDate
+              ? getYearEndResumeBookingMessage(userShift, 'locked')
+              : 'Booking is currently closed.',
           future_locked: 'This date is not open for booking yet.',
-          blocked: 'Meal booking is not available on this date (office closed).',
+          blocked: getBlockedMealDateError(date),
           weekend: 'Not a working day.',
         };
         return res.status(400).json({

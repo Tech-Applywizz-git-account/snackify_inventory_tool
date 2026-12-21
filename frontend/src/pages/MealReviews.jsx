@@ -38,7 +38,7 @@ export default function MealReviewsPage() {
         <div>
           <h1 className="text-2xl font-semibold text-slate-900">Meal Reviews</h1>
           <p className="text-sm text-slate-500 mt-0.5">
-            Who reviewed lunch, stars, vibes, and free-text feedback.
+            Who reviewed each served item, with average stars and free-text feedback.
           </p>
         </div>
         <div className="flex flex-wrap items-center justify-center gap-2">
@@ -78,10 +78,9 @@ export default function MealReviewsPage() {
                 <tr className="border-b border-slate-200 bg-slate-50/80 text-center text-[11px] font-bold uppercase tracking-wider text-slate-500">
                   <th className="w-[12%] px-1.5 py-2.5 sm:px-2">Employee code</th>
                   <th className="w-[19%] px-1.5 py-2.5 sm:px-2">Employee</th>
-                  <th className="w-[12%] px-1.5 py-2.5 sm:px-2">Meal type</th>
                   <th className="w-[9%] px-1.5 py-2.5 sm:px-2">Rating</th>
-                  <th className="w-[11%] px-1.5 py-2.5 sm:px-2">Vibe</th>
-                  <th className="w-[27%] px-1.5 py-2.5 sm:px-2">Comment</th>
+                  <th className="w-[28%] px-1.5 py-2.5 sm:px-2">Item ratings</th>
+                  <th className="w-[22%] px-1.5 py-2.5 sm:px-2">Comment</th>
                   <th className="w-[10%] px-1.5 py-2.5 sm:px-2">Reviewed</th>
                 </tr>
               </thead>
@@ -97,14 +96,19 @@ export default function MealReviewsPage() {
                       </div>
                       <div className="truncate text-xs text-slate-400">{r.email || r.user_id}</div>
                     </td>
-                    <td className="break-words px-1.5 py-2.5 sm:px-2">
-                      {r.meal_type === 'veg' ? '🥬 Veg' : '🍗 Non-veg'}
-                    </td>
                     <td className="break-words px-1.5 py-2.5 font-semibold text-amber-700 sm:px-2">
                       {r.rating}/5
                     </td>
-                    <td className="break-words px-1.5 py-2.5 font-semibold text-brand sm:px-2">
-                      {r.vibe_label || r.vibe}
+                    <td className="break-words px-1.5 py-2.5 text-left text-xs leading-5 text-slate-600 sm:px-2">
+                      {(r.item_ratings || []).length
+                        ? r.item_ratings
+                            .map((item) =>
+                              item.comment
+                                ? `${item.item_name} ${item.rating}/5 (${item.comment})`
+                                : `${item.item_name} ${item.rating}/5`
+                            )
+                            .join(' · ')
+                        : '—'}
                     </td>
                     <td className="whitespace-normal break-words px-1.5 py-2.5 leading-5 text-slate-600 sm:px-2">
                       <span className={r.comment ? '' : 'italic text-slate-400'}>

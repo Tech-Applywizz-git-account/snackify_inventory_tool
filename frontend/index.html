@@ -4,6 +4,44 @@
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon.png" />
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+    <meta http-equiv="Pragma" content="no-cache" />
+    <meta http-equiv="Expires" content="0" />
+    <script>
+      (function () {
+        var host = window.location.hostname;
+        if (host === 'localhost' || host === '127.0.0.1') return;
+        var BOOT_KEY = 'snackify.boot-refresh';
+        function alreadyRefreshed() {
+          try { return sessionStorage.getItem(BOOT_KEY) === '1'; } catch (e) { return false; }
+        }
+        function markRefreshed() {
+          try { sessionStorage.setItem(BOOT_KEY, '1'); } catch (e) {}
+        }
+        function currentUrl() {
+          return new URL(window.location.href);
+        }
+        function cleanUrl(url) {
+          var search = url.searchParams.toString();
+          return url.pathname + (search ? '?' + search : '') + url.hash;
+        }
+        function stripFreshParam() {
+          var url = currentUrl();
+          if (!url.searchParams.has('_fresh')) return;
+          url.searchParams.delete('_fresh');
+          try { window.history.replaceState(null, '', cleanUrl(url)); } catch (e) {}
+        }
+        var url = currentUrl();
+        if (url.searchParams.has('_fresh') || alreadyRefreshed()) {
+          markRefreshed();
+          stripFreshParam();
+          return;
+        }
+        markRefreshed();
+        url.searchParams.set('_fresh', String(Date.now()));
+        window.location.replace(cleanUrl(url));
+      })();
+    </script>
     <title>ApplyWizz Pantry</title>
     <meta name="theme-color" content="#0f766e" />
     <meta name="mobile-web-app-capable" content="yes" />

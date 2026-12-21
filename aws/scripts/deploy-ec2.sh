@@ -14,8 +14,9 @@ PREV_SHA="$(git rev-parse HEAD 2>/dev/null || echo '')"
 
 echo "[deploy] Fetching and resetting to origin/main..."
 GIT_TERMINAL_PROMPT=0 git fetch origin main
-git checkout -B main origin/main
+git checkout -f -B main origin/main
 git reset --hard origin/main
+chmod +x "${REPO_DIR}/aws/scripts/"*.sh || true
 NEW_SHA="$(git rev-parse HEAD)"
 
 if [[ -z "$PREV_SHA" || ! -d backend/node_modules ]] || git diff --name-only "$PREV_SHA" "$NEW_SHA" -- backend/package.json backend/package-lock.json | grep -q .; then
@@ -46,6 +47,9 @@ if [[ -f "${REPO_DIR}/aws/systemd/snackify-api.service" ]]; then
 fi
 
 sudo systemctl restart snackify-api
+
+echo "[deploy] Applying no-cache rules for HTML and the service worker..."
+sudo env "PATH=${PATH}" node "${REPO_DIR}/aws/scripts/apply-nginx-cache.mjs"
 sudo nginx -t
 sudo systemctl reload nginx
 

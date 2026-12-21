@@ -14,6 +14,7 @@ import { api } from '../lib/api.js';
 import { useAuth } from '../hooks/useAuth.js';
 import { supabase } from '../lib/supabase.js';
 import MealQrPanel from '../features/mealCheckin/MealQrPanel.jsx';
+import { isBlockedMealDate } from '../lib/blockedMealDates.js';
 
 // ── IST date helper ───────────────────────────────────────────────────────────
 // Use en-CA (YYYY-MM-DD) in Asia/Kolkata — avoids toISOString() flipping the
@@ -39,13 +40,16 @@ function getISTHour(now = new Date()) {
 function getNextWorkingDay(fromDateStr) {
   const [year, month, day] = fromDateStr.split('-').map(Number);
   const nextWD = new Date(Date.UTC(year, month - 1, day + 1));
-  while (nextWD.getUTCDay() === 0 || nextWD.getUTCDay() === 6) {
+  while (true) {
+    const yyyy = nextWD.getUTCFullYear();
+    const mm = String(nextWD.getUTCMonth() + 1).padStart(2, '0');
+    const dd = String(nextWD.getUTCDate()).padStart(2, '0');
+    const dateStr = `${yyyy}-${mm}-${dd}`;
+    if (nextWD.getUTCDay() !== 0 && nextWD.getUTCDay() !== 6 && !isBlockedMealDate(dateStr)) {
+      return dateStr;
+    }
     nextWD.setUTCDate(nextWD.getUTCDate() + 1);
   }
-  const yyyy = nextWD.getUTCFullYear();
-  const mm = String(nextWD.getUTCMonth() + 1).padStart(2, '0');
-  const dd = String(nextWD.getUTCDate()).padStart(2, '0');
-  return `${yyyy}-${mm}-${dd}`;
 }
 
 // ── Choice display config ─────────────────────────────────────────────────────
