@@ -5,6 +5,13 @@ import App from './App.jsx';
 import { serviceWorkerUrl, startAppUpdateChecks } from './lib/appUpdate.js';
 import './index.css';
 
+// Reuse the last known theme so the login page matches it before sign-in.
+try {
+  if (localStorage.getItem('snackify:ui-theme') === 'default') {
+    document.documentElement.removeAttribute('data-theme');
+  }
+} catch {}
+
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
     <BrowserRouter>

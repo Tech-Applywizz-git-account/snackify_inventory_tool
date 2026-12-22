@@ -317,7 +317,11 @@ export const api = {
     }),
 
    // Cafeteria
-   cafeteriaItems: () => request('/api/cafeteria/items'),
+   cafeteriaItems: (includeScheduled = false) =>
+     request(`/api/cafeteria/items${includeScheduled ? '?include_scheduled=true' : ''}`),
+   getUiTheme: () => request('/api/cafeteria/theme'),
+   setUiTheme: (theme) =>
+     request('/api/cafeteria/theme', { method: 'PATCH', body: JSON.stringify({ theme }) }),
    cafeteriaDiscounts: () => request('/api/cafeteria/discounts'),
    updateCafeteriaDiscount: (id, body) =>
      request(`/api/cafeteria/discounts/${id}`, { method: 'PATCH', body: JSON.stringify(body) }),
@@ -328,6 +332,8 @@ export const api = {
      request('/api/cafeteria/items', { method: 'POST', body: JSON.stringify(body) }),
    updateCafeteriaItem: (id, body) =>
      request(`/api/cafeteria/items/${id}`, { method: 'PATCH', body: JSON.stringify(body) }),
+   resetCafeteriaItemQuotas: (id) =>
+     request(`/api/cafeteria/items/${id}/reset-quotas`, { method: 'POST' }),
    selfPickupStatus: () => request('/api/cafeteria/self-pickup-status'),
   applyOBLeave: (body) =>
     request('/api/cafeteria/ob-leave', { method: 'POST', body: JSON.stringify(body) }),

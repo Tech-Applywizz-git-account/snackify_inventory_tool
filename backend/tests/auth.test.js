@@ -1776,6 +1776,8 @@ describe('Protected route auth middleware', () => {
     // Prefer a real Snackify JWT when jwtSession is present (AWS cutover WIP).
     // On main without that module, middleware only calls getUser — any bearer string works with the mock.
     let accessToken = 'valid-token';
+    const previousSecret = process.env.JWT_SECRET;
+    process.env.JWT_SECRET = 'test-only-snackify-auth-secret';
     try {
       const { signAccessToken } = await import('../src/lib/jwtSession.js');
       accessToken = signAccessToken(
@@ -1817,6 +1819,8 @@ describe('Protected route auth middleware', () => {
       assert.equal(r.status, 403);
       assert.equal(r.body.error, 'Account is disabled.');
     } finally {
+      if (previousSecret === undefined) delete process.env.JWT_SECRET;
+      else process.env.JWT_SECRET = previousSecret;
       supabaseAdmin.auth = originalAuth;
       supabaseAdmin.from = originalFrom;
     }

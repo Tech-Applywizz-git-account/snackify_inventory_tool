@@ -5,9 +5,9 @@ export default {
     extend: {
       colors: {
         brand: {
-          DEFAULT: '#0f766e',     // teal-700 — Applyways accent
-          light:  '#14b8a6',
-          dark:   '#115e59',
+          DEFAULT: 'rgb(var(--brand-rgb) / <alpha-value>)',
+          light:   'rgb(var(--brand-light-rgb) / <alpha-value>)',
+          dark:    'rgb(var(--brand-dark-rgb) / <alpha-value>)',
         },
       },
       fontFamily: {

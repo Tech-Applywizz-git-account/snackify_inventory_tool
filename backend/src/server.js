@@ -15,7 +15,7 @@ import aiSummaryRouter from './routes/aiSummary.js';
 import authRouter from './routes/auth.js';
 import billsRouter from './routes/bills.js';
 import billWebhookRouter from './routes/billWebhook.js';
-import cafeteriaRouter from './routes/cafeteria.js';
+import cafeteriaRouter, { getUiTheme } from './routes/cafeteria.js';
 import cronRouter from './routes/cron.js';
 import forecastsRouter from './routes/forecasts.js';
 import inventoryRouter from './routes/inventory.js';
@@ -60,18 +60,17 @@ const configuredOrigins = (process.env.ALLOWED_ORIGINS || 'http://localhost:5173
 
 const allowedOrigins = [...new Set([...configuredOrigins, 'https://snackify.applywizz.ai'])];
 
-if (process.env.NODE_ENV !== 'production') {
-  allowedOrigins.push(
-    'http://localhost:5173',
-    'http://127.0.0.1:5173',
-    'http://localhost:5174',
-    'http://127.0.0.1:5174',
-    'http://localhost:5175',
-    'http://127.0.0.1:5175',
-    'http://localhost:5176',
-    'http://127.0.0.1:5176'
-  );
-}
+// Local dev frontends are always allowed: local .env files may use NODE_ENV=production.
+allowedOrigins.push(
+  'http://localhost:5173',
+  'http://127.0.0.1:5173',
+  'http://localhost:5174',
+  'http://127.0.0.1:5174',
+  'http://localhost:5175',
+  'http://127.0.0.1:5175',
+  'http://localhost:5176',
+  'http://127.0.0.1:5176'
+);
 app.use(
   cors({
     origin: (origin, cb) => {
@@ -112,6 +111,9 @@ app.use('/api/cron', syncCabinRouter);
 app.use('/api/guest-meal', guestMealRouter);
 // Office print agent (Bearer PRINT_AGENT_TOKEN) — replaces Supabase Realtime
 app.use('/api/print', printAgentRouter);
+
+// Public: the login page needs the active theme before sign-in
+app.get('/api/cafeteria/theme', getUiTheme);
 
 app.use('/api', authMiddleware);
 app.use('/api/me', meRouter);

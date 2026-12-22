@@ -9,6 +9,8 @@ import express from 'express';
 import { createAuthRouter } from '../src/routes/auth.js';
 import { rotateRefreshToken, verifyAccessToken } from '../src/lib/jwtSession.js';
 
+process.env.JWT_SECRET ||= 'test-only-snackify-auth-secret';
+
 async function request(app, method, path, body) {
   const bodyBuffer = body === undefined ? null : Buffer.from(JSON.stringify(body));
   let bodySent = false;

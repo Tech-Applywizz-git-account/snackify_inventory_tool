@@ -4,6 +4,9 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth.js';
 import { api } from '../lib/api.js';
 import { supabase } from '../lib/supabase.js';
+import ChristmasBanner from '../components/ChristmasBanner.jsx';
+import ChristmasDecorations from '../components/ChristmasDecorations.jsx';
+import { useUiTheme } from '../lib/uiTheme.js';
 
 const fade = (delay = 0) => ({
   initial: { opacity: 0, y: 20 },
@@ -312,15 +315,23 @@ export default function Login() {
     submitting.current = false;
   }
 
+  const isChristmas = useUiTheme() === 'christmas';
+
   // ── RENDER ──────────────────────────────────────────────────
   return (
     <div
-      className="min-h-[100dvh] flex flex-col relative overflow-hidden"
+      className="min-h-[100dvh] flex flex-col relative overflow-clip"
       style={{
         fontFamily: "'Noto Sans', 'Inter', system-ui, sans-serif",
         background: 'linear-gradient(160deg, #0d1117 0%, #0a0e18 60%, #080c14 100%)',
       }}
     >
+      <ChristmasDecorations enabled={isChristmas} />
+      {isChristmas && (
+        <div className="sticky top-0 z-30 shrink-0">
+          <ChristmasBanner showScene />
+        </div>
+      )}
       {/* ── Subtle brand-colored ambient glows ── */}
       <div className="absolute inset-0 pointer-events-none overflow-hidden" aria-hidden="true">
         <div

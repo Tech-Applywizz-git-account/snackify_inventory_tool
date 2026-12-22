@@ -290,7 +290,17 @@ export async function ensureMonthGrant(userId) {
 }
 
 export async function spendTokens({ userId, idempotencyKey, refType, refId, lines }) {
-  const payableLines = (lines || []).filter((line) => !isFreeWaterItem(line?.name));
+  const catalog = await loadCatalog().catch(() => []);
+  const payableLines = (lines || []).filter((line) => {
+    if (isFreeWaterItem(line?.name)) return false;
+    const hit = matchTokenItem(catalog, line?.name);
+    const catalogTokens = hit ? Number(hit.tokens) : null;
+    const lineTokens = line?.tokens != null ? Number(line.tokens) : null;
+    // Allow 0-coin free items (e.g. special occasion treats) without calling snackify_spend
+    if (catalogTokens === 0 && (!lineTokens || lineTokens <= 0)) return false;
+    if (lineTokens === 0 && (catalogTokens === null || catalogTokens === 0)) return false;
+    return true;
+  });
   const hasClientPricedVirtualLine = payableLines.some(
     (line) => VIRTUAL_CAFETERIA_NAMES.has(norm(line?.name)) && Number(line?.tokens) > 0
   );
@@ -318,8 +328,6 @@ export async function spendTokens({ userId, idempotencyKey, refType, refId, line
       throw tokenError(error);
     }
   }
-
-  const catalog = await loadCatalog();
   const priced = payableLines.map((l) => {
     const qty = Math.max(1, parseInt(l.qty, 10) || 1);
     const hit = matchTokenItem(catalog, l.name);

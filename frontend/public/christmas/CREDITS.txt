@@ -1,0 +1,12 @@
+Christmas gift photos
+
+gift-green, gift-hanging, gift-body, gift-lid: https://www.flickr.com/photos/62997622@N03/8179562955
+gift-red: https://www.flickr.com/photos/62997622@N03/8179595608
+gift-stack: https://www.flickr.com/photos/62997622@N03/8179594700
+  Photos by queenbeeofbeverlyhills, CC BY 2.0
+
+gift-silver: https://www.flickr.com/photos/63259711@N04/5754481003
+  Photo by Droid Gingerbread, CC BY 2.0
+
+License: https://creativecommons.org/licenses/by/2.0/
+Changes: backgrounds removed, cropped and resized; one gift rotated; gift-hanging recoloured; one split into lid and box.

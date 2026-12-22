@@ -4,14 +4,63 @@ import { postLeaveAlertToTeams } from '../lib/teams.js';
 import { requireRole } from '../middleware/auth.js';
 import { attachTokenPrice, loadCatalog } from '../lib/tokens.js';
 import { applyCafeteriaDiscount, applyDiscounts, updateDiscount } from '../lib/cafeteriaDiscounts.js';
+import {
+  attachSpecialsToItems,
+  getItemSpecial,
+  getUserClaimedCounts,
+  isWithinAvailabilityWindow,
+  mergeSpecialMeta,
+  upsertItemSpecial,
+} from '../lib/cafeteriaSpecials.js';
 
 const router = Router();
+
+// GET /api/cafeteria/theme — active UI theme ('default' | 'christmas')
+// Also mounted publicly in server.js so the login page can read it.
+export async function getUiTheme(_req, res) {
+  try {
+    const { data, error } = await supabaseAdmin
+      .from('app_settings')
+      .select('value')
+      .eq('key', 'ui_theme')
+      .maybeSingle();
+    if (error) return res.json({ theme: 'christmas' });
+    const theme = data?.value?.theme === 'default' ? 'default' : 'christmas';
+    res.json({ theme });
+  } catch {
+    res.json({ theme: 'christmas' });
+  }
+}
+router.get('/theme', getUiTheme);
+
+// PATCH /api/cafeteria/theme — leadership/admin/facility_manager
+router.patch('/theme', requireRole('leadership', 'admin', 'facility_manager'), async (req, res, next) => {
+  try {
+    const theme = req.body?.theme === 'christmas' ? 'christmas' : 'default';
+    const { error } = await supabaseAdmin
+      .from('app_settings')
+      .upsert(
+        {
+          key: 'ui_theme',
+          value: { theme },
+          updated_by: req.user?.id || null,
+          updated_at: new Date().toISOString(),
+        },
+        { onConflict: 'key' }
+      );
+    if (error) throw error;
+    res.json({ theme });
+  } catch (e) {
+    next(e);
+  }
+});
 
 // GET /api/cafeteria/items — all authenticated users
 // Returns only employee-safe items (visible_to_employees = true or null for legacy rows).
 // Finance, equipment, and internal-supply records are excluded.
-router.get('/items', async (_req, res, next) => {
+router.get('/items', async (req, res, next) => {
   try {
+    const includeScheduled = req.query.include_scheduled === 'true';
     const { data, error } = await supabaseAdmin
       .from('cafeteria_items')
       .select('*')
@@ -19,8 +68,25 @@ router.get('/items', async (_req, res, next) => {
       .neq('visible_to_employees', false)
       .order('sort_order', { ascending: true });
     if (error) throw error;
+    const now = new Date();
+    const withSpecials = await attachSpecialsToItems(supabaseAdmin, data || []);
+    const visibleItems = includeScheduled
+      ? withSpecials
+      : withSpecials.filter((row) => isWithinAvailabilityWindow(row, now));
+    const claimedMap = await getUserClaimedCounts(supabaseAdmin, req.user?.id, visibleItems);
     const catalog = await loadCatalog().catch(() => []);
-    const priced = (data || []).map((row) => attachTokenPrice(row, catalog));
+    const priced = visibleItems.map((row) => {
+      const withPrice = attachTokenPrice(row, catalog);
+      const maxPerUser = row.max_per_user != null ? Number(row.max_per_user) : null;
+      const bookedCount = claimedMap[row.id] || 0;
+      const remainingQuota =
+        maxPerUser != null && maxPerUser > 0 ? Math.max(0, maxPerUser - bookedCount) : null;
+      return {
+        ...withPrice,
+        user_booked_count: bookedCount,
+        remaining_user_quota: remainingQuota,
+      };
+    });
     res.json(await applyDiscounts(priced));
   } catch (e) {
     next(e);
@@ -80,11 +146,24 @@ router.post('/items', requireRole('leadership', 'admin', 'office_boy'), async (r
       stock_quantity = 0,
       frontend_name,
       sandwich_type = 'regular',
+      is_special_occasion = false,
+      occasion_tag = null,
+      available_from = null,
+      available_until = null,
+      max_per_user = null,
+      limit_window = 'campaign',
     } = req.body;
     const itemName = String(item_name || '').trim();
     const frontName = String(frontend_name || display_name || itemName).trim();
     const coinPrice = Number(coin_price);
     const stockQuantity = Number(stock_quantity);
+    const parsedMaxPerUser =
+      max_per_user === null || max_per_user === undefined || max_per_user === ''
+        ? null
+        : Number(max_per_user);
+    const normalizedWindow = ['campaign', 'daily', 'weekly'].includes(limit_window)
+      ? limit_window
+      : 'campaign';
 
     if (!itemName || !frontName || !category) {
       return res.status(400).json({ error: 'item_name, frontend_name, and category are required' });
@@ -94,6 +173,9 @@ router.post('/items', requireRole('leadership', 'admin', 'office_boy'), async (r
     }
     if (!Number.isInteger(stockQuantity) || stockQuantity < 0) {
       return res.status(400).json({ error: 'stock_quantity must be a non-negative integer' });
+    }
+    if (parsedMaxPerUser !== null && (!Number.isInteger(parsedMaxPerUser) || parsedMaxPerUser <= 0)) {
+      return res.status(400).json({ error: 'max_per_user must be a positive integer or empty' });
     }
 
     const skuCode = `CAF_${itemName.toUpperCase().replace(/[^A-Z0-9]+/g, '_').replace(/^_|_$/g, '')}`;
@@ -118,6 +200,24 @@ router.post('/items', requireRole('leadership', 'admin', 'office_boy'), async (r
       .single();
     if (error) throw error;
 
+    let specialRow = null;
+    if (
+      is_special_occasion ||
+      parsedMaxPerUser !== null ||
+      available_from ||
+      available_until ||
+      occasion_tag
+    ) {
+      specialRow = await upsertItemSpecial(supabaseAdmin, data.id, {
+        is_special_occasion: Boolean(is_special_occasion),
+        occasion_tag: occasion_tag ? String(occasion_tag).trim() : null,
+        available_from: available_from || null,
+        available_until: available_until || null,
+        max_per_user: parsedMaxPerUser,
+        limit_window: normalizedWindow,
+      });
+    }
+
     const { error: tokenError } = await supabaseAdmin.from('token_items').upsert(
       {
         sku_code: skuCode,
@@ -133,7 +233,7 @@ router.post('/items', requireRole('leadership', 'admin', 'office_boy'), async (r
     if (tokenError) throw tokenError;
 
     const catalog = await loadCatalog().catch(() => []);
-    res.status(201).json(attachTokenPrice(data, catalog));
+    res.status(201).json(attachTokenPrice(mergeSpecialMeta(data, specialRow), catalog));
   } catch (e) {
     next(e);
   }
@@ -170,18 +270,94 @@ router.patch(
         'sides_option',
         'dependencies',
       ];
+      const specialFields = [
+        'is_special_occasion',
+        'occasion_tag',
+        'available_from',
+        'available_until',
+        'max_per_user',
+        'limit_window',
+        'quota_reset_at',
+      ];
       const allowed = isLeadership ? fullAllowed : stockOnly;
       const update = Object.fromEntries(
         Object.entries(req.body).filter(([k]) => allowed.includes(k))
       );
-      const { data, error } = await supabaseAdmin
+      const specialUpdate = isLeadership
+        ? Object.fromEntries(Object.entries(req.body).filter(([k]) => specialFields.includes(k)))
+        : {};
+
+      // Auto-reset per-user quotas when re-enabling an unavailable item or scheduling a new available_from
+      if (isLeadership && (update.available === true || specialUpdate.available_from !== undefined || req.body?.reset_quotas === true)) {
+        const [{ data: existingItem }, existingSpecial] = await Promise.all([
+          supabaseAdmin
+            .from('cafeteria_items')
+            .select('available')
+            .eq('id', req.params.id)
+            .maybeSingle(),
+          getItemSpecial(supabaseAdmin, req.params.id),
+        ]);
+
+        const wasDisabled = existingItem && existingItem.available === false && update.available === true;
+        const scheduleChanged =
+          specialUpdate.available_from !== undefined &&
+          specialUpdate.available_from !== existingSpecial?.available_from;
+
+        if ((wasDisabled || scheduleChanged || req.body?.reset_quotas === true) && !specialUpdate.quota_reset_at) {
+          specialUpdate.quota_reset_at = new Date().toISOString();
+        }
+      }
+
+      let itemData = null;
+      if (Object.keys(update).length > 0) {
+        const { data, error } = await supabaseAdmin
+          .from('cafeteria_items')
+          .update(update)
+          .eq('id', req.params.id)
+          .select()
+          .single();
+        if (error) throw error;
+        itemData = data;
+      } else {
+        const { data, error } = await supabaseAdmin
+          .from('cafeteria_items')
+          .select('*')
+          .eq('id', req.params.id)
+          .single();
+        if (error) throw error;
+        itemData = data;
+      }
+
+      let specialRow = null;
+      if (Object.keys(specialUpdate).length > 0) {
+        specialRow = await upsertItemSpecial(supabaseAdmin, req.params.id, specialUpdate);
+      } else {
+        specialRow = await getItemSpecial(supabaseAdmin, req.params.id);
+      }
+      res.json(mergeSpecialMeta(itemData, specialRow));
+    } catch (e) {
+      next(e);
+    }
+  }
+);
+
+// POST /api/cafeteria/items/:id/reset-quotas — start a fresh booking round for an item
+router.post(
+  '/items/:id/reset-quotas',
+  requireRole('leadership', 'admin', 'facility_manager'),
+  async (req, res, next) => {
+    try {
+      const { data: itemData, error: itemErr } = await supabaseAdmin
         .from('cafeteria_items')
-        .update(update)
+        .select('*')
         .eq('id', req.params.id)
-        .select()
         .single();
-      if (error) throw error;
-      res.json(data);
+      if (itemErr) throw itemErr;
+
+      const specialRow = await upsertItemSpecial(supabaseAdmin, req.params.id, {
+        quota_reset_at: new Date().toISOString(),
+      });
+      res.json(mergeSpecialMeta(itemData, specialRow));
     } catch (e) {
       next(e);
     }

@@ -2,6 +2,41 @@
 @tailwind components;
 @tailwind utilities;
 
+:root {
+  --brand-rgb: 15 118 110;       /* #0f766e teal-700 */
+  --brand-light-rgb: 20 184 166; /* #14b8a6 teal-500 */
+  --brand-dark-rgb: 17 94 89;    /* #115e59 teal-800 */
+  --app-bg: #f8fafc;
+}
+
+[data-theme='christmas'] {
+  --brand-rgb: 22 101 52;        /* #166534 pine green */
+  --brand-light-rgb: 21 128 61;  /* #15803d holly green */
+  --brand-dark-rgb: 20 83 45;    /* #14532d deep evergreen */
+  --app-bg: #fdfaf5;
+}
+
+body {
+  background-color: var(--app-bg);
+}
+
+[data-theme='christmas'] .card {
+  box-shadow: 0 4px 20px -4px rgba(22, 101, 52, 0.08), 0 1px 3px rgba(185, 28, 28, 0.05);
+  border-color: rgba(22, 101, 52, 0.14);
+}
+
+[data-theme='christmas'] .btn-primary {
+  background-image: linear-gradient(135deg, #166534 0%, #15803d 100%);
+  box-shadow: 0 4px 12px -2px rgba(22, 101, 52, 0.3);
+  transition: transform 0.15s ease, box-shadow 0.15s ease, filter 0.15s ease;
+}
+
+[data-theme='christmas'] .btn-primary:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 16px -2px rgba(22, 101, 52, 0.38);
+  filter: brightness(1.05);
+}
+
 @layer components {
   .btn {
     @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition-colors;
@@ -70,6 +105,130 @@
     }
     50% {
       opacity: 0.5;
+    }
+  }
+
+  /* Christmas Animations */
+  .christmas-snowflake {
+    position: absolute;
+    top: -2.5rem;
+    will-change: transform, opacity;
+    animation-name: christmasSnowfall;
+    animation-timing-function: linear;
+    animation-iteration-count: infinite;
+  }
+
+  .christmas-light-dot {
+    animation: christmasTwinkle 1.6s ease-in-out infinite;
+  }
+  .christmas-light-dot:nth-child(3n + 1) {
+    animation-delay: 0s;
+  }
+  .christmas-light-dot:nth-child(3n + 2) {
+    animation-delay: 0.55s;
+  }
+  .christmas-light-dot:nth-child(3n) {
+    animation-delay: 1.1s;
+  }
+
+  .christmas-bulb {
+    will-change: opacity;
+    animation-timing-function: ease-in-out;
+    animation-iteration-count: infinite;
+  }
+
+  .christmas-shimmer {
+    position: relative;
+    overflow: hidden;
+  }
+  .christmas-shimmer::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    transform: translateX(-100%);
+    background: linear-gradient(
+      90deg,
+      transparent 0%,
+      rgba(255, 255, 255, 0.22) 50%,
+      transparent 100%
+    );
+    animation: christmasShimmerSweep 5.5s ease-in-out infinite;
+    pointer-events: none;
+  }
+
+  @keyframes christmasSnowfall {
+    0% {
+      transform: translate3d(0, -10px, 0) rotate(0deg);
+    }
+    33% {
+      transform: translate3d(20px, 34vh, 0) rotate(120deg);
+    }
+    66% {
+      transform: translate3d(-16px, 68vh, 0) rotate(240deg);
+    }
+    100% {
+      transform: translate3d(10px, 106vh, 0) rotate(360deg);
+    }
+  }
+
+  @keyframes christmasTwinkle {
+    0%,
+    100% {
+      opacity: 1;
+      transform: scale(1);
+    }
+    50% {
+      opacity: 0.4;
+      transform: scale(0.78);
+    }
+  }
+
+  /* Uneven steps; each bulb gets a random pattern, speed and offset. */
+  @keyframes christmasBulbFlickerA {
+    0%, 100% { opacity: 1; }
+    18% { opacity: 0.35; }
+    31% { opacity: 0.85; }
+    52% { opacity: 0.1; }
+    70% { opacity: 1; }
+    84% { opacity: 0.55; }
+  }
+
+  @keyframes christmasBulbFlickerB {
+    0%, 100% { opacity: 0.15; }
+    22% { opacity: 1; }
+    45% { opacity: 0.6; }
+    58% { opacity: 1; }
+    79% { opacity: 0.3; }
+  }
+
+  @keyframes christmasBulbFlickerC {
+    0%, 100% { opacity: 0.7; }
+    12% { opacity: 1; }
+    38% { opacity: 0.95; }
+    49% { opacity: 0.2; }
+    63% { opacity: 0.45; }
+    81% { opacity: 1; }
+  }
+
+  @keyframes christmasShimmerSweep {
+    0%,
+    60% {
+      transform: translateX(-100%);
+    }
+    100% {
+      transform: translateX(120%);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .christmas-snow-layer,
+    .christmas-light-dot,
+    .christmas-bulb,
+    .christmas-shimmer::after {
+      animation: none !important;
+    }
+    .christmas-snow-layer {
+      display: none;
     }
   }
 }
