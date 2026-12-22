@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {createMealRatingService} from '../src/features/vendorPlatform/mealRatingService.js';
-import {createMealRatingFixture} from '../local/vendorMealRatingFixture.mjs';
+import {createMealRatingFixture} from './fixtures/vendorMealRatingFixture.mjs';
 const ctx={vendor:{id:'vendor-a'},membership:{role:'owner',status:'active'}};
 const query={from:'2099-11-25',to:'2099-11-25'};
 function setup(context=ctx){return createMealRatingService({repo:createMealRatingFixture(),resolveOwnerContext:async()=>context,clock:()=>new Date('2099-11-25T08:00:00Z')});}

@@ -1,0 +1,17 @@
+// Fictional records only. Never imported by the production server or a database adapter.
+function example(vendorId,id,rating,meal_type,comment){return {id,vendor_id:vendorId,service_id:'fictional-lunch-'+vendorId,meal_date:'2099-11-25',shift:'day',service_start_at:'2099-11-25T07:30:00Z',service_end_at:'2099-11-25T08:30:00Z',rating,meal_type,vibe:rating<=2?'poor':rating===5?'excellent':'good',comment,submitted_at:'2099-11-25T09:00:00Z',attribution_status:'linked',user_id:'secret-author-never-in-vendor-dto'};}
+export function createMealRatingFixture(initial){
+ let rows=structuredClone(initial??[example('vendor-a','review-002',4,'veg','Good meal; please reduce the spice.'),example('vendor-a','review-001',2,'non_veg','Please serve the meal warmer.'),example('vendor-b','review-003',5,'veg','Other vendor feedback'),{...example(null,'review-unassigned',1,'veg','Unassigned historical review'),attribution_status:'unassigned'}]);
+ return {
+  seedVendor(vendorId,other=false,count=2,mealDate='2099-11-25'){if(!Number.isInteger(count)||count<2||count>500)throw Error('Invalid fictional review count');rows=rows.filter(r=>r.vendor_id!==vendorId);rows.push(...(other?[example(vendorId,`${vendorId}-003`,5,'veg','Other kitchen: great lunch.')]:[example(vendorId,`${vendorId}-002`,4,'veg','Good meal; please reduce the spice.'),example(vendorId,`${vendorId}-001`,2,'non_veg','Please serve the meal warmer.')]));if(!other)for(let i=2;i<count;i++)rows.push(example(vendorId,`${vendorId}-bulk-${String(i).padStart(3,'0')}`,i%5+1,i%2?'veg':'non_veg',i%4===0?null:i%7===0?'The meal arrived on time. Please improve the temperature and keep the portions consistent. '.repeat(9):['Good portions and fresh food.','Please serve the food warmer.','Less spice would be helpful.'][i%3]));for(const row of rows.filter(r=>r.vendor_id===vendorId)){row.meal_date=mealDate;if(![3,5].includes(new Date(mealDate+'T12:00:00Z').getUTCDay()))row.meal_type='veg';row.service_start_at=mealDate+'T07:30:00Z';row.service_end_at=mealDate+'T08:30:00Z';row.submitted_at=mealDate+'T09:00:00Z';}},
+  async readRatings({vendorId,from,to,mealType,rating='all',commentsOnly=false,sort='newest',limit,cursor}){
+   const compare=(a,b)=>(sort==='lowest'?a.rating-b.rating:sort==='highest'?b.rating-a.rating:0)||b.submitted_at.localeCompare(a.submitted_at)||b.id.localeCompare(a.id);
+   const matching=rows.filter(r=>r.vendor_id===vendorId&&r.attribution_status==='linked'&&r.meal_date>=from&&r.meal_date<=to&&(mealType==='all'||r.meal_type===mealType)&&(rating==='all'||(rating==='low'?r.rating<=2:r.rating===Number(rating)))&&(!commentsOnly||typeof r.comment==='string'&&r.comment.trim().length>0)).sort(compare);
+   const average=rs=>rs.length?rs.reduce((n,r)=>n+r.rating,0)/rs.length:null;
+   const summary={review_count:matching.length,average_rating:average(matching),rating_distribution:Object.fromEntries([1,2,3,4,5].map(n=>[n,matching.filter(r=>r.rating===n).length])),by_meal_type:Object.fromEntries(['veg','non_veg'].map(type=>{const rs=matching.filter(r=>r.meal_type===type);return[type,{review_count:rs.length,average_rating:average(rs)}];}))};
+   const remaining=cursor?matching.filter(r=>compare(r,{...cursor,rating:cursor.rating_value})>0):matching;
+   const pageRows=remaining.slice(0,limit),start=pageRows.length?matching.findIndex(r=>r.id===pageRows[0].id)+1:0;
+   return {summary,reviews:structuredClone(pageRows),page:{from:start,to:pageRows.length?start+pageRows.length-1:0,total:matching.length},hasMore:remaining.length>limit,simulated:true};
+  }
+ };
+}
