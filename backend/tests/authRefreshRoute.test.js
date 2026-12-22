@@ -194,12 +194,12 @@ describe('rotateRefreshToken (migrated legacy:gotrue + reuse detection)', () => 
     assert.ok(rotated.refreshToken.length > 20);
     assert.ok(rows[0].revoked_at, 'legacy row must be revoked after rotation');
 
-    // Replaying the same legacy token triggers REFRESH_REUSE and revokes all user sessions
+    // Immediate replay is treated as a reload race: reject it, keep the new session.
     await assert.rejects(
       () => rotateRefreshToken(legacyToken, { queryFn }),
       (err) => err?.code === 'REFRESH_REUSE' && err?.status === 401
     );
-    assert.ok(rows[1].revoked_at, 'newly minted session must be revoked on reuse');
+    assert.equal(rows[1].revoked_at, null, 'reload race must keep the newly minted session');
   });
 
   it('rejects expired migrated refresh tokens', async () => {
