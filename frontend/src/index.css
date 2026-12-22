@@ -108,6 +108,20 @@ body {
     }
   }
 
+  /* Keep the greeting and the card below it clear of the hanging gift where
+     the content reaches under it (the gift is larger from 640px up) */
+  @media (max-width: 960px) {
+    [data-theme='christmas'] .christmas-gift-clear {
+      min-height: 6rem;
+      padding-right: 5rem;
+    }
+  }
+  @media (min-width: 640px) and (max-width: 960px) {
+    [data-theme='christmas'] .christmas-gift-clear {
+      min-height: 8.5rem;
+    }
+  }
+
   /* Christmas Animations */
   .christmas-snowflake {
     position: absolute;

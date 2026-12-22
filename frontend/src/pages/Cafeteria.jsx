@@ -2558,7 +2558,7 @@ export default function Cafeteria() {
   return (
     <div className="max-w-2xl mx-auto space-y-6 pb-24">
       {/* ── Greeting ── */}
-      <div className="pt-2">
+      <div className="christmas-gift-clear pt-2">
         <h1 className="text-2xl font-extrabold text-slate-900">
           {greeting.emoji} {greeting.text}, {firstName}!
         </h1>

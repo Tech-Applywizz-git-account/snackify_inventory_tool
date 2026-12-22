@@ -126,7 +126,7 @@ export default function HeaderNavigation({
       onKeyDown={closeOnEscape}
       className={`relative z-40 border-b bg-white ${isChristmas ? 'border-red-200/80' : 'border-slate-200'}`}
     >
-      <div className="mx-auto flex min-h-16 max-w-7xl items-center justify-between gap-3 px-3 py-3 sm:gap-4 sm:px-6">
+      <div className="mx-auto flex min-h-16 max-w-7xl items-center justify-between gap-2 px-3 py-3 min-[400px]:gap-3 sm:gap-4 sm:px-6">
         <div className="flex shrink-0 items-center gap-2.5">
           <div className="relative grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-brand text-lg font-bold text-white">
             A
@@ -136,8 +136,10 @@ export default function HeaderNavigation({
               </span>
             )}
           </div>
-          <span className="font-semibold tracking-tight text-slate-950 sm:hidden">
-            {isChristmas ? '🎄 Pantry' : 'Pantry'}
+          {/* Phones: the title and icons drop out step by step so the row never overflows */}
+          <span className="hidden font-semibold tracking-tight text-slate-950 min-[375px]:inline sm:hidden">
+            {isChristmas && <span className="hidden min-[430px]:inline">🎄 </span>}
+            Pantry
           </span>
           <span className="hidden whitespace-nowrap font-semibold tracking-tight text-slate-950 sm:block">
             {isChristmas ? '🎄 Applywizz Pantry' : 'Applywizz Pantry'}
@@ -201,7 +203,7 @@ export default function HeaderNavigation({
           ))}
         </nav>
 
-        <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+        <div className="flex shrink-0 items-center gap-1.5 min-[400px]:gap-2 sm:gap-3">
           {wallet?.balance != null && (
             <div
               role="status"
@@ -218,7 +220,7 @@ export default function HeaderNavigation({
               onClick={onReview}
               className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-brand px-3 py-2 text-sm font-bold text-white transition-colors hover:bg-brand/90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
             >
-              <MessageSquare size={16} aria-hidden="true" />
+              <MessageSquare size={16} aria-hidden="true" className="hidden min-[400px]:block" />
               <span className="hidden sm:inline">{alreadyReviewed ? 'View review' : 'Review'}</span>
               <span className="sm:hidden">{alreadyReviewed ? 'View' : 'Review'}</span>
             </button>
