@@ -9,10 +9,12 @@ import HeaderNavigation from './HeaderNavigation.jsx';
 import SupportTicketModal from './SupportTicketModal.jsx';
 import ChristmasDecorations, { ChristmasStringLights } from './ChristmasDecorations.jsx';
 import ChristmasGiftReveal from './ChristmasGiftReveal.jsx';
+import ChristmasBanner from './ChristmasBanner.jsx';
+import ChristmasScene from './ChristmasScene.jsx';
+import { canManageUiTheme, saveUiTheme, useUiTheme } from '../lib/uiTheme.js';
 
 const navByRole = {
   facility_manager: [
-    '/vendors',
     '/dashboard',
     '/daily-update',
     '/request',
@@ -28,7 +30,6 @@ const navByRole = {
     '/settings',
   ],
   finance: [
-    '/vendors',
     '/dashboard',
     '/finance',
     '/request',
@@ -43,7 +44,6 @@ const navByRole = {
     '/settings',
   ],
   leadership: [
-    '/vendors',
     '/dashboard',
     '/daily-update',
     '/finance',
@@ -55,7 +55,6 @@ const navByRole = {
     '/meal-token-dashboard',
     '/vendor/meal-check-in',
     '/meal-attendance-report',
-    '/meal-token-reconciliation',
     '/orders',
     '/queue',
     '/available',
@@ -66,13 +65,11 @@ const navByRole = {
     '/manual-purchases',
     '/reports',
     '/connections',
-    '/email-announcements',
     '/settings',
   ],
   staff: ['/request', '/meals', '/my-meal-box', '/orders', '/settings'],
-  admin: ['/vendors', '/available', '/request', '/vendor/meal-check-in', '/orders', '/settings'],
+  admin: ['/available', '/request', '/vendor/meal-check-in', '/orders', '/settings'],
   office_boy: [
-    '/vendors',
     '/request',
     '/meals',
     '/my-meal-box',
@@ -89,17 +86,11 @@ const navByRole = {
 };
 
 const labels = {
-  '/vendors':'Vendors',
   '/dashboard': 'Dashboard',
   '/daily-update': 'Daily Update',
   '/finance': 'Finance',
   '/available': "What's Available",
   '/admin': 'Admin',
-  '/vendor-finance': 'Vendor invoices',
-  '/vendor-payments': 'Vendor payments',
-  '/vendor-deliveries': 'Vendor deliveries',
-  '/vendor-admin': 'Vendor businesses',
-  '/vendor-schedule': 'Vendor allocation',
   '/reset-authenticator': 'Reset MFA',
   '/request': 'Cafeteria',
   '/meals': 'Meals',
@@ -109,14 +100,12 @@ const labels = {
   '/meal-token-dashboard': 'Meal Tokens',
   '/vendor/meal-check-in': 'Vendor Check-in',
   '/meal-attendance-report': 'Attendance Reports',
-  '/meal-token-reconciliation': 'Leftover Meal Tokens',
   '/orders': 'Orders',
   '/queue': 'Queue',
   '/bills': 'Bills',
   '/bills/approve': 'Verify Bills',
   '/reports': 'Insights',
   '/connections': 'Sync',
-  '/email-announcements': 'Email Announcements',
   '/manual-purchases': 'Purchases',
   '/settings': 'Settings',
 };
@@ -138,8 +127,8 @@ export default function Layout() {
   const links = profile ? navByRole[profile.role] || ['/request'] : [];
   const [wallet, setWallet] = useState(null);
   const [card, setCard] = useState(null);
-  const [uiTheme, setUiTheme] = useState('christmas');
-  const [bannerDismissed, setBannerDismissed] = useState(false);
+  const uiTheme = useUiTheme();
+  const [themeBusy, setThemeBusy] = useState(false);
   const [ticketOpen, setTicketOpen] = useState(false);
   const [exitBusy, setExitBusy] = useState(false);
   const hasCard = Boolean(card?.cafeteria_card_number || (card?.card_masked && !String(card.card_masked).includes('----')));
@@ -185,72 +174,24 @@ export default function Layout() {
     }).catch(() => {});
   }, [profile?.id]);
 
-  useEffect(() => {
-    const applyTheme = (theme) => {
-      const normalized = theme === 'christmas' ? 'christmas' : 'default';
-      setUiTheme(normalized);
-      if (normalized === 'christmas') {
-        document.documentElement.setAttribute('data-theme', 'christmas');
-      } else {
-        document.documentElement.removeAttribute('data-theme');
-      }
-    };
-
-    if (profile?.id) {
-      api.getUiTheme().then((d) => applyTheme(d?.theme)).catch(() => {});
+  async function toggleTheme() {
+    setThemeBusy(true);
+    try {
+      await saveUiTheme(uiTheme === 'christmas' ? 'default' : 'christmas');
+    } catch (e) {
+      alert(`Could not change the Christmas theme: ${e.message}`);
+    } finally {
+      setThemeBusy(false);
     }
-
-    const onThemeChange = (e) => applyTheme(e?.detail?.theme);
-    window.addEventListener('snackify:theme-change', onThemeChange);
-    return () => window.removeEventListener('snackify:theme-change', onThemeChange);
-  }, [profile?.id]);
-
-  const christmasLabel = (() => {
-    const now = new Date();
-    const xmas = new Date(now.getFullYear(), 11, 25);
-    const diffDays = Math.ceil((xmas - new Date(now.getFullYear(), now.getMonth(), now.getDate())) / 86400000);
-    if (diffDays === 0) return '🎅 Merry Christmas!';
-    if (diffDays > 0 && diffDays <= 30) return `🎁 ${diffDays}d to Christmas`;
-    return '🎄 Happy Holidays!';
-  })();
+  }
 
   return (
     <div className="min-h-screen flex flex-col">
       <ChristmasDecorations enabled={uiTheme === 'christmas'} />
-      <ImpersonationBanner />
-      {uiTheme === 'christmas' && !bannerDismissed && (
-        <div className="christmas-shimmer relative bg-gradient-to-r from-[#166534] via-[#b91c1c] to-[#166534] text-white text-xs sm:text-sm py-2 px-4 flex flex-wrap items-center justify-center gap-2 sm:gap-3 overflow-hidden">
-          <span
-            aria-hidden="true"
-            className="christmas-sleigh pointer-events-none absolute left-0 top-1/2 -translate-y-1/2 text-sm sm:text-base opacity-80"
-          >
-            🛷🦌✨
-          </span>
-          <div aria-hidden="true" className="hidden sm:flex items-center gap-2 mr-1">
-            <span className="christmas-light-dot h-2 w-2 rounded-full bg-amber-300 shadow-[0_0_6px_#fcd34d]" />
-            <span className="christmas-light-dot h-2 w-2 rounded-full bg-emerald-300 shadow-[0_0_6px_#6ee7b7]" />
-            <span className="christmas-light-dot h-2 w-2 rounded-full bg-rose-300 shadow-[0_0_6px_#fda4af]" />
-          </div>
-          <span className="relative z-10 rounded-full bg-white/15 px-2.5 py-0.5 text-[11px] font-bold">
-            {christmasLabel}
-          </span>
-          <span className="relative z-10">Season&apos;s Greetings from Applywizz Pantry! Check out Christmas Specials in Cafeteria.</span>
-          <div aria-hidden="true" className="hidden sm:flex items-center gap-2 ml-1">
-            <span className="christmas-light-dot h-2 w-2 rounded-full bg-rose-300 shadow-[0_0_6px_#fda4af]" />
-            <span className="christmas-light-dot h-2 w-2 rounded-full bg-emerald-300 shadow-[0_0_6px_#6ee7b7]" />
-            <span className="christmas-light-dot h-2 w-2 rounded-full bg-amber-300 shadow-[0_0_6px_#fcd34d]" />
-          </div>
-          <button
-            type="button"
-            onClick={() => setBannerDismissed(true)}
-            className="relative z-10 text-white/80 hover:text-white text-xs underline ml-2"
-            aria-label="Dismiss festive banner"
-          >
-            Dismiss
-          </button>
-        </div>
-      )}
-      <div className="sticky top-0 z-40">
+      {uiTheme !== 'christmas' && <ImpersonationBanner />}
+      <div className={uiTheme === 'christmas' ? 'sticky top-0 z-40' : undefined}>
+        {uiTheme === 'christmas' && <ImpersonationBanner />}
+        {uiTheme === 'christmas' && <ChristmasBanner />}
         <HeaderNavigation
           links={links}
           labels={labels}
@@ -265,6 +206,8 @@ export default function Layout() {
           onReview={openMealReview}
           onSignOut={isImpersonating ? handleExitUserView : handleHeaderSignOut}
           isChristmas={uiTheme === 'christmas'}
+          onToggleTheme={canManageUiTheme(profile) ? toggleTheme : undefined}
+          themeBusy={themeBusy}
         />
         <div className="relative w-full">
           <ChristmasStringLights enabled={uiTheme === 'christmas'} />
@@ -274,9 +217,20 @@ export default function Layout() {
       <main className="flex-1 mx-auto w-full max-w-7xl px-4 sm:px-6 py-6">
         <Outlet />
       </main>
-      <footer className="text-center text-xs text-slate-400 py-4">
+      <footer className={`text-center text-xs text-slate-400 ${uiTheme === 'christmas' ? 'pt-4 pb-28' : 'py-4'}`}>
         {uiTheme === 'christmas' ? '🎄 Applywizz Office Pantry · Happy Holidays ❄️' : 'Applywizz Office Pantry'}
+        {uiTheme === 'christmas' && (
+          <a href="/christmas/CREDITS.txt" target="_blank" rel="noreferrer" className="ml-2 underline">
+            Gift photo credits
+          </a>
+        )}
       </footer>
+      {uiTheme === 'christmas' && (
+        <div className="pointer-events-none fixed inset-x-0 bottom-0 z-30">
+          <div aria-hidden="true" className="absolute inset-x-0 bottom-0 h-3 bg-gradient-to-b from-white to-[#c7d7ee] shadow-[0_-1px_4px_rgba(30,58,95,0.25)]" />
+          <ChristmasScene height={92} smallHeight={64} start={0.05} />
+        </div>
+      )}
       <SupportTicketModal open={ticketOpen} onClose={() => setTicketOpen(false)} />
     </div>
   );

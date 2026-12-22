@@ -1773,13 +1773,20 @@ describe('Protected route auth middleware', () => {
       res.status(err.status || 500).json({ error: err.message || 'Internal error' });
     });
 
+    // Prefer a real Snackify JWT when jwtSession is present (AWS cutover WIP).
+    // On main without that module, middleware only calls getUser — any bearer string works with the mock.
+    let accessToken = 'valid-token';
     const previousSecret = process.env.JWT_SECRET;
     process.env.JWT_SECRET = 'test-only-snackify-auth-secret';
-    const { signAccessToken } = await import('../src/lib/jwtSession.js');
-    const accessToken = signAccessToken(
-      { id: 'uid-alice', email: 'alice@applywizz.ai', session_version: 0 },
-      { aal: 'aal1', sessionVersion: 0 }
-    );
+    try {
+      const { signAccessToken } = await import('../src/lib/jwtSession.js');
+      accessToken = signAccessToken(
+        { id: 'uid-alice', email: 'alice@applywizz.ai', session_version: 0 },
+        { aal: 'aal1', sessionVersion: 0 }
+      );
+    } catch {
+      // jwtSession not in this checkout
+    }
 
     const originalAuth = supabaseAdmin.auth;
     const originalFrom = supabaseAdmin.from;

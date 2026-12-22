@@ -1,6 +1,6 @@
 import { ChevronDown, Headphones, LogOut, Menu, MessageSquare, Settings, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import { Link, NavLink, useLocation } from 'react-router-dom';
+import { NavLink, useLocation } from 'react-router-dom';
 import SnackCoin from './SnackCoin.jsx';
 
 const GROUPS = [
@@ -18,8 +18,8 @@ const GROUPS = [
   },
   { name: 'Operations', paths: ['/orders', '/queue', '/available'] },
   { name: 'Finance', paths: ['/finance', '/bills', '/bills/approve', '/manual-purchases'] },
-  { name: 'Reports', paths: ['/daily-update', '/meal-attendance-report', '/meal-token-reconciliation', '/reports'] },
-  { name: 'Admin', paths: ['/admin', '/reset-authenticator', '/connections', '/email-announcements'] },
+  { name: 'Reports', paths: ['/daily-update', '/meal-attendance-report', '/reports'] },
+  { name: 'Admin', paths: ['/admin', '/reset-authenticator', '/connections'] },
 ];
 
 const navLinkClass = ({ isActive }) =>
@@ -39,6 +39,8 @@ export default function HeaderNavigation({
   onReview,
   onSignOut,
   isChristmas = false,
+  onToggleTheme,
+  themeBusy = false,
 }) {
   const location = useLocation();
   const root = useRef(null);
@@ -56,7 +58,7 @@ export default function HeaderNavigation({
   })).filter((group) => group.paths.length);
   const grouped = new Set(GROUPS.flatMap((group) => group.paths));
   const remaining = links.filter(
-    (path) => !grouped.has(path) && !['/dashboard', '/settings','/vendors'].includes(path)
+    (path) => !grouped.has(path) && !['/dashboard', '/settings'].includes(path)
   );
   if (remaining.length) groups.push({ name: 'More', paths: remaining });
   const activePath = links
@@ -124,8 +126,8 @@ export default function HeaderNavigation({
       onKeyDown={closeOnEscape}
       className={`relative z-40 border-b bg-white ${isChristmas ? 'border-red-200/80' : 'border-slate-200'}`}
     >
-      <div className="mx-auto flex min-h-16 max-w-7xl items-center justify-between gap-3 px-3 py-3 sm:gap-4 sm:px-6">
-        <Link to="/" aria-label="ApplyWizz home" className="flex shrink-0 items-center gap-2.5 rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand">
+      <div className="mx-auto flex min-h-16 max-w-7xl items-center justify-between gap-2 px-3 py-3 min-[400px]:gap-3 sm:gap-4 sm:px-6">
+        <div className="flex shrink-0 items-center gap-2.5">
           <div className="relative grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-brand text-lg font-bold text-white">
             A
             {isChristmas && (
@@ -134,13 +136,15 @@ export default function HeaderNavigation({
               </span>
             )}
           </div>
-          <span className="font-semibold tracking-tight text-slate-950 sm:hidden">
-            {isChristmas ? '🎄 Pantry' : 'Pantry'}
+          {/* Phones: the title and icons drop out step by step so the row never overflows */}
+          <span className="hidden font-semibold tracking-tight text-slate-950 min-[375px]:inline sm:hidden">
+            {isChristmas && <span className="hidden min-[430px]:inline">🎄 </span>}
+            Pantry
           </span>
           <span className="hidden whitespace-nowrap font-semibold tracking-tight text-slate-950 sm:block">
             {isChristmas ? '🎄 Applywizz Pantry' : 'Applywizz Pantry'}
           </span>
-        </Link>
+        </div>
 
         <nav aria-label="Main navigation" className="hidden items-center gap-1 xl:flex">
           {allowed.has('/dashboard') && (
@@ -154,7 +158,6 @@ export default function HeaderNavigation({
               Dashboard
             </NavLink>
           )}
-          {allowed.has('/vendors')&&<NavLink to="/vendors" end className={navLinkClass} onClick={()=>setMobileOpen(false)}>Vendors</NavLink>}
           {groups.map((group) => (
             <div key={group.name} className="relative">
               <button
@@ -200,7 +203,7 @@ export default function HeaderNavigation({
           ))}
         </nav>
 
-        <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+        <div className="flex shrink-0 items-center gap-1.5 min-[400px]:gap-2 sm:gap-3">
           {wallet?.balance != null && (
             <div
               role="status"
@@ -217,7 +220,7 @@ export default function HeaderNavigation({
               onClick={onReview}
               className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-brand px-3 py-2 text-sm font-bold text-white transition-colors hover:bg-brand/90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
             >
-              <MessageSquare size={16} aria-hidden="true" />
+              <MessageSquare size={16} aria-hidden="true" className="hidden min-[400px]:block" />
               <span className="hidden sm:inline">{alreadyReviewed ? 'View review' : 'Review'}</span>
               <span className="sm:hidden">{alreadyReviewed ? 'View' : 'Review'}</span>
             </button>
@@ -301,6 +304,22 @@ export default function HeaderNavigation({
                     Support
                   </button>
                 )}
+                {onToggleTheme && (
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={isChristmas}
+                    disabled={themeBusy}
+                    onClick={onToggleTheme}
+                    className="flex min-h-11 w-full items-center gap-2 rounded-lg px-3 text-left text-sm text-slate-600 hover:bg-slate-50 disabled:opacity-50"
+                  >
+                    <span aria-hidden="true" className="w-4 text-center leading-none">🎄</span>
+                    <span className="flex-1">Christmas theme</span>
+                    <span aria-hidden="true" className={`relative h-5 w-9 rounded-full transition-colors ${isChristmas ? 'bg-brand' : 'bg-slate-300'}`}>
+                      <span className={`absolute left-0.5 top-0.5 h-4 w-4 rounded-full bg-white shadow transition-transform ${isChristmas ? 'translate-x-4' : ''}`} />
+                    </span>
+                  </button>
+                )}
                 <div className="mt-1 border-t border-slate-100 pt-1">
                   <button
                     type="button"
@@ -353,7 +372,6 @@ export default function HeaderNavigation({
               Dashboard
             </NavLink>
           )}
-          {allowed.has('/vendors')&&<NavLink to="/vendors" end className={navLinkClass} onClick={()=>setMobileOpen(false)}>Vendors</NavLink>}
           {groups.map((group) => (
             <div key={group.name} className="border-b border-slate-100 last:border-0">
               <button

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useAuth } from '../hooks/useAuth.js';
 import { api } from '../lib/api.js';
+import { saveUiTheme, useUiTheme } from '../lib/uiTheme.js';
 
 const CATEGORY_EMOJI = {
   beverage: '☕',
@@ -268,7 +269,7 @@ export default function StaffView() {
     isSpecialOccasion: false, occasionTag: 'Christmas Special', maxPerUser: '',
     limitWindow: 'campaign', availableFrom: '', availableUntil: '',
   });
-  const [uiTheme, setUiTheme] = useState('default');
+  const uiTheme = useUiTheme();
   const [themeSaving, setThemeSaving] = useState(false);
   const [editingItem, setEditingItem] = useState(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -295,7 +296,7 @@ export default function StaffView() {
 
     if (isStaff) {
       // Load ALL cafeteria items including unavailable ones for stock mgmt
-      fetch('/api/cafeteria/items', {
+      fetch('/api/cafeteria/items?include_scheduled=true', {
         headers: { Authorization: `Bearer ${window.__supabaseSession?.access_token || ''}` },
       })
         .then((r) => r.json())
@@ -303,7 +304,7 @@ export default function StaffView() {
         .catch(() => {});
       // Use api method (already filters available=true, but that's fine for display)
       api
-        .cafeteriaItems()
+        .cafeteriaItems(true)
         .then((data) => { if (Array.isArray(data)) setCafItems(data); })
         .catch(() => {});
       api
@@ -311,16 +312,12 @@ export default function StaffView() {
         .then((data) => { if (Array.isArray(data)) setDiscountItems(data); })
         .catch(() => {});
     }
-    api.getUiTheme().then((d) => setUiTheme(d?.theme === 'christmas' ? 'christmas' : 'default')).catch(() => {});
   }, [isStaff]);
 
   async function handleToggleTheme(nextTheme) {
     setThemeSaving(true);
     try {
-      const res = await api.setUiTheme(nextTheme);
-      const active = res?.theme === 'christmas' ? 'christmas' : 'default';
-      setUiTheme(active);
-      window.dispatchEvent(new CustomEvent('snackify:theme-change', { detail: { theme: active } }));
+      await saveUiTheme(nextTheme);
     } catch (e) {
       alert(`Failed to update theme: ${e.message}`);
     } finally {
@@ -356,7 +353,6 @@ export default function StaffView() {
       setStockSaving((s) => ({ ...s, [item.id]: false }));
     }
   }
-
   async function handleResetItemQuotas(item) {
     if (!window.confirm(`Start a fresh booking round for "${item.item_name}"? Previous bookings will stay in history, and all employees can book again.`)) {
       return;

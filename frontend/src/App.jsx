@@ -73,7 +73,7 @@ function RoleHome() {
   useEffect(() => {
     if (!loading && session && !profile && !signingOut) {
       setSigningOut(true);
-      supabase.auth.signOut();
+      supabase.auth.signOut({ scope: 'local' });
     }
   }, [loading, session, profile, signingOut]);
 

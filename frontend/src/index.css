@@ -108,6 +108,20 @@ body {
     }
   }
 
+  /* Keep the greeting and the card below it clear of the hanging gift where
+     the content reaches under it (the gift is larger from 640px up) */
+  @media (max-width: 960px) {
+    [data-theme='christmas'] .christmas-gift-clear {
+      min-height: 6rem;
+      padding-right: 5rem;
+    }
+  }
+  @media (min-width: 640px) and (max-width: 960px) {
+    [data-theme='christmas'] .christmas-gift-clear {
+      min-height: 8.5rem;
+    }
+  }
+
   /* Christmas Animations */
   .christmas-snowflake {
     position: absolute;
@@ -132,13 +146,9 @@ body {
   }
 
   .christmas-bulb {
-    transform-box: fill-box;
-    transform-origin: center;
-    animation: christmasBulbGlow 2s ease-in-out infinite;
-  }
-
-  .christmas-sleigh {
-    animation: christmasSleighGlide 18s linear infinite;
+    will-change: opacity;
+    animation-timing-function: ease-in-out;
+    animation-iteration-count: infinite;
   }
 
   .christmas-shimmer {
@@ -187,33 +197,31 @@ body {
     }
   }
 
-  @keyframes christmasBulbGlow {
-    0%,
-    100% {
-      opacity: 1;
-      filter: drop-shadow(0 0 6px currentColor);
-    }
-    50% {
-      opacity: 0.5;
-      filter: drop-shadow(0 0 2px currentColor);
-    }
+  /* Uneven steps; each bulb gets a random pattern, speed and offset. */
+  @keyframes christmasBulbFlickerA {
+    0%, 100% { opacity: 1; }
+    18% { opacity: 0.35; }
+    31% { opacity: 0.85; }
+    52% { opacity: 0.1; }
+    70% { opacity: 1; }
+    84% { opacity: 0.55; }
   }
 
-  @keyframes christmasSleighGlide {
-    0% {
-      transform: translateX(-12vw);
-      opacity: 0;
-    }
-    10% {
-      opacity: 0.9;
-    }
-    90% {
-      opacity: 0.9;
-    }
-    100% {
-      transform: translateX(108vw);
-      opacity: 0;
-    }
+  @keyframes christmasBulbFlickerB {
+    0%, 100% { opacity: 0.15; }
+    22% { opacity: 1; }
+    45% { opacity: 0.6; }
+    58% { opacity: 1; }
+    79% { opacity: 0.3; }
+  }
+
+  @keyframes christmasBulbFlickerC {
+    0%, 100% { opacity: 0.7; }
+    12% { opacity: 1; }
+    38% { opacity: 0.95; }
+    49% { opacity: 0.2; }
+    63% { opacity: 0.45; }
+    81% { opacity: 1; }
   }
 
   @keyframes christmasShimmerSweep {
@@ -230,7 +238,6 @@ body {
     .christmas-snow-layer,
     .christmas-light-dot,
     .christmas-bulb,
-    .christmas-sleigh,
     .christmas-shimmer::after {
       animation: none !important;
     }

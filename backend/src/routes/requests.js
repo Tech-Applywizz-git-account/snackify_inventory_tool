@@ -990,6 +990,7 @@ router.post('/', async (req, res, next) => {
     }
 
     // Deduct stock for AI-parsed item
+    let parsedClaim = null;
     if (parsed.item) {
       try {
         const qty = parseInt(parsed.quantity, 10) || 1;
@@ -1009,13 +1010,14 @@ router.post('/', async (req, res, next) => {
           )
             breadType = 'Bread';
         }
-        await deductStockForRequest(
+        const deductedRow = await deductStockForRequest(
           req.user,
           parsed.item,
           qty,
           parsed.instruction || '',
           breadType
         );
+        if (deductedRow) parsedClaim = { itemRow: deductedRow, qty };
       } catch (err) {
         return res.status(400).json({ error: err.message });
       }
@@ -1071,6 +1073,9 @@ router.post('/', async (req, res, next) => {
       }
     }
     if (error) throw error;
+    if (parsedClaim) {
+      await recordSpecialItemClaims(supabaseAdmin, req.user.id, data.id, [parsedClaim]);
+    }
 
     const qty = parseInt(parsed.quantity, 10) || 1;
     const charged = await chargePlacedRequest(

@@ -16,7 +16,8 @@ import {
 const router = Router();
 
 // GET /api/cafeteria/theme — active UI theme ('default' | 'christmas')
-router.get('/theme', async (_req, res) => {
+// Also mounted publicly in server.js so the login page can read it.
+export async function getUiTheme(_req, res) {
   try {
     const { data, error } = await supabaseAdmin
       .from('app_settings')
@@ -29,7 +30,8 @@ router.get('/theme', async (_req, res) => {
   } catch {
     res.json({ theme: 'christmas' });
   }
-});
+}
+router.get('/theme', getUiTheme);
 
 // PATCH /api/cafeteria/theme — leadership/admin/facility_manager
 router.patch('/theme', requireRole('leadership', 'admin', 'facility_manager'), async (req, res, next) => {
@@ -333,31 +335,6 @@ router.patch(
         specialRow = await getItemSpecial(supabaseAdmin, req.params.id);
       }
       res.json(mergeSpecialMeta(itemData, specialRow));
-    } catch (e) {
-      next(e);
-    }
-  }
-);
-
-// DELETE /api/cafeteria/items/:id — leadership/admin/facility_manager
-router.delete(
-  '/items/:id',
-  requireRole('leadership', 'admin', 'facility_manager'),
-  async (req, res, next) => {
-    try {
-      const { id } = req.params;
-      await supabaseAdmin.from('token_items').delete().eq('cafeteria_item_id', id);
-      const { error } = await supabaseAdmin.from('cafeteria_items').delete().eq('id', id);
-      if (error) {
-        // Fallback to soft-hide if referenced by a foreign key
-        const { error: hideErr } = await supabaseAdmin
-          .from('cafeteria_items')
-          .update({ available: false, orderable: false, visible_to_employees: false })
-          .eq('id', id);
-        if (hideErr) throw hideErr;
-        return res.json({ ok: true, soft_deleted: true });
-      }
-      res.json({ ok: true });
     } catch (e) {
       next(e);
     }
