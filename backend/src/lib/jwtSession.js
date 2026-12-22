@@ -87,9 +87,14 @@ export async function rotateRefreshToken(raw, { queryFn = query } = {}) {
   );
   const existing = anyRows[0];
 
-  // Reuse detection: hash exists but already revoked
+  // Reuse detection: hash exists but already revoked.
+  // A just-rotated token can be replayed if the app reloads before the new
+  // session is stored. Keep the newer session during that short window.
   if (existing?.revoked_at) {
-    await revokeAllSessionsForUser(existing.user_id, { queryFn });
+    const revokedAgo = Date.now() - new Date(existing.revoked_at).getTime();
+    if (!Number.isFinite(revokedAgo) || revokedAgo > 20_000) {
+      await revokeAllSessionsForUser(existing.user_id, { queryFn });
+    }
     const err = new Error('Refresh token reuse detected');
     err.code = 'REFRESH_REUSE';
     err.status = 401;
@@ -122,7 +127,6 @@ export async function rotateRefreshToken(raw, { queryFn = query } = {}) {
     [existing.id]
   );
   if (!claimed[0]) {
-    await revokeAllSessionsForUser(existing.user_id, { queryFn });
     const err = new Error('Refresh token reuse detected');
     err.code = 'REFRESH_REUSE';
     err.status = 401;

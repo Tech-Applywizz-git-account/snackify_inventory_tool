@@ -46,7 +46,7 @@ const STATS = [
 export default function Login() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const { session, profile, profileLoading, loading: authLoading } = useAuth();
+  const { session, profile, profileLoading, loading: authLoading, aal, isImpersonating } = useAuth();
 
   const [step, setStep] = useState('email');
   const [email, setEmail] = useState('');
@@ -61,6 +61,18 @@ export default function Login() {
   const [vendorConfirmed, setVendorConfirmed] = useState(false);
 
   const submitting = useRef(false);
+
+  useEffect(() => {
+    if (authLoading || profileLoading) return;
+    const nativeVendorConfirmation = searchParams.get('vendor_confirmation') === '1';
+    const legacyVendorConfirmation = searchParams.get('vendor_confirmed') === '1';
+    if (nativeVendorConfirmation || legacyVendorConfirmation) return;
+    if (!session) return;
+    const vendorSession = profile?.role === 'vendor';
+    if (aal === 'aal2' || vendorSession || isImpersonating) {
+      navigate('/', { replace: true });
+    }
+  }, [aal, authLoading, isImpersonating, navigate, profile?.role, profileLoading, searchParams, session]);
 
   useEffect(() => {
     const nativeVendorConfirmation = searchParams.get('vendor_confirmation') === '1';

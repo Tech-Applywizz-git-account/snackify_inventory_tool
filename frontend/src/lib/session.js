@@ -177,6 +177,15 @@ async function doRefresh(startingRefreshToken) {
       });
       const body = await res.json().catch(() => ({}));
       if (!res.ok) {
+        const latest = read();
+        // A reload or second tab may already have stored the rotated session.
+        if (
+          latest?.refresh_token &&
+          latest.refresh_token !== startingRefreshToken &&
+          latest.access_token
+        ) {
+          return { data: { session: latest }, error: null };
+        }
         if (res.status === 400 || res.status === 401 || res.status === 403) {
           write(null);
         }
