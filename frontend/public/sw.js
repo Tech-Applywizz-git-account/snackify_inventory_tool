@@ -1,7 +1,7 @@
 // Applywizz Office Pantry — Service Worker
 // Handles background push notifications for office boy / staff
 // Bump this token whenever a deploy must refresh already-open apps.
-const SW_VERSION = '2026-12-21-boot-refresh';
+const SW_VERSION = '2026-12-22-keep-session';
 
 self.addEventListener('install', () => self.skipWaiting());
 

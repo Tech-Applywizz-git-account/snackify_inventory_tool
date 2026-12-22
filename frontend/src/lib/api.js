@@ -27,7 +27,7 @@ function signOutLocallyOnAuthFailure() {
     supabase.auth.signOut({ scope: 'local' }).catch(() => {});
     return;
   }
-  supabase.auth.signOut().catch(() => {});
+  supabase.auth.signOut({ scope: 'local' }).catch(() => {});
 }
 
 async function authHeader() {
