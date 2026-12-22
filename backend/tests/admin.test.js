@@ -498,7 +498,7 @@ describe('POST /api/admin/vendors/create', () => {
 
     assert.equal(result.status, 503);
     assert.match(result.body.error, /Microsoft Graph credentials/);
-    assert.match(result.body.error, /support@applywizz\.ai sender exists/);
+    assert.match(result.body.error, /noreply@applywizz\.ai sender exists/);
   });
 });
 
@@ -595,7 +595,7 @@ describe('getInviteRedirectUrl() — APP_PUBLIC_URL env var', () => {
     );
   });
 
-  it('falls back to localhost when APP_PUBLIC_URL is missing', () => {
+  it('uses the local URL when APP_PUBLIC_URL is missing', () => {
     delete process.env.APP_PUBLIC_URL;
     assert.equal(
       getInviteRedirectUrl(),

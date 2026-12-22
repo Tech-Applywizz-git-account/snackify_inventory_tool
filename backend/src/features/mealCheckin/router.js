@@ -1,3 +1,8 @@
+import {createMealScanRepository} from '../vendorPlatform/mealScanRepository.js';
+import {createMealScanService} from '../vendorPlatform/mealScanService.js';
+import {jwtSessionId} from '../vendorPlatform/nativeAuth.js';
+import {resolveLegacyOfficeScan} from './legacyOfficeScan.js';
+import {activeMealCheckinsTable} from './activeCheckins.js';
 import { Router } from 'express';
 import QRCode from 'qrcode';
 import { supabaseAdmin } from '../../lib/supabase.js';
@@ -101,6 +106,15 @@ router.get('/my-qr', async (req, res, next) => {
 router.post('/scan', requireRole(...CHECKIN_ROLES), async (req, res, next) => {
   try {
     const { token, date } = req.body || {};
+    if(process.env.VENDOR_MEAL_SCAN_SCHEMA_READY==='true'){
+      const compatibility=req.app.locals.vendorOfficeScanCompatibility;
+      const repo=compatibility?.repo??createMealScanRepository(supabaseAdmin);
+      const secret=mealQrSecret();
+      const service=compatibility?.service??createMealScanService({repo,config:{enabled:false,secret}});
+      const mapped=await resolveLegacyOfficeScan({repo,service,actor:req.user,session:jwtSessionId(req.jwt),
+        token,date,secret,key:req.get('Idempotency-Key')});
+      if(mapped)return res.status(mapped.status).json(mapped.body);
+    }
     const result = await registerMealCheckin({
       token,
       selectedDate: date,
@@ -197,6 +211,7 @@ router.post('/scan', requireRole(...CHECKIN_ROLES), async (req, res, next) => {
       employee: result.employee,
     });
   } catch (error) {
+    if(error.status)return res.status(error.status).json({code:error.code,error:error.message});
     next(error);
   }
 });
@@ -262,7 +277,7 @@ router.get(
     let checkins = [];
     if (bookingIds.length) {
       const { data, error: checkinError } = await supabaseAdmin
-        .from('meal_checkins')
+        .from(activeMealCheckinsTable())
         .select('meal_booking_id, meal_date, meal_choice, checked_in_at, checked_in_by')
         .eq('meal_date', mealDate)
         .in('meal_booking_id', bookingIds)

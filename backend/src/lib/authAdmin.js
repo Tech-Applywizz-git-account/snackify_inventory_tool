@@ -39,13 +39,13 @@ function mapUser(row) {
   };
 }
 
-async function getUserRowById(id) {
-  const { rows } = await query(`SELECT * FROM app_users WHERE id = $1 LIMIT 1`, [id]);
+async function getUserRowById(id, queryFn = query) {
+  const { rows } = await queryFn(`SELECT * FROM app_users WHERE id = $1 LIMIT 1`, [id]);
   return rows[0] || null;
 }
 
-async function getUserRowByEmail(email) {
-  const { rows } = await query(`SELECT * FROM app_users WHERE lower(email) = lower($1) LIMIT 1`, [
+async function getUserRowByEmail(email, queryFn = query) {
+  const { rows } = await queryFn(`SELECT * FROM app_users WHERE lower(email) = lower($1) LIMIT 1`, [
     email,
   ]);
   return rows[0] || null;
@@ -276,7 +276,7 @@ export const authAdmin = {
 };
 
 export const authAnon = {
-  async signInWithPassword({ email, password }) {
+  async signInWithPassword({ email, password, vendorSessionId = null }, { queryFn = query } = {}) {
     if (isLoginLocked(email)) {
       return {
         data: { session: null, user: null },
@@ -284,8 +284,9 @@ export const authAnon = {
       };
     }
 
-    const row = await getUserRowByEmail(email);
-    if (!row || row.banned) {
+    const row = await getUserRowByEmail(email, queryFn);
+    if (!row || row.banned || ((row.app_metadata?.vendor_platform === true) !== Boolean(vendorSessionId))
+        || (vendorSessionId && !row.email_confirmed)) {
       recordLoginFailure(email);
       return { data: { session: null, user: null }, error: { message: 'Invalid login credentials' } };
     }
@@ -299,9 +300,9 @@ export const authAnon = {
     // Do NOT mint MFA secrets on password login — that would replace migrated
     // Supabase TOTP secrets and force re-enrollment. Secrets are minted only
     // via explicit enroll / admin createUser / resetMfa.
-    await query(`UPDATE app_users SET last_sign_in_at = now() WHERE id = $1`, [row.id]);
-    const fresh = await getUserRowById(row.id);
-    const refresh = await issueRefreshToken(row.id, { aal: 'aal1' });
+    await queryFn(`UPDATE app_users SET last_sign_in_at = now() WHERE id = $1`, [row.id]);
+    const fresh = await getUserRowById(row.id, queryFn);
+    const refresh = await issueRefreshToken(row.id, { aal: 'aal1', vendorSessionId, queryFn });
     // Password alone → aal1; TOTP challenge upgrades to aal2
     const session = buildSession(mapUser(fresh), { aal: 'aal1', refreshToken: refresh });
     return { data: { session, user: session.user }, error: null };

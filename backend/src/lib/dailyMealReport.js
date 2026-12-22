@@ -1,3 +1,4 @@
+import {activeMealCheckinsTable} from '../features/mealCheckin/activeCheckins.js';
 import { isMealServiceClosed } from '../features/mealCheckin/service.js';
 import { GUEST_POOL } from './guestProfiles.js';
 import { displayName, profilesForShift } from './mealAttendanceReport.js';
@@ -138,7 +139,7 @@ export async function loadDailyMealReport(supabase, { date, shift, now }) {
     ),
     readAll(() =>
       supabase
-        .from('meal_checkins')
+        .from(activeMealCheckinsTable())
         .select('id, meal_booking_id, meal_date, checked_in_at')
         .eq('meal_date', date)
         .order('id')

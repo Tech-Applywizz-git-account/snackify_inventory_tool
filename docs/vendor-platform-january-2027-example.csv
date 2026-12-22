@@ -1,0 +1,73 @@
+meal_date,weekday,business,shift,choice,booked,extras,prepare,rate_paise,amount_paise,status
+2027-01-04,Monday,Everyday Kitchen,day / Lunch,veg,80,5,85,10000,850000,PROPOSED FICTIONAL DATA — not seeded
+2027-01-04,Monday,Everyday Kitchen,night / Dinner,veg,35,3,38,9000,342000,PROPOSED FICTIONAL DATA — not seeded
+2027-01-05,Tuesday,Everyday Kitchen,day / Lunch,veg,60,5,65,10000,650000,PROPOSED FICTIONAL DATA — not seeded
+2027-01-05,Tuesday,Everyday Kitchen,day / Lunch,egg,20,2,22,11000,242000,PROPOSED FICTIONAL DATA — not seeded
+2027-01-05,Tuesday,Everyday Kitchen,night / Dinner,veg,25,3,28,9000,252000,PROPOSED FICTIONAL DATA — not seeded
+2027-01-05,Tuesday,Everyday Kitchen,night / Dinner,egg,10,1,11,10000,110000,PROPOSED FICTIONAL DATA — not seeded
+2027-01-06,Wednesday,Non-veg Day Kitchen,day / Lunch,veg,55,5,60,10000,600000,PROPOSED FICTIONAL DATA — not seeded
+2027-01-06,Wednesday,Non-veg Day Kitchen,day / Lunch,non_veg,30,3,33,13000,429000,PROPOSED FICTIONAL DATA — not seeded
+2027-01-06,Wednesday,Non-veg Day Kitchen,night / Dinner,veg,20,3,23,9000,207000,PROPOSED FICTIONAL DATA — not seeded
+2027-01-06,Wednesday,Non-veg Day Kitchen,night / Dinner,non_veg,15,1,16,12000,192000,PROPOSED FICTIONAL DATA — not seeded
+2027-01-07,Thursday,Everyday Kitchen,day / Lunch,veg,65,5,70,10000,700000,PROPOSED FICTIONAL DATA — not seeded
+2027-01-07,Thursday,Everyday Kitchen,day / Lunch,egg,15,2,17,11000,187000,PROPOSED FICTIONAL DATA — not seeded
+2027-01-07,Thursday,Everyday Kitchen,night / Dinner,veg,30,3,33,9000,297000,PROPOSED FICTIONAL DATA — not seeded
+2027-01-07,Thursday,Everyday Kitchen,night / Dinner,egg,8,1,9,10000,90000,PROPOSED FICTIONAL DATA — not seeded
+2027-01-08,Friday,Non-veg Day Kitchen,day / Lunch,veg,50,5,55,10000,550000,PROPOSED FICTIONAL DATA — not seeded
+2027-01-08,Friday,Non-veg Day Kitchen,day / Lunch,non_veg,35,3,38,13000,494000,PROPOSED FICTIONAL DATA — not seeded
+2027-01-08,Friday,Non-veg Day Kitchen,night / Dinner,veg,22,3,25,9000,225000,PROPOSED FICTIONAL DATA — not seeded
+2027-01-08,Friday,Non-veg Day Kitchen,night / Dinner,non_veg,18,1,19,12000,228000,PROPOSED FICTIONAL DATA — not seeded
+2027-01-11,Monday,Everyday Kitchen,day / Lunch,veg,80,5,85,10000,850000,PROPOSED FICTIONAL DATA — not seeded
+2027-01-11,Monday,Everyday Kitchen,night / Dinner,veg,35,3,38,9000,342000,PROPOSED FICTIONAL DATA — not seeded
+2027-01-12,Tuesday,Everyday Kitchen,day / Lunch,veg,60,5,65,10000,650000,PROPOSED FICTIONAL DATA — not seeded
+2027-01-12,Tuesday,Everyday Kitchen,day / Lunch,egg,20,2,22,11000,242000,PROPOSED FICTIONAL DATA — not seeded
+2027-01-12,Tuesday,Everyday Kitchen,night / Dinner,veg,25,3,28,9000,252000,PROPOSED FICTIONAL DATA — not seeded
+2027-01-12,Tuesday,Everyday Kitchen,night / Dinner,egg,10,1,11,10000,110000,PROPOSED FICTIONAL DATA — not seeded
+2027-01-13,Wednesday,Non-veg Day Kitchen,day / Lunch,veg,55,5,60,10000,600000,PROPOSED FICTIONAL DATA — not seeded
+2027-01-13,Wednesday,Non-veg Day Kitchen,day / Lunch,non_veg,30,3,33,13000,429000,PROPOSED FICTIONAL DATA — not seeded
+2027-01-13,Wednesday,Non-veg Day Kitchen,night / Dinner,veg,20,3,23,9000,207000,PROPOSED FICTIONAL DATA — not seeded
+2027-01-13,Wednesday,Non-veg Day Kitchen,night / Dinner,non_veg,15,1,16,12000,192000,PROPOSED FICTIONAL DATA — not seeded
+2027-01-14,Thursday,Everyday Kitchen,day / Lunch,veg,65,5,70,10000,700000,PROPOSED FICTIONAL DATA — not seeded
+2027-01-14,Thursday,Everyday Kitchen,day / Lunch,egg,15,2,17,11000,187000,PROPOSED FICTIONAL DATA — not seeded
+2027-01-14,Thursday,Everyday Kitchen,night / Dinner,veg,30,3,33,9000,297000,PROPOSED FICTIONAL DATA — not seeded
+2027-01-14,Thursday,Everyday Kitchen,night / Dinner,egg,8,1,9,10000,90000,PROPOSED FICTIONAL DATA — not seeded
+2027-01-15,Friday,Non-veg Day Kitchen,day / Lunch,veg,50,5,55,10000,550000,PROPOSED FICTIONAL DATA — not seeded
+2027-01-15,Friday,Non-veg Day Kitchen,day / Lunch,non_veg,35,3,38,13000,494000,PROPOSED FICTIONAL DATA — not seeded
+2027-01-15,Friday,Non-veg Day Kitchen,night / Dinner,veg,22,3,25,9000,225000,PROPOSED FICTIONAL DATA — not seeded
+2027-01-15,Friday,Non-veg Day Kitchen,night / Dinner,non_veg,18,1,19,12000,228000,PROPOSED FICTIONAL DATA — not seeded
+2027-01-18,Monday,Everyday Kitchen,day / Lunch,veg,80,5,85,10000,850000,PROPOSED FICTIONAL DATA — not seeded
+2027-01-18,Monday,Everyday Kitchen,night / Dinner,veg,35,3,38,9000,342000,PROPOSED FICTIONAL DATA — not seeded
+2027-01-19,Tuesday,Everyday Kitchen,day / Lunch,veg,60,5,65,10000,650000,PROPOSED FICTIONAL DATA — not seeded
+2027-01-19,Tuesday,Everyday Kitchen,day / Lunch,egg,20,2,22,11000,242000,PROPOSED FICTIONAL DATA — not seeded
+2027-01-19,Tuesday,Everyday Kitchen,night / Dinner,veg,25,3,28,9000,252000,PROPOSED FICTIONAL DATA — not seeded
+2027-01-19,Tuesday,Everyday Kitchen,night / Dinner,egg,10,1,11,10000,110000,PROPOSED FICTIONAL DATA — not seeded
+2027-01-20,Wednesday,Non-veg Day Kitchen,day / Lunch,veg,55,5,60,10000,600000,PROPOSED FICTIONAL DATA — not seeded
+2027-01-20,Wednesday,Non-veg Day Kitchen,day / Lunch,non_veg,30,3,33,13000,429000,PROPOSED FICTIONAL DATA — not seeded
+2027-01-20,Wednesday,Non-veg Day Kitchen,night / Dinner,veg,20,3,23,9000,207000,PROPOSED FICTIONAL DATA — not seeded
+2027-01-20,Wednesday,Non-veg Day Kitchen,night / Dinner,non_veg,15,1,16,12000,192000,PROPOSED FICTIONAL DATA — not seeded
+2027-01-21,Thursday,Everyday Kitchen,day / Lunch,veg,65,5,70,10000,700000,PROPOSED FICTIONAL DATA — not seeded
+2027-01-21,Thursday,Everyday Kitchen,day / Lunch,egg,15,2,17,11000,187000,PROPOSED FICTIONAL DATA — not seeded
+2027-01-21,Thursday,Everyday Kitchen,night / Dinner,veg,30,3,33,9000,297000,PROPOSED FICTIONAL DATA — not seeded
+2027-01-21,Thursday,Everyday Kitchen,night / Dinner,egg,8,1,9,10000,90000,PROPOSED FICTIONAL DATA — not seeded
+2027-01-22,Friday,Non-veg Day Kitchen,day / Lunch,veg,50,5,55,10000,550000,PROPOSED FICTIONAL DATA — not seeded
+2027-01-22,Friday,Non-veg Day Kitchen,day / Lunch,non_veg,35,3,38,13000,494000,PROPOSED FICTIONAL DATA — not seeded
+2027-01-22,Friday,Non-veg Day Kitchen,night / Dinner,veg,22,3,25,9000,225000,PROPOSED FICTIONAL DATA — not seeded
+2027-01-22,Friday,Non-veg Day Kitchen,night / Dinner,non_veg,18,1,19,12000,228000,PROPOSED FICTIONAL DATA — not seeded
+2027-01-25,Monday,Everyday Kitchen,day / Lunch,veg,80,5,85,10000,850000,PROPOSED FICTIONAL DATA — not seeded
+2027-01-25,Monday,Everyday Kitchen,night / Dinner,veg,35,3,38,9000,342000,PROPOSED FICTIONAL DATA — not seeded
+2027-01-26,Tuesday,Everyday Kitchen,day / Lunch,veg,60,5,65,10000,650000,PROPOSED FICTIONAL DATA — not seeded
+2027-01-26,Tuesday,Everyday Kitchen,day / Lunch,egg,20,2,22,11000,242000,PROPOSED FICTIONAL DATA — not seeded
+2027-01-26,Tuesday,Everyday Kitchen,night / Dinner,veg,25,3,28,9000,252000,PROPOSED FICTIONAL DATA — not seeded
+2027-01-26,Tuesday,Everyday Kitchen,night / Dinner,egg,10,1,11,10000,110000,PROPOSED FICTIONAL DATA — not seeded
+2027-01-27,Wednesday,Non-veg Day Kitchen,day / Lunch,veg,55,5,60,10000,600000,PROPOSED FICTIONAL DATA — not seeded
+2027-01-27,Wednesday,Non-veg Day Kitchen,day / Lunch,non_veg,30,3,33,13000,429000,PROPOSED FICTIONAL DATA — not seeded
+2027-01-27,Wednesday,Non-veg Day Kitchen,night / Dinner,veg,20,3,23,9000,207000,PROPOSED FICTIONAL DATA — not seeded
+2027-01-27,Wednesday,Non-veg Day Kitchen,night / Dinner,non_veg,15,1,16,12000,192000,PROPOSED FICTIONAL DATA — not seeded
+2027-01-28,Thursday,Everyday Kitchen,day / Lunch,veg,65,5,70,10000,700000,PROPOSED FICTIONAL DATA — not seeded
+2027-01-28,Thursday,Everyday Kitchen,day / Lunch,egg,15,2,17,11000,187000,PROPOSED FICTIONAL DATA — not seeded
+2027-01-28,Thursday,Everyday Kitchen,night / Dinner,veg,30,3,33,9000,297000,PROPOSED FICTIONAL DATA — not seeded
+2027-01-28,Thursday,Everyday Kitchen,night / Dinner,egg,8,1,9,10000,90000,PROPOSED FICTIONAL DATA — not seeded
+2027-01-29,Friday,Non-veg Day Kitchen,day / Lunch,veg,50,5,55,10000,550000,PROPOSED FICTIONAL DATA — not seeded
+2027-01-29,Friday,Non-veg Day Kitchen,day / Lunch,non_veg,35,3,38,13000,494000,PROPOSED FICTIONAL DATA — not seeded
+2027-01-29,Friday,Non-veg Day Kitchen,night / Dinner,veg,22,3,25,9000,225000,PROPOSED FICTIONAL DATA — not seeded
+2027-01-29,Friday,Non-veg Day Kitchen,night / Dinner,non_veg,18,1,19,12000,228000,PROPOSED FICTIONAL DATA — not seeded

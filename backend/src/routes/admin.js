@@ -1,3 +1,4 @@
+import {activeMealCheckinsTable} from '../features/mealCheckin/activeCheckins.js';
 import { Router } from 'express';
 import { createDailyMealReportRouter } from './dailyMealReport.js';
 import { createAdminMealBookingsRouter } from './adminMealBookings.js';
@@ -20,6 +21,8 @@ import {
 } from '../lib/mealAttendanceReport.js';
 import { isMealDate, isMealServiceClosed } from '../features/mealCheckin/service.js';
 import { getCabinName } from './cron.js';
+import { createAdminAnnouncementsRouter } from './adminAnnouncements.js';
+import { createMealTokenReconciliationRouter } from './mealTokenReconciliation.js';
 import { getBlockedMealDateError, isBlockedMealDate } from '../lib/blockedMealDates.js';
 import {
   DEFAULT_RECEIPT_DESIGN,
@@ -320,7 +323,7 @@ export function createAdminRouter(overrides = {}) {
       return {
         status: 503,
         message:
-          'Vendor account setup could not send the onboarding email. Check Microsoft Graph credentials, that the support@applywizz.ai sender exists, and that it has Mail.Send permission.',
+          'Vendor account setup could not send the onboarding email. Check Microsoft Graph credentials, that the noreply@applywizz.ai sender exists, and that it has Mail.Send permission.',
       };
     }
     if (error.vendorStep === 'building the confirmation link') {
@@ -338,6 +341,8 @@ export function createAdminRouter(overrides = {}) {
   // Every admin route is leadership-only.
   router.use(requireRole('leadership'));
   router.use('/daily-meal-report', createDailyMealReportRouter({ supabase: d.supabaseAdmin }));
+  router.use('/email-announcements', createAdminAnnouncementsRouter({ supabase: d.supabaseAdmin }));
+  router.use('/meal-token-reconciliation', createMealTokenReconciliationRouter({ supabase: d.supabaseAdmin }));
   router.use('/meal-bookings', createAdminMealBookingsRouter({ supabase: d.supabaseAdmin }));
 
   router.get('/meal-settings', async (_req, res, next) => {
@@ -835,7 +840,7 @@ export function createAdminRouter(overrides = {}) {
       }
       for (let offset = 0; ; offset += pageSize) {
         const { data, error } = await d.supabaseAdmin
-          .from('meal_checkins')
+          .from(activeMealCheckinsTable())
           .select('meal_booking_id, meal_date, meal_choice, checked_in_at')
           .gte('meal_date', fromDate)
           .lte('meal_date', toDate)

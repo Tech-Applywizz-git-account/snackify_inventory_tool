@@ -39,6 +39,10 @@ const CABIN_PRINT_ORDER = [
   { name: 'Anusha Cabin', abbr: 'ANU', delayMinutes: 6 },
   { name: 'Marketing Cabin', abbr: 'MKT', delayMinutes: 8 },
   { name: 'Resume Cabin', abbr: 'RES', delayMinutes: 10 },
+  // New cabins retain the existing 12-minute fallback batch timing.
+  { name: 'Mardhavan Cabin', abbr: 'MARDHA', delayMinutes: 12 },
+  { name: 'Lokesh Cabin', abbr: 'LOKESH', delayMinutes: 12 },
+  { name: 'Yeshwanth Cabin', abbr: 'YESHWA', delayMinutes: 12 },
 ];
 
 // Exported so mealPrint.js can use the same cabin list

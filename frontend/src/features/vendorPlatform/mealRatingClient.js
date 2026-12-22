@@ -1,0 +1,1 @@
+export function createMealRatingClient(request){return {mealRatings:async filters=>(await request('/api/vendor-platform/meal-ratings?'+new URLSearchParams(Object.entries(filters).filter(([,value])=>value!==null&&value!==undefined&&value!=='')))).data};}

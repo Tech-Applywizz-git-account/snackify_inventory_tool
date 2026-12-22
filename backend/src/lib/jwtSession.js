@@ -10,7 +10,10 @@ function secret() {
   return getSecret('JWT_SECRET');
 }
 
-export function signAccessToken(user, { aal = 'aal1', sessionVersion, scope = null } = {}) {
+export function signAccessToken(
+  user,
+  { aal = 'aal1', sessionVersion, scope = null, sessionId = null } = {}
+) {
   const sv = Number(
     sessionVersion != null
       ? sessionVersion
@@ -26,6 +29,7 @@ export function signAccessToken(user, { aal = 'aal1', sessionVersion, scope = nu
     role: 'authenticated',
   };
   if (scope) claims.scope = scope;
+  if (sessionId) claims.session_id = sessionId;
   return jwt.sign(claims, secret(), { expiresIn: ACCESS_TTL, issuer: 'snackify' });
 }
 
@@ -42,9 +46,10 @@ function hashToken(token) {
  */
 export async function issueRefreshToken(
   userId,
-  { userAgent = null, aal = 'aal1', scope = null, queryFn = query } = {}
+  { userAgent = null, aal = 'aal1', scope = null, vendorSessionId = null, queryFn = query } = {}
 ) {
   const jti = crypto.randomBytes(24).toString('base64url');
+  const rowId = crypto.randomUUID();
   const expiresAt = new Date(Date.now() + REFRESH_TTL_DAYS * 24 * 60 * 60 * 1000);
   const raw = jwt.sign(
     {
@@ -53,6 +58,7 @@ export async function issueRefreshToken(
       aal,
       scope: scope || undefined,
       jti,
+      session_id: vendorSessionId || rowId,
     },
     secret(),
     {
@@ -62,11 +68,19 @@ export async function issueRefreshToken(
     }
   );
   const tokenHash = hashToken(raw);
-  await queryFn(
-    `INSERT INTO auth_sessions (user_id, token_hash, expires_at, user_agent)
-     VALUES ($1, $2, $3, $4)`,
-    [userId, tokenHash, expiresAt.toISOString(), userAgent]
-  );
+  if (vendorSessionId) {
+    await queryFn(
+      `INSERT INTO auth_sessions (id, user_id, token_hash, expires_at, user_agent, vendor_session_id, aal, scope)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+      [rowId, userId, tokenHash, expiresAt.toISOString(), userAgent, vendorSessionId, aal, scope]
+    );
+  } else {
+    await queryFn(
+      `INSERT INTO auth_sessions (user_id, token_hash, expires_at, user_agent, id, aal, scope)
+       VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+      [userId, tokenHash, expiresAt.toISOString(), userAgent, rowId, aal, scope]
+    );
+  }
   return raw;
 }
 
@@ -119,6 +133,21 @@ export async function rotateRefreshToken(raw, { queryFn = query } = {}) {
     if (String(existing.user_id) !== String(payload.sub)) return null;
   }
 
+  if (existing.vendor_session_id) {
+    const { rows } = await queryFn(
+      `SELECT 1 FROM public.vendor_operations o
+       JOIN public.vendor_memberships m ON m.id = o.access_member_id
+       JOIN public.vendors v ON v.id = m.vendor_id
+       JOIN public.profiles p ON p.id = m.profile_id
+       WHERE o.kind = 'session' AND o.native_session_id = $1
+         AND m.profile_id = $2 AND o.session_generation = m.generation
+         AND o.expires_at > now() AND m.active AND v.active AND p.active
+         AND m.credential_state = 'ready'`,
+      [existing.vendor_session_id, existing.user_id]
+    );
+    if (!rows.length) return null;
+  }
+
   // Atomically claim & revoke the current refresh token so concurrent requests cannot double-rotate
   const { rows: claimed } = await queryFn(
     `UPDATE auth_sessions SET revoked_at = now()
@@ -141,7 +170,12 @@ export async function rotateRefreshToken(raw, { queryFn = query } = {}) {
       ? 'aal2'
       : 'aal1';
   const scope = isLegacyOpaque ? existing.scope || null : payload.scope || null;
-  const next = await issueRefreshToken(existing.user_id, { aal, scope, queryFn });
+  const next = await issueRefreshToken(existing.user_id, {
+    aal,
+    scope,
+    vendorSessionId: existing.vendor_session_id || null,
+    queryFn,
+  });
   return { userId: existing.user_id, refreshToken: next, aal, scope };
 }
 
@@ -164,10 +198,12 @@ export async function revokeAllSessionsForUser(userId, { queryFn = query } = {})
 }
 
 export function buildSession(user, { aal = 'aal1', refreshToken = null, scope = null } = {}) {
+  const sessionId = refreshToken ? jwt.decode(refreshToken)?.session_id : null;
   const access_token = signAccessToken(user, {
     aal,
     sessionVersion: user.session_version ?? 0,
     scope,
+    sessionId,
   });
   return {
     access_token,
@@ -179,7 +215,9 @@ export function buildSession(user, { aal = 'aal1', refreshToken = null, scope = 
       email: user.email,
       app_metadata: user.app_metadata || {},
       user_metadata: user.user_metadata || {},
-      email_confirmed_at: user.email_confirmed ? user.updated_at || user.created_at : null,
+      email_confirmed_at:
+        user.email_confirmed_at ||
+        (user.email_confirmed ? user.updated_at || user.created_at : null),
     },
   };
 }

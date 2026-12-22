@@ -7,7 +7,7 @@ import { supabase } from '../lib/supabase.js';
  *  Never throws — a failed subscription must never block the login flow. */
 async function tryAutoSubscribePush(session) {
   try {
-    if (!isPushSupported()) return;
+    if (session?.user?.app_metadata?.vendor_platform === true || !isPushSupported()) return;
     if (Notification.permission === 'denied') return;
     await subscribeToPush(session.access_token);
   } catch (_) {
@@ -58,6 +58,8 @@ function useAuthValue() {
 
   useEffect(() => {
     let cancelled = false;
+    let generation = 0;
+    let loadedProfileId = null;
 
     // Safety timeout — never stay loading forever
     const safetyTimer = setTimeout(() => {
@@ -75,11 +77,11 @@ function useAuthValue() {
     }
 
     async function bootstrap() {
-      console.log('[useAuth] bootstrap start');
+      const version = generation;
       try {
         const { data, error } = await supabase.auth.getSession();
         console.log('[useAuth] getSession done, session?', !!data?.session, error?.message || '');
-        if (cancelled) return;
+        if (cancelled || version !== generation) return;
 
         const sess = data?.session || null;
         setSession(sess);
@@ -89,7 +91,7 @@ function useAuthValue() {
         if (sess && userId) {
           console.log('[useAuth] session exists, checking AAL + profile');
           checkAal(sess);
-          await loadProfile(userId);
+          await loadProfile(userId, version);
         } else {
           setProfileLoading(false);
         }
@@ -97,7 +99,8 @@ function useAuthValue() {
         console.error('[useAuth] bootstrap error:', e);
       } finally {
         bootstrapped.current = true;
-        if (!cancelled) {
+        if (!cancelled && version === generation) {
+          setProfileLoading(false);
           console.log('[useAuth] setting loading=false');
           setProfileLoading(false);
           setLoading(false);
@@ -105,7 +108,8 @@ function useAuthValue() {
       }
     }
 
-    async function loadProfile(userId) {
+    async function loadProfile(userId, version) {
+      let missingProfile = false;
       for (let i = 0; i < 3; i++) {
         let { data, error } = await supabase
           .from('profiles')
@@ -119,31 +123,53 @@ function useAuthValue() {
             .eq('id', userId)
             .maybeSingle();
           data = retry.data ? { ...retry.data, meals_blocked: false } : null;
+          error = retry.error;
         }
         if (data) {
-          if (!cancelled) setProfile({ ...data, meals_blocked: Boolean(data.meals_blocked) });
+          if (!cancelled && version === generation) {
+            loadedProfileId = userId;
+            setProfile({ ...data, meals_blocked: Boolean(data.meals_blocked) });
+          }
           return;
         }
+        if (!error) missingProfile = true;
         if (i < 2) await new Promise((r) => setTimeout(r, 1200));
       }
-      if (!cancelled) setProfile(null);
+      if (!cancelled && version === generation && (missingProfile || loadedProfileId !== userId)) {
+        loadedProfileId = null;
+        setProfile(null);
+      }
     }
 
     bootstrap();
 
-    const { data: sub } = supabase.auth.onAuthStateChange(async (_event, newSession) => {
-      console.log('[useAuth] onAuthStateChange:', _event, !!newSession);
+    const { data: sub } = supabase.auth.onAuthStateChange((_event, newSession) => {
+      if (cancelled) return;
+      const version = ++generation;
+      setLoading(false);
       const userId = readUserIdFromSession(newSession);
+      const sameProfile = Boolean(userId && loadedProfileId === userId);
+      if (!sameProfile) {
+        loadedProfileId = null;
+        setProfile(null);
+      }
       if (newSession && userId) {
         const jwtAal = readAalFromSession(newSession) || 'aal1';
         setAal(jwtAal);
         setSession(newSession);
         syncImpersonation(newSession);
-        setProfileLoading(true);
-        loadProfile(userId).finally(() => {
-          if (!cancelled) setProfileLoading(false);
-        });
-        if (jwtAal === 'aal2') tryAutoSubscribePush(newSession);
+        setProfileLoading(!sameProfile);
+        // Supabase can emit SIGNED_IN again when the tab regains focus.
+        // Refresh the profile without unmounting the current page.
+        setTimeout(() => {
+          if (cancelled || version !== generation) return;
+          loadProfile(userId, version)
+            .catch((error) => console.error('[useAuth] Could not refresh profile:', error))
+            .finally(() => {
+              if (!cancelled && version === generation) setProfileLoading(false);
+            });
+          if (jwtAal === 'aal2') tryAutoSubscribePush(newSession);
+        }, 0);
       } else {
         setSession(null);
         setProfile(null);

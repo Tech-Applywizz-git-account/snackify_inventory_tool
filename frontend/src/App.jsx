@@ -1,5 +1,8 @@
+import {VendorNavigationProvider} from './features/vendorPlatform/VendorNavigationProvider.jsx';
 import { lazy, Suspense, useEffect, useState } from 'react';
-import { Navigate, Route, Routes } from 'react-router-dom';
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import { AccessChooser, AppEntry, VendorRecovery, EmployeeEntry } from './features/vendorPlatform/Entry.jsx';
+import { vendorClient } from './features/vendorPlatform/client.js';
 import InactivityLock from './components/InactivityLock.jsx';
 import Layout from './components/Layout.jsx';
 import MealReviewGate from './components/MealReviewPopup.jsx';
@@ -20,6 +23,8 @@ import LiveTrackingPage from './pages/LiveTracking.jsx';
 import LoginPage from './pages/Login.jsx';
 import GuestPage from './pages/Guest.jsx';
 import ManualPurchasesPage from './pages/ManualPurchases.jsx';
+import EmailAnnouncements from './pages/EmailAnnouncements.jsx';
+import MealTokenReconciliation from './pages/MealTokenReconciliation.jsx';
 import MealAttendanceReportPage from './pages/MealAttendanceReport.jsx';
 import MealBookingPage from './pages/MealBooking.jsx';
 import MealHistoryPage from './pages/MealHistory.jsx';
@@ -33,12 +38,18 @@ import PreferencesPage from './pages/Preferences.jsx';
 import RequestQueuePage from './pages/RequestQueue.jsx';
 import StaffViewPage from './pages/StaffView.jsx';
 
+const VendorV2WorkspacePage = lazy(() => import('./features/vendorPlatform/v2/WorkspacePages.jsx'));
+const VendorV2StaffPage = lazy(() => import('./features/vendorPlatform/v2/Pages.jsx'));
+const VendorLoginPage = lazy(() => import('./features/vendorPlatform/Pages.jsx').then(m => ({ default: m.VendorLoginPage })));
+const VendorAcceptPage = lazy(() => import('./features/vendorPlatform/Pages.jsx').then(m => ({ default: m.VendorAcceptPage })));
+
 const VendorMealCheckinPage = lazy(() => import('./features/mealCheckin/VendorMealCheckinPage.jsx'));
 
 function Protected({ children, allow, allowAal1Roles = [] }) {
   const { session, profile, profileLoading, loading, aal, isImpersonating } = useAuth();
   if (loading) return <div className="p-8 text-slate-500">Loading...</div>;
   if (!session) return <Navigate to="/login" replace />;
+  if (session.user.app_metadata?.vendor_platform === true) return <Navigate to="/vendor" replace />;
   if (profileLoading) return <div className="p-8 text-slate-500">Loading...</div>;
   // Require MFA (AAL2). Leadership must complete TOTP — password alone is not enough.
   // Impersonation / vendor / guest may use allowAal1Roles.
@@ -77,11 +88,11 @@ function RoleHome() {
 
   const roleHome = {
     leadership: '/dashboard',
-    finance: '/dashboard',
+    finance: '/vendors',
     facility_manager: '/dashboard',
     office_boy: '/queue',
     staff: '/request',
-    vendor: '/vendor/meal-check-in',
+    vendor: session.user.app_metadata?.vendor_platform === true ? '/vendor' : '/vendor/meal-check-in',
   };
   return <Navigate to={roleHome[profile.role] || '/request'} replace />;
 }
@@ -93,11 +104,12 @@ function RoleHome() {
  */
 function OnboardingGate({ children }) {
   const { session, profile, loading: authLoading, isImpersonating } = useAuth();
+  const userId = session?.user.id;
   const [checking, setChecking] = useState(true);
   const [needsSetup, setNeedsSetup] = useState(false);
 
   useEffect(() => {
-    if (authLoading || !session || profile?.role === 'vendor' || isImpersonating) {
+    if (authLoading || !userId || profile?.role === 'vendor' || isImpersonating) {
       setChecking(false);
       setNeedsSetup(false);
       return;
@@ -108,7 +120,7 @@ function OnboardingGate({ children }) {
         const { data } = await supabase
           .from('employee_cafeteria_preferences')
           .select('onboarding_completed')
-          .eq('user_id', session.user.id)
+          .eq('user_id', userId)
           .maybeSingle();
 
         // Show onboarding if row is missing OR onboarding_completed is false/null
@@ -122,7 +134,7 @@ function OnboardingGate({ children }) {
     }
 
     check();
-  }, [session, profile?.role, authLoading, isImpersonating]);
+  }, [userId, profile?.role, authLoading, isImpersonating]);
 
   if (authLoading || checking) {
     return (
@@ -139,12 +151,50 @@ function OnboardingGate({ children }) {
   return children;
 }
 
+function VendorWorkspaceRedirect({path}) {
+  const {pathname, search, hash} = useLocation();
+  const target = path || pathname.slice('/v2'.length);
+  return <Navigate to={(target && !target.startsWith('//') ? target : '/') + search + hash} replace />;
+}
+
 export default function App() {
+  const vendorWorkspace = <Suspense fallback={<p>Loading workspace…</p>}><VendorV2WorkspacePage /></Suspense>;
   return (
-    <AuthProvider>
+    <AuthProvider><VendorNavigationProvider>
       <Routes>
+      <Route path="/v2/*" element={<VendorWorkspaceRedirect/>}/>
+      <Route path="/vendor/staff-home" element={<Suspense fallback={<p>Loading staff work…</p>}><VendorV2StaffPage/></Suspense>}/>
+      <Route path="/" element={<AppEntry employeeHome={<Protected><RoleHome/></Protected>}/>}/>
+      <Route path="/vendor/forgot-password" element={<VendorRecovery client={vendorClient}/>}/>
+      <Route path="/vendor/recover" element={<VendorRecovery client={vendorClient} reset/>}/>
+      <Route path="/access" element={<AccessChooser/>}/>
       <Route path="/confirm/:tokenHash" element={<ConfirmVendorPage />} />
-      <Route path="/login" element={<LoginPage />} />
+      <Route path="/vendor/staff/:staffId/access" element={vendorWorkspace}/>
+      <Route path="/vendor/scan-comparison" element={vendorWorkspace}/>
+      <Route path="/vendor-office/scan-comparison" element={vendorWorkspace}/>
+      <Route path="/vendor/scan" element={vendorWorkspace}/>
+      <Route path="/vendor-office/scan" element={vendorWorkspace}/>
+      <Route path="/vendor/services/:serviceId/scan" element={vendorWorkspace}/>
+      <Route path="/vendor-office/services/:serviceId/scan" element={vendorWorkspace}/>
+      <Route path="/vendor/assigned-services" element={vendorWorkspace}/>
+      <Route path="/vendor/staff" element={vendorWorkspace}/>
+      <Route path="/vendor/change-password" element={vendorWorkspace}/>
+      <Route path="/vendor/invoices" element={vendorWorkspace}/>
+      <Route path="/vendor/meal-ratings" element={vendorWorkspace}/>
+      <Route path="/vendor/statement" element={vendorWorkspace}/>
+      <Route path="/vendors" element={vendorWorkspace}/>
+      <Route path="/vendor-payments" element={vendorWorkspace}/>
+      <Route path="/vendor-finance" element={vendorWorkspace}/>
+      <Route path="/vendor-deliveries" element={vendorWorkspace}/>
+      <Route path="/vendor-operations" element={vendorWorkspace}/>
+      <Route path="/vendor-weekly" element={vendorWorkspace}/>
+      <Route path="/vendor-schedule" element={<VendorWorkspaceRedirect path="/vendor-weekly"/>}/>
+      <Route path="/vendor/services" element={vendorWorkspace}/>
+      <Route path="/vendor/login" element={<Suspense fallback={<div className="p-8">Loading Vendor access…</div>}><VendorLoginPage /></Suspense>} />
+      <Route path="/vendor/accept" element={<Suspense fallback={<div className="p-8">Loading invitation…</div>}><VendorAcceptPage /></Suspense>} />
+      <Route path="/vendor" element={vendorWorkspace} />
+      <Route path="/vendor-admin" element={vendorWorkspace} />
+      <Route path="/login" element={<EmployeeEntry><LoginPage /></EmployeeEntry>} />
       <Route path="/guest" element={<GuestPage />} />
       <Route path="/guest/track/:id" element={<LiveTrackingPage />} />
       <Route
@@ -178,7 +228,7 @@ export default function App() {
           </Protected>
         }
       >
-        <Route index element={<RoleHome />} />
+
         <Route
           path="/dashboard"
           element={
@@ -199,6 +249,10 @@ export default function App() {
         <Route path="/request" element={<CafeteriaPage />} />
         <Route path="/track/:id" element={<LiveTrackingPage />} />
         <Route path="/meals" element={<MealBookingPage />} />
+        <Route
+          path="/meal-token-reconciliation"
+          element={<Protected allow={['leadership']}><MealTokenReconciliation /></Protected>}
+        />
         <Route path="/meal-history" element={<MealHistoryPage />} />
         <Route path="/my-meal-box" element={<MyMealBoxPage />} />
         <Route
@@ -292,6 +346,10 @@ export default function App() {
           }
         />
         <Route
+          path="/email-announcements"
+          element={<Protected allow={['leadership']}><EmailAnnouncements /></Protected>}
+        />
+        <Route
           path="/connections"
           element={
             <Protected allow={['leadership']}>
@@ -309,6 +367,6 @@ export default function App() {
         />
       </Route>
       </Routes>
-    </AuthProvider>
+    </VendorNavigationProvider></AuthProvider>
   );
 }

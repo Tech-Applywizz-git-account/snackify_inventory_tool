@@ -652,6 +652,10 @@ export default function MealBooking() {
       return;
     }
     const existing = getBookingForDate(dateStr);
+    if (existing?.restriction_source_date) {
+      setToast({ message: 'Meal booking is unavailable for this date.', type: 'error' });
+      return;
+    }
     if (existing && existing.onion_slices) {
       setOnionSlices(existing.onion_slices);
     } else {
@@ -908,7 +912,9 @@ export default function MealBooking() {
             const isPast = dateMidnightIST < today;
             const isToday = dateMidnightIST.getTime() === today.getTime();
             const isSelected = selectedDate === dateStr;
-            const bStatus = mealsBlocked
+            const bStatus = b?.restriction_source_date
+              ? { canBook: false, canSkip: false, reason: 'meal_date_restricted' }
+              : mealsBlocked
               ? { canBook: false, canSkip: false, reason: 'meals_blocked' }
               : userPrefsLoading
                 ? { canBook: false, canSkip: false, reason: 'loading' }
@@ -999,7 +1005,9 @@ export default function MealBooking() {
             const dow = dateObj.getDay();
             const dayOpts = DAY_OPTIONS[dow] || [];
             const isPast = dateObj < today;
-            const bStatus = mealsBlocked
+            const bStatus = b?.restriction_source_date
+              ? { canBook: false, canSkip: false, reason: 'meal_date_restricted' }
+              : mealsBlocked
               ? { canBook: false, canSkip: false, reason: 'meals_blocked' }
               : userPrefsLoading
                 ? { canBook: false, canSkip: false, reason: 'loading' }
@@ -1007,6 +1015,10 @@ export default function MealBooking() {
             const canBook = bStatus.canBook;
             const canSkip = bStatus.canSkip;
             const isBookable = canBook || canSkip;
+
+            if (bStatus.reason === 'meal_date_restricted') {
+              return <p className="rounded-xl border bg-slate-50 p-4">Meal skipped. Booking is unavailable for this date.</p>;
+            }
 
             // Past dates (and morning "today") — view only
             if (isPast || bStatus.reason === 'past') {

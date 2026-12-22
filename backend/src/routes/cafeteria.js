@@ -247,7 +247,7 @@ router.patch(
   requireRole('office_boy', 'facility_manager', 'leadership', 'admin'),
   async (req, res, next) => {
     try {
-      const isLeadership = ['leadership'].includes(req.user.role);
+      const isLeadership = ['leadership', 'admin'].includes(req.user.role);
       // Non-leadership can only update stock fields
       const stockOnly = ['stock_today', 'stock_note', 'stock_servings'];
       const fullAllowed = [
@@ -358,6 +358,31 @@ router.post(
         quota_reset_at: new Date().toISOString(),
       });
       res.json(mergeSpecialMeta(itemData, specialRow));
+    } catch (e) {
+      next(e);
+    }
+  }
+);
+
+// DELETE /api/cafeteria/items/:id — leadership/admin/facility_manager
+router.delete(
+  '/items/:id',
+  requireRole('leadership', 'admin', 'facility_manager'),
+  async (req, res, next) => {
+    try {
+      const { id } = req.params;
+      await supabaseAdmin.from('token_items').delete().eq('cafeteria_item_id', id);
+      const { error } = await supabaseAdmin.from('cafeteria_items').delete().eq('id', id);
+      if (error) {
+        // Fallback to soft-hide if referenced by a foreign key
+        const { error: hideErr } = await supabaseAdmin
+          .from('cafeteria_items')
+          .update({ available: false, orderable: false, visible_to_employees: false })
+          .eq('id', id);
+        if (hideErr) throw hideErr;
+        return res.json({ ok: true, soft_deleted: true });
+      }
+      res.json({ ok: true });
     } catch (e) {
       next(e);
     }

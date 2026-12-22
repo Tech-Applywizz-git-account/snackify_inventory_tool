@@ -1,0 +1,7 @@
+import {test,expect} from '@playwright/test';
+import {serviceStaffFixture} from './helpers/serviceStaffFixture.js';
+test('owner feedback entry follows company delivery confirmation',async({page,request})=>{
+ const f=await serviceStaffFixture(request),session=await(await request.post('/api/auth/vendor-platform/login',{data:{identifier:f.email,password:f.password}})).json();session.user=(await(await request.get('/__local/session',{headers:{Authorization:'Bearer '+session.access_token}})).json()).user;await page.addInitScript(s=>localStorage.setItem('vendor-app-integration-session',JSON.stringify(s)),session);let delivered=false;
+ await page.route('**/api/vendor-platform/workspace?*',async route=>{const response=await route.fetch(),body=await response.json();body.data.services=body.data.services.map(s=>({...s,response:'accepted',preparation:'dispatched',delivery:delivered?'delivered':'pending',scan_ready:false}));await route.fulfill({response,json:body});});
+ await page.goto('/app/vendor?date='+f.date);await expect(page.getByRole('heading',{name:'Lunch',exact:true})).toBeVisible();await expect(page.getByRole('link',{name:'View feedback',exact:true})).toHaveCount(0);delivered=true;await page.reload();await expect(page.getByRole('link',{name:'View feedback',exact:true})).toBeVisible();await expect(page.getByText('Delivered',{exact:true})).toHaveCount(2);await page.getByRole('link',{name:'View feedback',exact:true}).click();await expect(page).toHaveURL(new RegExp('/app/vendor/meal-ratings.*from='+f.date+'&to='+f.date));
+});

@@ -18,6 +18,18 @@ frontend/tests/*.spec.js
 frontend/tests/test-credentials.json
 frontend/tests/screenshots/
 
+# Local review material and walkthrough scripts
+/docs/assets/
+/docs/review-snapshots/
+/docs/superpowers/plans/
+/docs/superpowers/specs/
+/frontend/scripts/verifyJanuaryPreview.mjs
+/frontend/scripts/verifyMyWorkPreview.mjs
+
+# Superseded SQL draft. Keep the applied production scripts.
+/docs/rollout-runs/2026-12-14/nine-table-rehearsal/production-install-candidate.sql
+/docs/rollout-runs/2026-12-14/nine-table-rehearsal/production-install-candidate.sha256
+
 
 # Print agent — local secrets and runtime files (do not commit)
 print-agent/.env
@@ -35,3 +47,13 @@ rtk-template/
 
 # DB dump artifacts
 aws/tmp/
+
+# Local vendor preview / rehearsal artifacts
+/backend/local/
+/frontend/local/
+/frontend/january.html
+/frontend/vendor-app.html
+/frontend/vite.vendor-local.config.js
+/frontend/vendor-compact.playwright.config.js
+/frontend/vendor-v2.playwright.config.js
+/docs/rollout-runs/

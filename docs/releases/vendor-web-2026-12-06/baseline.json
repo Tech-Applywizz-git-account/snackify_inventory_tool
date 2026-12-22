@@ -1,0 +1,3710 @@
+{
+  "baseline_id": "vendor-web-2026-12-06-1e8645e876c8",
+  "created_on": "2026-12-06",
+  "status": "FROZEN_LOCAL_CANDIDATE_NOT_APPROVED_TO_APPLY",
+  "git_branch": "sk-kodam",
+  "git_base_head": "450f4b6f44b4fa04755404d99024dc557d322a34",
+  "git_dirty": true,
+  "git_head_does_not_identify_uncommitted_feature": true,
+  "commit_tag_deploy_or_database_change_performed": false,
+  "source_manifest_sha256": "1e8645e876c850cb2dfbafceed77c74366701b672cc1c2882222b0bde71d50ce",
+  "capture": {
+    "directories": [
+      "backend/src",
+      "backend/tests",
+      "backend/local",
+      "backend/scripts",
+      "frontend/src",
+      "frontend/public",
+      "frontend/local",
+      "frontend/tests/vendor-platform",
+      "api"
+    ],
+    "individual_files": [
+      ".gitignore",
+      "README.md",
+      "backend/package-lock.json",
+      "backend/package.json",
+      "backend/vercel.json",
+      "biome.json",
+      "docs/superpowers/plans/2026-11-20-vendor-platform.md",
+      "docs/superpowers/plans/2026-11-23-vendor-count-email.md",
+      "docs/superpowers/plans/2026-11-24-vendor-invoices.md",
+      "docs/superpowers/plans/2026-11-24-vendor-navigation.md",
+      "docs/superpowers/plans/2026-11-24-vendor-payments.md",
+      "docs/superpowers/plans/2026-11-24-vendor-staff-meal-scanning.md",
+      "docs/superpowers/plans/2026-11-25-vendor-workflow-revision.md",
+      "docs/superpowers/plans/2026-12-01-service-staff-assignment.md",
+      "docs/superpowers/plans/2026-12-01-staff-service-checkin.md",
+      "docs/superpowers/plans/2026-12-02-automatic-count-release.md",
+      "docs/superpowers/plans/2026-12-06-vendor-production-rollout.md",
+      "docs/superpowers/specs/2026-11-20-vendor-platform-design.md",
+      "docs/superpowers/specs/2026-11-23-vendor-platform-review-checklist.md",
+      "docs/superpowers/specs/2026-11-24-vendor-staff-meal-scanning.md",
+      "docs/superpowers/specs/2026-11-25-vendor-workflow-revision.md",
+      "docs/superpowers/specs/2026-12-01-service-staff-assignment.md",
+      "docs/superpowers/specs/2026-12-01-staff-service-checkin.md",
+      "docs/superpowers/specs/2026-12-02-automatic-count-release.md",
+      "docs/vendor-login-owner-staff-selector.md",
+      "docs/vendor-login-ui.md",
+      "docs/vendor-platform-approved-workflow.md",
+      "docs/vendor-platform-auth-spike.md",
+      "docs/vendor-platform-database-compatibility-review.md",
+      "docs/vendor-platform-database-next-steps.md",
+      "docs/vendor-platform-database-package.md",
+      "docs/vendor-platform-database-remaining-check.sql",
+      "docs/vendor-platform-guest-compatibility.md",
+      "docs/vendor-platform-handle-new-user.sql",
+      "docs/vendor-platform-installation-checklist.md",
+      "docs/vendor-platform-issue-log.md",
+      "docs/vendor-platform-local-preview-guide.md",
+      "docs/vendor-platform-m5-stage-1.md",
+      "docs/vendor-platform-migration-impact.md",
+      "docs/vendor-platform-migration-inventory.json",
+      "docs/vendor-platform-migration-inventory.sha256",
+      "docs/vendor-platform-milestone-1.md",
+      "docs/vendor-platform-milestone-2.md",
+      "docs/vendor-platform-milestone-3.md",
+      "docs/vendor-platform-milestone-4.md",
+      "docs/vendor-platform-milestone-5.md",
+      "docs/vendor-platform-milestone-6.md",
+      "docs/vendor-platform-milestone-7.md",
+      "docs/vendor-platform-milestone-8.md",
+      "docs/vendor-platform-milestone-9.md",
+      "docs/vendor-platform-navigation.md",
+      "docs/vendor-platform-production-preflight.sql",
+      "docs/vendor-platform-revision-milestone-1.md",
+      "docs/vendor-platform-revision-milestone-2.md",
+      "docs/vendor-platform-revision-milestone-3.md",
+      "docs/vendor-platform-revision-milestone-4.md",
+      "docs/vendor-platform-revision-milestone-5.md",
+      "docs/vendor-platform-rollout.md",
+      "docs/vendor-platform-service-staff.md",
+      "docs/vendor-platform-staff-checkin.md",
+      "docs/vendor-platform-staff-milestone-1.md",
+      "docs/vendor-platform-staff-milestone-2.md",
+      "docs/vendor-platform-staff-milestone-3.md",
+      "docs/vendor-platform-staff-milestone-4.md",
+      "docs/vendor-platform-staff-roadmap.md",
+      "docs/vendor-platform-web-e2e-checklist.md",
+      "frontend/index.html",
+      "frontend/package-lock.json",
+      "frontend/package.json",
+      "frontend/postcss.config.js",
+      "frontend/tailwind.config.js",
+      "frontend/tests/login-layout.test.mjs",
+      "frontend/vendor-app.html",
+      "frontend/vendor-local.html",
+      "frontend/vendor-platform.playwright.config.js",
+      "frontend/vercel.json",
+      "frontend/vite.config.js",
+      "frontend/vite.vendor-local.config.js",
+      "package-lock.json",
+      "supabase/migrations/0001_init_schema.sql",
+      "supabase/migrations/0002_auth_policy.sql",
+      "supabase/migrations/0003_ai_summaries.sql",
+      "supabase/migrations/0004_requests.sql",
+      "supabase/migrations/0005_facility_management_core.sql",
+      "supabase/migrations/0006_advanced_ai_hospitality.sql",
+      "supabase/migrations/0007_self_learning_ai_brain.sql",
+      "supabase/migrations/0008_staff_inventory_lockdown.sql",
+      "supabase/migrations/0009_email_otp_profile_fix.sql",
+      "supabase/migrations/0010_fix_cafeteria_prefs_and_status_enum.sql",
+      "supabase/migrations/0011_fix_view_and_cron.sql",
+      "supabase/migrations/0012_meal_box_system.sql",
+      "supabase/migrations/0013_manual_purchases.sql",
+      "supabase/migrations/0014_purchase_confirmation.sql",
+      "supabase/migrations/0015_add_tone_to_view.sql",
+      "supabase/migrations/0016_add_order_number.sql",
+      "supabase/migrations/0017_enforce_unique_meal_booking.sql",
+      "supabase/migrations/0018_configure_sandwich_spread_items.sql",
+      "supabase/migrations/0019_add_daily_usage_and_cover.sql",
+      "supabase/migrations/0020_cover_threshold_3days.sql",
+      "supabase/migrations/0022_product_forecasts.sql",
+      "supabase/migrations/0023_stock_takes.sql",
+      "supabase/migrations/0024_product_conversion_master.sql",
+      "supabase/migrations/0026_enrollment_otps.sql",
+      "supabase/migrations/0027_auth_enrollment_transactions.sql",
+      "supabase/migrations/0028_auth_login_transactions.sql",
+      "supabase/migrations/0029_profiles_active_status.sql",
+      "supabase/migrations/0030_mix_fruit_jam_hide_raw_inventory.sql",
+      "supabase/migrations/0031_mfa_reset_logs.sql",
+      "supabase/migrations/0032_add_onion_slices_to_meal_bookings.sql",
+      "supabase/migrations/0033_add_food_to_request_category.sql",
+      "supabase/migrations/0034_meal_booking_reminder_cron.sql",
+      "supabase/migrations/0035_meal_booking_reminder_final_cron.sql",
+      "supabase/migrations/0036_meal_booking_night_report_cron.sql",
+      "supabase/migrations/0037_add_office_supplies_categories.sql",
+      "supabase/migrations/0038_meal_skip_reminder_cron.sql",
+      "supabase/migrations/0039_meal_booking_confirmation_cron.sql",
+      "supabase/migrations/0040_sync_cabin_cron.sql",
+      "supabase/migrations/0041_guest_meal_columns.sql",
+      "supabase/migrations/0041_meal_booking_night_shift_report_cron.sql",
+      "supabase/migrations/0042_token_items_and_usage.sql",
+      "supabase/migrations/0043_cafeteria_card_number.sql",
+      "supabase/migrations/0044_cafeteria_card_style.sql",
+      "supabase/migrations/0045_preferred_name_self_edit.sql",
+      "supabase/migrations/0045_token_price_db_only.sql",
+      "supabase/migrations/0046_cafeteria_card_alnum.sql",
+      "supabase/migrations/0046_token_item_water.sql",
+      "supabase/migrations/0047_coin_prices_grant_and_one_meal.sql",
+      "supabase/migrations/0048_meal_reviews.sql",
+      "supabase/migrations/0049_pantry_item_fields_and_seed.sql",
+      "supabase/migrations/0050_cleanup_duplicate_avocado_salsa.sql",
+      "supabase/migrations/0051_daily_consumption_report_recipients.sql",
+      "supabase/migrations/0052_meal_confirmation_delivery_tracking.sql",
+      "supabase/migrations/0053_mail_recipients.sql",
+      "supabase/migrations/0054_meal_checkins.sql",
+      "supabase/migrations/0055_meal_service_menus.sql",
+      "supabase/migrations/0056_add_vendor_role.sql",
+      "supabase/migrations/0057_allow_vendor_email_domains.sql",
+      "supabase/migrations/0058_vendor_pending_invitations.sql",
+      "supabase/migrations/0059_profiles_meals_blocked.sql",
+      "supabase/migrations/0060_admin_meal_skip.sql",
+      "supabase/migrations/0061_vendor_business_memberships.sql",
+      "supabase/migrations/0062_vendor_service_allocation.sql",
+      "supabase/migrations/0064_vendor_owner_fulfilment.sql",
+      "supabase/migrations/0065_vendor_operations_delivery.sql",
+      "supabase/migrations/0066_vendor_count_email.sql",
+      "supabase/migrations/0067_vendor_owner_session_security.sql",
+      "supabase/migrations/0068_vendor_invoices.sql",
+      "supabase/migrations/0069_vendor_payments.sql",
+      "supabase/migrations/0070_vendor_staff_access.sql",
+      "supabase/migrations/0071_vendor_staff_assignments.sql",
+      "supabase/migrations/0072_vendor_meal_scan_sides.sql",
+      "supabase/migrations/0073_vendor_scan_reporting.sql",
+      "supabase/migrations/0074_vendor_weekly_lifecycle.sql",
+      "supabase/migrations/0075_vendor_role_workspaces.sql",
+      "supabase/migrations/0076_vendor_service_staff_read.sql",
+      "supabase/migrations/0077_vendor_automatic_release.sql",
+      "supabase/migrations/0078_vendor_staff_service_checkin.sql",
+      "vercel.json"
+    ],
+    "excluded_components": [
+      "node_modules",
+      "dist",
+      "test-results",
+      "playwright-report",
+      "coverage",
+      "__pycache__",
+      ".git",
+      ".DS_Store"
+    ],
+    "excluded_prefixes": [
+      "backend/src/scripts"
+    ],
+    "excluded_other": [
+      ".env*",
+      "*.log",
+      "*.pyc",
+      "backend/spikes",
+      "docs/assets",
+      "generated frontend/dist",
+      "private uploads/photos",
+      "credentials and provider configuration",
+      "mobile repository"
+    ]
+  },
+  "verification": {
+    "backend_tests_passed": 443,
+    "web_tests_passed": 57,
+    "build": "PASS",
+    "migration_reference_checksums_passed": 78,
+    "application_candidate_count": 17,
+    "read_only_queries": "PGlite before/after17 candidates and READ ONLY transaction; native not verified"
+  },
+  "application_order": [
+    {
+      "order": 1,
+      "file": "supabase/migrations/0061_vendor_business_memberships.sql",
+      "sha256": "d804d9bdffb5e4d0f7484dca9eea292c1b768fe8d5b65ae06f871705c5afc957",
+      "remote_state": "NOT_ATTESTED_NOT_APPLIED_BY_AGENT"
+    },
+    {
+      "order": 2,
+      "file": "supabase/migrations/0062_vendor_service_allocation.sql",
+      "sha256": "cee4d269ab32a93fad5010becd95c64d00d2ffa4e7eb062fa50cd6700b257190",
+      "remote_state": "NOT_ATTESTED_NOT_APPLIED_BY_AGENT"
+    },
+    {
+      "order": 3,
+      "file": "supabase/migrations/0064_vendor_owner_fulfilment.sql",
+      "sha256": "46508458295b330ad44bdbb5e4625266bad19725f611f3e44ef076d848fe1284",
+      "remote_state": "NOT_ATTESTED_NOT_APPLIED_BY_AGENT"
+    },
+    {
+      "order": 4,
+      "file": "supabase/migrations/0065_vendor_operations_delivery.sql",
+      "sha256": "cebe11b46986c7e7b09da011f7e18282bd4b2313664bbcd524d37caea7557128",
+      "remote_state": "NOT_ATTESTED_NOT_APPLIED_BY_AGENT"
+    },
+    {
+      "order": 5,
+      "file": "supabase/migrations/0066_vendor_count_email.sql",
+      "sha256": "9b89e361aaa86377bc86bf8eda435ab988c31474d655df949292202b64b4ac91",
+      "remote_state": "NOT_ATTESTED_NOT_APPLIED_BY_AGENT"
+    },
+    {
+      "order": 6,
+      "file": "supabase/migrations/0067_vendor_owner_session_security.sql",
+      "sha256": "ff50d3ddb192e67454746cbaf3b672583f0e750d8868e37427c32021f2bd789f",
+      "remote_state": "NOT_ATTESTED_NOT_APPLIED_BY_AGENT"
+    },
+    {
+      "order": 7,
+      "file": "supabase/migrations/0068_vendor_invoices.sql",
+      "sha256": "9d2c4ac73dcdeca5cc831a0c12114caa329e8e2879a06bfb25d02353d58746e9",
+      "remote_state": "NOT_ATTESTED_NOT_APPLIED_BY_AGENT"
+    },
+    {
+      "order": 8,
+      "file": "supabase/migrations/0069_vendor_payments.sql",
+      "sha256": "f55d45044e9df000823234b796baffdd408afb869e987b1e33c93d6491376e5d",
+      "remote_state": "NOT_ATTESTED_NOT_APPLIED_BY_AGENT"
+    },
+    {
+      "order": 9,
+      "file": "supabase/migrations/0070_vendor_staff_access.sql",
+      "sha256": "ee38974b0c958c53abe4f15201dd4acb985f52730181a033ab2d995670f3d4e3",
+      "remote_state": "NOT_ATTESTED_NOT_APPLIED_BY_AGENT"
+    },
+    {
+      "order": 10,
+      "file": "supabase/migrations/0071_vendor_staff_assignments.sql",
+      "sha256": "ab1ade843d22c59a2bdb2d50a865aebd8af9497dbef91f02288d152189557e32",
+      "remote_state": "NOT_ATTESTED_NOT_APPLIED_BY_AGENT"
+    },
+    {
+      "order": 11,
+      "file": "supabase/migrations/0072_vendor_meal_scan_sides.sql",
+      "sha256": "d34cfffa422f1c64c686c95344bb1e7a2198f00ec852b7f7d625d7a27ea3f67c",
+      "remote_state": "NOT_ATTESTED_NOT_APPLIED_BY_AGENT"
+    },
+    {
+      "order": 12,
+      "file": "supabase/migrations/0073_vendor_scan_reporting.sql",
+      "sha256": "0ad5c76840f33c65694062053f2a4417fbb59f9e638558ba0e673d6e86f62272",
+      "remote_state": "NOT_ATTESTED_NOT_APPLIED_BY_AGENT"
+    },
+    {
+      "order": 13,
+      "file": "supabase/migrations/0074_vendor_weekly_lifecycle.sql",
+      "sha256": "f0f5a8769a224337c79ae65073e291b5a302a9493ae067658f34a4a17570c51b",
+      "remote_state": "NOT_ATTESTED_NOT_APPLIED_BY_AGENT"
+    },
+    {
+      "order": 14,
+      "file": "supabase/migrations/0075_vendor_role_workspaces.sql",
+      "sha256": "0f79b11761340aa60556c87b8401998921ac9296fe1ca95c30ad2414a558fb8b",
+      "remote_state": "NOT_ATTESTED_NOT_APPLIED_BY_AGENT"
+    },
+    {
+      "order": 15,
+      "file": "supabase/migrations/0076_vendor_service_staff_read.sql",
+      "sha256": "5bf9e16cb4441be81f0e4dccc613d3f2549b381bb8abcd66938d25e29142506a",
+      "remote_state": "NOT_ATTESTED_NOT_APPLIED_BY_AGENT"
+    },
+    {
+      "order": 16,
+      "file": "supabase/migrations/0077_vendor_automatic_release.sql",
+      "sha256": "e5f77b573b9d6f55db0f9caed3d4ef16315f706349e835656e0144f70f7296b3",
+      "remote_state": "NOT_ATTESTED_NOT_APPLIED_BY_AGENT"
+    },
+    {
+      "order": 17,
+      "file": "supabase/migrations/0078_vendor_staff_service_checkin.sql",
+      "sha256": "0da8be025839473f025499b4f973a227e6b067721ca719eaca7245b5efacf05e",
+      "remote_state": "NOT_ATTESTED_NOT_APPLIED_BY_AGENT"
+    }
+  ],
+  "files": [
+    {
+      "path": ".gitignore",
+      "sha256": "71878c607e9231f7e95f87683152b4ac0f921723b4e96ac89f21df0f4fd5d432",
+      "bytes": 598,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "README.md",
+      "sha256": "975a3b69bd9f56166ae197ea4d765f7e39b6611fd556b2256ed7f3a971361aa5",
+      "bytes": 20021,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "api/cron/meal-booking-night-shift-report.js",
+      "sha256": "b62d86c7def3e5a89b1e044e69f7f0b5d78356a4354e4a40034859cbbd335650",
+      "bytes": 2520,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "api/cron/schedule-night-meal-print.js",
+      "sha256": "ddc3211b06dd53370eb0bb09fd138abb95cda2db831b0ef6810bfd61ba4e73da",
+      "bytes": 2547,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "api/monthly-token-grant.js",
+      "sha256": "062aafb437de1bacb67f7bbc99c50576946d56ef014d405c7a287d07a8e8460f",
+      "bytes": 2557,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "backend/local/reviewInvoicePdf.mjs",
+      "sha256": "c8bfd8351aeeacf86298c3857fb9bde6baca82d5bc03a67349dec61de2f7f541",
+      "bytes": 966,
+      "mode": 420,
+      "classification": "local_review_only_not_production_entry"
+    },
+    {
+      "path": "backend/local/seedAutomaticReleaseDemo.mjs",
+      "sha256": "890306b1e05ea78dafc2075e895f3d41e2b6a6d82f76318a16e25271cde2f843",
+      "bytes": 2850,
+      "mode": 420,
+      "classification": "local_review_only_not_production_entry"
+    },
+    {
+      "path": "backend/local/seedScanComparisonDemo.mjs",
+      "sha256": "795e212e48f05037d037c3a841d5f52a7e92ff1ce6c4bd4065956cd633767ae7",
+      "bytes": 2361,
+      "mode": 420,
+      "classification": "local_review_only_not_production_entry"
+    },
+    {
+      "path": "backend/local/seedStaffCheckinDemo.mjs",
+      "sha256": "2837ae1c07896ba2d28a675118d5570cc93c53971436a64c6b616cff60f39e09",
+      "bytes": 2125,
+      "mode": 420,
+      "classification": "local_review_only_not_production_entry"
+    },
+    {
+      "path": "backend/local/seedStaffScanningDemo.mjs",
+      "sha256": "25a1fef02e9f881d6e6ed6c1e6b7999c3723761ad7929f44945f9c6585da6d01",
+      "bytes": 3713,
+      "mode": 420,
+      "classification": "local_review_only_not_production_entry"
+    },
+    {
+      "path": "backend/local/seedWebReviewDemo.mjs",
+      "sha256": "16a5707b74b233b3f75e893019df2920a53b1e07341846f947481fa69f9e4783",
+      "bytes": 5802,
+      "mode": 420,
+      "classification": "local_review_only_not_production_entry"
+    },
+    {
+      "path": "backend/local/seedWeeklyDefaultsDemo.mjs",
+      "sha256": "95c2b3e8c451970a0b354b8b76b3b1ebf198c6fac3d8290ffdc4857513b467d2",
+      "bytes": 2773,
+      "mode": 420,
+      "classification": "local_review_only_not_production_entry"
+    },
+    {
+      "path": "backend/local/vendor-milestone.mjs",
+      "sha256": "77813709777d85c89cbbb5af197e0006e5ddcb479bc6cc9009582307b3102d2d",
+      "bytes": 20705,
+      "mode": 420,
+      "classification": "local_review_only_not_production_entry"
+    },
+    {
+      "path": "backend/local/vendorOperationsStore.mjs",
+      "sha256": "2ca869bd7dcf5035209a6074461b57d38fc3eb8da9ecb2f48ef7fec5d305993d",
+      "bytes": 7704,
+      "mode": 420,
+      "classification": "local_review_only_not_production_entry"
+    },
+    {
+      "path": "backend/package-lock.json",
+      "sha256": "513b61a8600e2bf69501f1e9a33dfb087de8930a57e3e180cd7939f50a0da7b7",
+      "bytes": 98339,
+      "mode": 420,
+      "classification": "build_or_deployment_configuration"
+    },
+    {
+      "path": "backend/package.json",
+      "sha256": "aa9202e485886751c5dd2de7d953dbca270b166053a85dab3c0c49345b8d3082",
+      "bytes": 1032,
+      "mode": 420,
+      "classification": "build_or_deployment_configuration"
+    },
+    {
+      "path": "backend/scripts/fix-jam-dependencies.js",
+      "sha256": "28b5448f40d90383b4fafb5f0269267eea79277301fc4f1327ccc96d0b66deb8",
+      "bytes": 1727,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "backend/scripts/vendor-staff-checkin-cleanup.mjs",
+      "sha256": "2aa00b412d7eb212c917af8e496d06fd27a360c8f135a181dc0220c3366fcda9",
+      "bytes": 1078,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "backend/src/assets/fonts/NotoSans-Regular.ttf",
+      "sha256": "b85c38ecea8a7cfb39c24e395a4007474fa5a4fc864f6ee33309eb4948d232d5",
+      "bytes": 569208,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "backend/src/assets/fonts/NotoSansCJKsc-Regular.otf",
+      "sha256": "2c76254f6fc379fddfce0a7e84fb5385bb135d3e399294f6eeb6680d0365b74b",
+      "bytes": 16437364,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "backend/src/assets/fonts/NotoSansDevanagari-Regular.ttf",
+      "sha256": "385e78e6359a9d88a0f243d53b1209d7548361ba2194e2b9ec779bcaa7e8949d",
+      "bytes": 219212,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "backend/src/assets/fonts/NotoSansTelugu-Regular.ttf",
+      "sha256": "2c05072e8018a9be1cb0582953d9edf9a0cf129cdfb74e611de763b09c411f7f",
+      "bytes": 197228,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "backend/src/assets/fonts/OFL-CJK.txt",
+      "sha256": "6a73f9541c2de74158c0e7cf6b0a58ef774f5a780bf191f2d7ec9cc53efe2bf2",
+      "bytes": 4301,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "backend/src/assets/fonts/OFL.txt",
+      "sha256": "0dab92d0544f7b233403f14b84a663bdbfa746982eda629e7f4f9ffe1b036feb",
+      "bytes": 4377,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "backend/src/assets/fonts/README.md",
+      "sha256": "a8ba743e940447b2f11d6acf4b9034ba34539d76f2eac1beda014dd3693c5824",
+      "bytes": 974,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "backend/src/features/mealCheckin/activeCheckins.js",
+      "sha256": "47a0654726fa901bffe41630d41bf2554a5e73923f8a60d23940a563fb498a12",
+      "bytes": 350,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "backend/src/features/mealCheckin/router.js",
+      "sha256": "641e310ce7c13a428e9016f1d06bf4f33b79a526f6e3105a7667243cb72ed50b",
+      "bytes": 14379,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "backend/src/features/mealCheckin/service.js",
+      "sha256": "126684eb5b61ad018e5075ffbbc8aa251fcfe9e21ec4acaa0f9b9b9117863bf9",
+      "bytes": 6675,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "backend/src/features/vendorPlatform/allocationRepository.js",
+      "sha256": "70c6ba01efd3bbf5c90021fa7d7d07235aec0389c30edc6f03164d1ff1ee15f5",
+      "bytes": 2446,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "backend/src/features/vendorPlatform/allocationRouter.js",
+      "sha256": "b104e80f86acbe316658a4d8e358253f7278a818342db513022d9da9bbc792bf",
+      "bytes": 2772,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "backend/src/features/vendorPlatform/allocationService.js",
+      "sha256": "b0c50480185107d69e623b6dcb030a84124727eceb7c370a031f1586e814fc08",
+      "bytes": 10311,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "backend/src/features/vendorPlatform/automaticReleaseRepository.js",
+      "sha256": "625697990337362802218c32f9b95682730665039e0e3d721d5acff840d594f4",
+      "bytes": 501,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "backend/src/features/vendorPlatform/automaticReleaseRouter.js",
+      "sha256": "93432417f03d7a9370950c599aa6860e82ecc29db6c83e184d32f22ea3e15b6f",
+      "bytes": 1066,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "backend/src/features/vendorPlatform/automaticReleaseService.js",
+      "sha256": "42c73cb231fbf456a5591a2c186210558dc88adec44f09f2fe862e224c4d2d8e",
+      "bytes": 1425,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "backend/src/features/vendorPlatform/countEmailRepository.js",
+      "sha256": "268355e6bc9c7e0740253adf6d946121a9a5bd1f5c9231b53fa49c9a5f39be9e",
+      "bytes": 1507,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "backend/src/features/vendorPlatform/countEmailRouter.js",
+      "sha256": "f0967b44e3509a19d816e1b4aeac2df8bfd1dd5e88fd70bac1f59cad08693d80",
+      "bytes": 1332,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "backend/src/features/vendorPlatform/countEmailRuntime.js",
+      "sha256": "2e02b1392d4ced323a33788d1300c5af6d94ea4aff9e46be731f329fd14743d9",
+      "bytes": 1458,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "backend/src/features/vendorPlatform/countEmailService.js",
+      "sha256": "5d147bd2c855db804b585ddfaaa70b3dd925f75f79cbc13854ffcbc357cd4c93",
+      "bytes": 6013,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "backend/src/features/vendorPlatform/dailyOperationsService.js",
+      "sha256": "0a79b49d59520f008a879e1c4f6f64546be0b7fb2e18a271c2b97c4fd4915f47",
+      "bytes": 13524,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "backend/src/features/vendorPlatform/invoiceRepository.js",
+      "sha256": "f3302eea27e2dfec723ec42e448cd791ab7ac7a2a9c1024645889931fb2ffe4e",
+      "bytes": 1340,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "backend/src/features/vendorPlatform/invoiceRouter.js",
+      "sha256": "3f143c5eb3724d564ccd6e97233a72732ba9f6e239a956f51a1571274996856b",
+      "bytes": 2524,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "backend/src/features/vendorPlatform/invoiceService.js",
+      "sha256": "9e25f5d00af13af55939cd890b8e327130765c774b164d20a757c38bb3368a95",
+      "bytes": 5333,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "backend/src/features/vendorPlatform/invoiceStorage.js",
+      "sha256": "92bcae8725158a72d1ac92297cea163d63340544d61c873f61fcde7d8f1f2343",
+      "bytes": 724,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "backend/src/features/vendorPlatform/mealScanRepository.js",
+      "sha256": "809d55975369bffd0e2bb14b401c172841bc37dc506838a5bb759e00c809adc5",
+      "bytes": 2122,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "backend/src/features/vendorPlatform/mealScanRouter.js",
+      "sha256": "8f0110fbbbff727ada3d41a3eaa18ab586737061f6f1217f3b53c15cfae2b153",
+      "bytes": 2333,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "backend/src/features/vendorPlatform/mealScanService.js",
+      "sha256": "80328cb87dc6d4cd5ebc3c38e2ddebe69ef0caf5b36756623483020cdd60f58f",
+      "bytes": 2740,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "backend/src/features/vendorPlatform/nativeAuth.js",
+      "sha256": "5c407c6d862151f43ef5654bf8af0c6a726922d7a1cdceae7cb4ce9082478f0f",
+      "bytes": 4322,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "backend/src/features/vendorPlatform/paymentRepository.js",
+      "sha256": "46073d2b4400bd5e9302e20c61d0a718a9dd0de29cc6082c8c3a82f90611db25",
+      "bytes": 919,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "backend/src/features/vendorPlatform/paymentRouter.js",
+      "sha256": "feee31447076bceebde073847a202ee2ff1b3bda36cbfaf21ae34a024e13c034",
+      "bytes": 2425,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "backend/src/features/vendorPlatform/paymentService.js",
+      "sha256": "a1dd9ccfd10f97911f97c7cf3d3504f7f8fb51e21fc070d8920d9689f296c795",
+      "bytes": 4359,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "backend/src/features/vendorPlatform/repository.js",
+      "sha256": "0962cf4f5f8974097d7a48b3988c1cd0183a94d2f99a33d8d26081a2c5e95332",
+      "bytes": 4479,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "backend/src/features/vendorPlatform/router.js",
+      "sha256": "9c0e0c45b63337e571e08e80b9ea447d6250ea004b2170c070ed98bded8765d6",
+      "bytes": 5878,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "backend/src/features/vendorPlatform/scanReportRepository.js",
+      "sha256": "8a486efba636f36d73549a1c7664a21446fe7f373156ad47574f42de5fbbf499",
+      "bytes": 1120,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "backend/src/features/vendorPlatform/scanReportService.js",
+      "sha256": "a33e49c6206b6d62ac1214f87d7a620e86529927c769a976782906fd46af0281",
+      "bytes": 2686,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "backend/src/features/vendorPlatform/service.js",
+      "sha256": "5e1ccad884dfebb574ebf8aaa61394fbc9ec3442b33d06d27d6f7f00c863cfa2",
+      "bytes": 10528,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "backend/src/features/vendorPlatform/staffAssignmentRepository.js",
+      "sha256": "f4d2cfe338df1053afc161e6b2a2159ffbed394b0d043891e123ea0cca95674f",
+      "bytes": 2084,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "backend/src/features/vendorPlatform/staffAssignmentRouter.js",
+      "sha256": "b646dd5c0156a9fac9fc4612c64760502558defc6a89a99833329d980727bcc1",
+      "bytes": 2055,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "backend/src/features/vendorPlatform/staffAssignmentService.js",
+      "sha256": "e63e5a3bfb50d96f53532b04f55034883d65ee56a6dfa0307354a2ca5ec5fb0f",
+      "bytes": 2772,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "backend/src/features/vendorPlatform/staffCheckinCleanup.js",
+      "sha256": "bcb5860284533c58ae264602f6bd23bfc8fdaea7c6cac901c5f568e1da194f86",
+      "bytes": 551,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "backend/src/features/vendorPlatform/staffCheckinImage.js",
+      "sha256": "129a7e0567f8b45fabb8abdf7220667e1920d83f551f7734cdce07a421ee1829",
+      "bytes": 1429,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "backend/src/features/vendorPlatform/staffCheckinRepository.js",
+      "sha256": "b2cba3e57247287780151d8e485ac25aae992b781d3c75ee8a1b71bdbb0496b5",
+      "bytes": 1813,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "backend/src/features/vendorPlatform/staffCheckinRouter.js",
+      "sha256": "d516496c3d13ffeef682d90a047725becc8c8aedbb5116b4ce550a89c1a70eaf",
+      "bytes": 3396,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "backend/src/features/vendorPlatform/staffCheckinService.js",
+      "sha256": "f92f2475bb9522d8c63dff660a8c32118ab847e44177b409769c5b7a3f6af30e",
+      "bytes": 2332,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "backend/src/features/vendorPlatform/staffCheckinStorage.js",
+      "sha256": "41b8ecc5e752c3fc93376fd48f475b073b9cc4f778f419a7c6b3e8b45f267114",
+      "bytes": 2043,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "backend/src/features/vendorPlatform/staffRepository.js",
+      "sha256": "21bd360596c9bf56a747cfe40b48a70081b45307f126b7cce3f9d7fb05fb8e5f",
+      "bytes": 1156,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "backend/src/features/vendorPlatform/staffRouter.js",
+      "sha256": "d03e47fa0c3e35888f69d459c7015e4ab6213d70926f69e7bdb0b02f8179cab6",
+      "bytes": 3509,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "backend/src/features/vendorPlatform/staffService.js",
+      "sha256": "d8b18af3bd668b48265d4bdf6b223a0b5af58ec90fa2eb22d51a0031c4d0254b",
+      "bytes": 4732,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "backend/src/features/vendorPlatform/workspaceRepository.js",
+      "sha256": "afba08fdc1b625e0d2b0fcb4976c781a755df36728a1ebb8846cea73bf0856a9",
+      "bytes": 1026,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "backend/src/features/vendorPlatform/workspaceService.js",
+      "sha256": "97d44c4ebfa563972284d098db30a1277edeee0736cf10601dab6c8592e42556",
+      "bytes": 12260,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "backend/src/lib/applyPurchase.js",
+      "sha256": "cee8699b8b0499acd6deabc59fd29e8b14a4306fe7e15c6423e237fc10670d2c",
+      "bytes": 7082,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "backend/src/lib/cafeteriaDiscounts.js",
+      "sha256": "e336c22f30b325d2578960a078bcf5dee51d78ea2434c4d0b15766d174e9366d",
+      "bytes": 2392,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "backend/src/lib/dailyMealReport.js",
+      "sha256": "6f41342cc3de4f2045b31471b0409fcc71f933137fb1c977b0c04745794db4d3",
+      "bytes": 5226,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "backend/src/lib/dailyMealReportImage.js",
+      "sha256": "90bdf82c1560e0cc393a1d4dfa233ee3fbe264a2bf915549f5cd0795ef37d105",
+      "bytes": 7316,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "backend/src/lib/dailyMealReportPdf.js",
+      "sha256": "ca01d20a97b7ad640d05c3854b623b3e85da960c997144c3dec2cd64aaea35a8",
+      "bytes": 11075,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "backend/src/lib/forecast.js",
+      "sha256": "5d25eac314735c4f8665ff2370a182111b4f69787e50951ca17e5d7f498cdc4b",
+      "bytes": 7277,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "backend/src/lib/guestFreeOrders.js",
+      "sha256": "363d6424954fb6916d50bb50e186d9a550684a55ccea0ae4b919d082fc6882f0",
+      "bytes": 344,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "backend/src/lib/guestProfiles.js",
+      "sha256": "86a84551f7746e628acc01a211ff1b80177747363e2c8b62f4983f5a992ee6c6",
+      "bytes": 124,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "backend/src/lib/hrms.js",
+      "sha256": "caf0e9f5c04317cf9dce1ffb4b1813d3f41b953e38af7197ee34e8f1ce44e562",
+      "bytes": 2218,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "backend/src/lib/learning.js",
+      "sha256": "4c25525cd57c936c88ac12e32764fc7fd5df440fe8625b8650e71d14456f064b",
+      "bytes": 5049,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "backend/src/lib/mailRecipients.js",
+      "sha256": "20e48c5d8e04cee8d5cca71121b38d7ec0373825aed663587c288fe69994f60c",
+      "bytes": 4978,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "backend/src/lib/mealAttendanceReport.js",
+      "sha256": "735d186f683a5fc4df41dda2e0500cb3dcf686afb8e43f0b9c3e9176ebb09e4b",
+      "bytes": 11158,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "backend/src/lib/mealMenu.js",
+      "sha256": "5800caa844b40fe528afe578c87702f7d7c69c1730503259033f047ec8626dda",
+      "bytes": 719,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "backend/src/lib/mealReportHelpers.js",
+      "sha256": "e90b4653f71cc63712e734707dea20c25765f5920a245b94310dfb7c6b8aa5f1",
+      "bytes": 5275,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "backend/src/lib/mealReports.js",
+      "sha256": "23bd8c8830dc1bc08f4d2b356195e83837c5edca065576ceba0cc577c8e57aec",
+      "bytes": 7516,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "backend/src/lib/mealReviewBookingSetting.js",
+      "sha256": "8b6496abb1609795a63160269a7e35401cf0de6792fda89644bb4e6b467de621",
+      "bytes": 255,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "backend/src/lib/microsoftGraph.js",
+      "sha256": "b3a709aeed16c9b0beef7b4b2cc642c961a6537cb367044e62e75a3671eb4dff",
+      "bytes": 49636,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "backend/src/lib/openai.js",
+      "sha256": "7768fba8e75e4f1dbcf8eb6aec42e995f167e826eca6945bc7ef4405be01b477",
+      "bytes": 4620,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "backend/src/lib/otpService.js",
+      "sha256": "bfc93b5ace21d9ceb39d0c79102ee9c0ca5ab53a25de3426a306fb4137739763",
+      "bytes": 4021,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "backend/src/lib/productConversion.js",
+      "sha256": "f1e87742d8f426239f138abca2cbb5d6f1f6338f4cc7800212d182d6a129925e",
+      "bytes": 5835,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "backend/src/lib/purchaseAI.js",
+      "sha256": "9f68b5e28013c0ef587aa60f67db5eae334cd5fd1f36245a9f113133f17cb532",
+      "bytes": 11538,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "backend/src/lib/recommendations.js",
+      "sha256": "914116ed4e94130a56ad91d449caef25257daeb066853e207c5829d347fbe390",
+      "bytes": 3309,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "backend/src/lib/stockAlerts.js",
+      "sha256": "e1ac2cb38eebb69b1dbb22dc75c1bd067cf487577744d1ed1a3061315bee4beb",
+      "bytes": 10042,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "backend/src/lib/stockTake.js",
+      "sha256": "c1bb9f637cd68f21c5d2c8fa3aacccdfca26cb0ffd4ab418dcffabc213a19855",
+      "bytes": 6416,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "backend/src/lib/supabase.js",
+      "sha256": "487239f286d99909c556f47ea1d777196021efde9ec82135bca52d77f9830504",
+      "bytes": 1224,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "backend/src/lib/teams.js",
+      "sha256": "281be4224576ff885a39c4212fe6d660803f0cb067a16e26214aefeee1c86097",
+      "bytes": 8224,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "backend/src/lib/tokens.js",
+      "sha256": "ad1078d0dc40130b427a7245cd94d56ce9c46a87b568655ca4a77ec246b6f971",
+      "bytes": 17867,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "backend/src/lib/vendorAccess.js",
+      "sha256": "1a1c0e97cb01a4fa6e1c87f64bab6cbf2790620b3280758c249e4d5db516f23d",
+      "bytes": 2395,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "backend/src/lib/vendorInvitationCrypto.js",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "backend/src/middleware/auth.js",
+      "sha256": "5e45a3d52a358d053c9996c023977f15c9d369cf404db5594ecb86cb5cb66d4a",
+      "bytes": 2859,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "backend/src/middleware/errorHandler.js",
+      "sha256": "a1efc87f2d2810d0b7c4acfd9a034b4968223475795d4b319bbec36050dbed06",
+      "bytes": 724,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "backend/src/routes/admin.js",
+      "sha256": "75b29c07421bb4d3923120bb9fee52798ec2d9f4a0fd7a29552926f18244b15c",
+      "bytes": 64169,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "backend/src/routes/adminMealBookings.js",
+      "sha256": "7d7dfc44295fc552ed93fa8e08208f9ce47579ca989a3047d27cdd7b0d11b412",
+      "bytes": 9100,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "backend/src/routes/aiSummary.js",
+      "sha256": "c30fc059bc3e32b3bb3a3c525322c8416374f2bdb1f01e3213bf9a52ae281e1c",
+      "bytes": 9086,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "backend/src/routes/auth.js",
+      "sha256": "e68e867d37420b253a3f95ac79cfdd025d681ddb15add6c9a183554afe531610",
+      "bytes": 39718,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "backend/src/routes/billWebhook.js",
+      "sha256": "10f6b5c71106a57c794a5c5da43c99a1998fc5f80235b4296c9ef12d05e47bee",
+      "bytes": 8310,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "backend/src/routes/bills.js",
+      "sha256": "9e3d7a592f61c89d1913efd3a193860d97ad43df778efd0b0afa428aef70941b",
+      "bytes": 18501,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "backend/src/routes/cafeteria.js",
+      "sha256": "1946ddb6e2f4eda37966e9502f110cd78b6e648f197373461787a6b01c8b0f11",
+      "bytes": 10853,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "backend/src/routes/cron.js",
+      "sha256": "a9b07aeb02dc6dc7c1bf50f9104c402279bb56b7ade937abb4d174517a54e99b",
+      "bytes": 33880,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "backend/src/routes/dailyMealReport.js",
+      "sha256": "b8be173ec6c9f1f95cfd858d7ae7196bc49d7b1706844ad7239869471cd1570c",
+      "bytes": 2248,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "backend/src/routes/forecasts.js",
+      "sha256": "b095aedc23b10de8a15b69f65811a6203bae8668b885258bd04bae08a6762f3d",
+      "bytes": 1330,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "backend/src/routes/guestMeal.js",
+      "sha256": "941c204e3ed68b31f828244ed1c96f1e97af7bdbbca3a64230a8a80d3fa2a5fc",
+      "bytes": 12543,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "backend/src/routes/inventory.js",
+      "sha256": "a84714ff99bc8a3221f20d53d046fd0058288979d5370b11e59793f1416d6a4d",
+      "bytes": 5998,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "backend/src/routes/manualPurchase.js",
+      "sha256": "00b832fad5b46579d71f47e0c6d88275492ae06d874781dd16d033c6dcc10ba0",
+      "bytes": 9153,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "backend/src/routes/mealPrint.js",
+      "sha256": "34b594dee8375af28917f205030aee007bf0c97057c56448cc85b1da3bf39682",
+      "bytes": 17845,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "backend/src/routes/mealReviews.js",
+      "sha256": "f48b680f5d995eba9b22dd2a8722ab0e9dda71b014729f0fc68a721a8e486816",
+      "bytes": 10266,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "backend/src/routes/meals.js",
+      "sha256": "532fc81aef20ba0b5aa450568bd36e160778fb3ecedc055022ac3e6627fa2714",
+      "bytes": 28422,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "backend/src/routes/officeSupplies.js",
+      "sha256": "938eaa7bd8dc06db7cecf01dbd40006e5932f5be99a99058e1091a91b5a9fbf8",
+      "bytes": 2733,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "backend/src/routes/products.js",
+      "sha256": "28c4a203616fe93fdb42aac9fd47b67a5ef08073584e55b9f0ff12e597b19d81",
+      "bytes": 2815,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "backend/src/routes/push.js",
+      "sha256": "cd816fd1c3cb267b1ee77a13520d556d84760665c48219daf1e5129d123584cc",
+      "bytes": 2499,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "backend/src/routes/reports.js",
+      "sha256": "184205ca3f22fb1520efda31297006f0de25e44add17b243c8dd28dd3ef78d9e",
+      "bytes": 7669,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "backend/src/routes/requests.js",
+      "sha256": "7b2c767e69654f0363c61e9069aa30b0d557542013e88d27ba669ce2bc00e7fd",
+      "bytes": 79740,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "backend/src/routes/support.js",
+      "sha256": "9de60fc33f7fa8a60c78c5f0f1824c754512fe2d6f51036772273646f22cba7b",
+      "bytes": 1990,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "backend/src/routes/syncCabinCron.js",
+      "sha256": "a3bb913258154e6ce5938ea2d5abe39b2bd2bbad3df45f237a10dc5ab81f6cae",
+      "bytes": 3327,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "backend/src/routes/telegramWebhook.js",
+      "sha256": "b839a3e6687c4d4869d6ca21a6f77cb0442e6545fe879322f6a7b00a3f53d80a",
+      "bytes": 63927,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "backend/src/routes/tokens.js",
+      "sha256": "804ee3be751887d08c37c879d4cc1c01b01815c0a1402286da2d78c3e0a735cc",
+      "bytes": 10289,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "backend/src/routes/transactions.js",
+      "sha256": "6ff92c7660ea8b21e21916f22f398de44786727014e58ad0a0ea41d487abacac",
+      "bytes": 2895,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "backend/src/server.js",
+      "sha256": "289b3eb555af254a29c94de0a7a27c46ccd2b3559b0de88263dbb4499fd2fe06",
+      "bytes": 13539,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "backend/src/server.js.backup",
+      "sha256": "de2f70d5fa34d62cd782ee537609515e702289afaa7eee46b45bef51a6d55714",
+      "bytes": 2264,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "backend/tests/admin.test.js",
+      "sha256": "81d97ccb000781caa058b1d97030765e81fd72aaebcc2d433328c94e75af8150",
+      "bytes": 30229,
+      "mode": 420,
+      "classification": "verification_source"
+    },
+    {
+      "path": "backend/tests/adminMealBookingsRoute.test.js",
+      "sha256": "8a0ba18e0228b23c55c4c1be88fca492db9057e5740b82c801b57175e380625c",
+      "bytes": 6668,
+      "mode": 420,
+      "classification": "verification_source"
+    },
+    {
+      "path": "backend/tests/adminMealSkipMigration.test.js",
+      "sha256": "6e73d1cc884e502426b11a9bd6f60f02a6b9cbda2973a1d61674ecf60e69dbc0",
+      "bytes": 11935,
+      "mode": 420,
+      "classification": "verification_source"
+    },
+    {
+      "path": "backend/tests/auth.test.js",
+      "sha256": "9a6ce041f56578e3c6218416b854bd438cd140cbadc1213af914b0a7afa3cbaf",
+      "bytes": 69669,
+      "mode": 420,
+      "classification": "verification_source"
+    },
+    {
+      "path": "backend/tests/cafeteria.test.js",
+      "sha256": "255f6f6e8563192e186ad46f83f09280ac166603c5db3c79348d52f09857ac14",
+      "bytes": 6685,
+      "mode": 420,
+      "classification": "verification_source"
+    },
+    {
+      "path": "backend/tests/dailyMealReport.test.js",
+      "sha256": "89988101fdb0918157a29050be053c27e4d5287aae2352d0b01f2e361c34dd52",
+      "bytes": 3976,
+      "mode": 420,
+      "classification": "verification_source"
+    },
+    {
+      "path": "backend/tests/dailyMealReportImage.test.js",
+      "sha256": "975686358df11e9c154f41ca386295a71ce68f28c0635b1f6004d477d6dac47c",
+      "bytes": 1950,
+      "mode": 420,
+      "classification": "verification_source"
+    },
+    {
+      "path": "backend/tests/dailyMealReportPdf.test.js",
+      "sha256": "033ad2f6de5a925a36975d557dbd553ed95c8ff091d55ae9a581e5289afd36de",
+      "bytes": 2421,
+      "mode": 420,
+      "classification": "verification_source"
+    },
+    {
+      "path": "backend/tests/dailyMealReportRoute.test.js",
+      "sha256": "bc34f678fac89a2892041678d2f3dbbe1abe02a13bbb516a17ade15e2ec8e49c",
+      "bytes": 5273,
+      "mode": 420,
+      "classification": "verification_source"
+    },
+    {
+      "path": "backend/tests/dayShiftMealPrint.test.js",
+      "sha256": "84fea03d288438fce8124ea5de65b4ca6a31bddb9e879c60c41cce6a4e3920cc",
+      "bytes": 7722,
+      "mode": 420,
+      "classification": "verification_source"
+    },
+    {
+      "path": "backend/tests/helpers/vendorOperationsFixture.js",
+      "sha256": "8e18b5b51080b63a9d000c7a7586cadc1da86dd6ee5b89151cf811096d8803e9",
+      "bytes": 3046,
+      "mode": 420,
+      "classification": "verification_source"
+    },
+    {
+      "path": "backend/tests/helpers/vendorReleaseFixture.js",
+      "sha256": "915647db337e062bdae98c6671c629eb960a7d799c046f1f33e7561395e6f772",
+      "bytes": 1402,
+      "mode": 420,
+      "classification": "verification_source"
+    },
+    {
+      "path": "backend/tests/helpers/vendorScanningFixture.js",
+      "sha256": "c54899e16e457a0df5f3827455095707c93ffdcbe164061742a5fae35e793fa9",
+      "bytes": 5129,
+      "mode": 420,
+      "classification": "verification_source"
+    },
+    {
+      "path": "backend/tests/helpers/vendorStaffCheckinFixture.js",
+      "sha256": "c1f80d7af4eaa2ca6db7ff3ce9e7a4480e29b4388a54e243a5e0c73e20893be1",
+      "bytes": 3086,
+      "mode": 420,
+      "classification": "verification_source"
+    },
+    {
+      "path": "backend/tests/liveTracking.test.js",
+      "sha256": "904573f9a72ee92ce0f7975a94ff9735a4244562d3e019d7bf82c0720c4908ef",
+      "bytes": 15536,
+      "mode": 420,
+      "classification": "verification_source"
+    },
+    {
+      "path": "backend/tests/mealAttendanceReport.test.js",
+      "sha256": "86a1a30171c36f05ea018318426838314b5af345f41b83762b400047f5f5ff73",
+      "bytes": 8927,
+      "mode": 420,
+      "classification": "verification_source"
+    },
+    {
+      "path": "backend/tests/mealBookingReminder.test.js",
+      "sha256": "245c8114a802404b9d070a2c6afb4d352424c07369d37146ba72e14493f42936",
+      "bytes": 14079,
+      "mode": 420,
+      "classification": "verification_source"
+    },
+    {
+      "path": "backend/tests/mealCheckinRoute.test.js",
+      "sha256": "671aafdfe8eb45cb998404c8a4f67a73423cd101a5cf8bff9604f29e71754069",
+      "bytes": 9665,
+      "mode": 420,
+      "classification": "verification_source"
+    },
+    {
+      "path": "backend/tests/mealCheckinService.test.js",
+      "sha256": "4bfe33692f5a94892c91239969c6807cdb8ee4e56a89de97d1afb22d51a0fb9a",
+      "bytes": 5809,
+      "mode": 420,
+      "classification": "verification_source"
+    },
+    {
+      "path": "backend/tests/onboarding.test.js",
+      "sha256": "d716245e2d3dbd82bf2d7d59377bfd7d28ede24aece9ea809ff2c0d70b326531",
+      "bytes": 4469,
+      "mode": 420,
+      "classification": "verification_source"
+    },
+    {
+      "path": "backend/tests/otpService.test.js",
+      "sha256": "6c1f2b2147bb6c8daec8a29ff75278c51211a0eda457fbbb7c30d38f46a22ad1",
+      "bytes": 14148,
+      "mode": 420,
+      "classification": "verification_source"
+    },
+    {
+      "path": "backend/tests/productConversion.test.js",
+      "sha256": "c3958c29a28e6b0bd986d22057e539421743b19fab2e3ebb266e24581f5a4b1a",
+      "bytes": 9505,
+      "mode": 420,
+      "classification": "verification_source"
+    },
+    {
+      "path": "backend/tests/serverEnvBootstrap.test.js",
+      "sha256": "74de2a8c4b7837a3025d0c577306e74eb4b2f195437c8ba4e46854f1735aa318",
+      "bytes": 1178,
+      "mode": 420,
+      "classification": "verification_source"
+    },
+    {
+      "path": "backend/tests/vendorAllocation.test.js",
+      "sha256": "11b88f686a6b42932f580d86663481efe280ac1fd22b0ef942bb793eac211124",
+      "bytes": 12362,
+      "mode": 420,
+      "classification": "verification_source"
+    },
+    {
+      "path": "backend/tests/vendorAutomaticRelease.test.js",
+      "sha256": "38e7b08c974503cc70f3c1b96ad89fa3d23e5a37e28077edfb4948f96bbfe2dd",
+      "bytes": 11552,
+      "mode": 420,
+      "classification": "verification_source"
+    },
+    {
+      "path": "backend/tests/vendorCountEmail.test.js",
+      "sha256": "fdb133aa70b487c8af7a61ff37729501fc1ead6b0f04f02b594a1b83d9346ecd",
+      "bytes": 8840,
+      "mode": 420,
+      "classification": "verification_source"
+    },
+    {
+      "path": "backend/tests/vendorCountEmailGraph.test.js",
+      "sha256": "1e6d705ccc527baf757b39d33d26e8340079c706f98370c174ac455b49b38222",
+      "bytes": 1475,
+      "mode": 420,
+      "classification": "verification_source"
+    },
+    {
+      "path": "backend/tests/vendorCountEmailRouter.test.js",
+      "sha256": "888dbe7d02ddf3aa8b038a36aeaefcdb3e1d3fa0e038eb44e657e807886bd19e",
+      "bytes": 1758,
+      "mode": 420,
+      "classification": "verification_source"
+    },
+    {
+      "path": "backend/tests/vendorDailyOperations.test.js",
+      "sha256": "bef69a7b836a126de4d6eb194c7e8a6994daa72ea4050e9da6316dde086d6d49",
+      "bytes": 10618,
+      "mode": 420,
+      "classification": "verification_source"
+    },
+    {
+      "path": "backend/tests/vendorDelivery.test.js",
+      "sha256": "f7ad6223dd01eacfdbaf6c4e5730242d477aca299fddb9adf7062c8c8a475df3",
+      "bytes": 8535,
+      "mode": 420,
+      "classification": "verification_source"
+    },
+    {
+      "path": "backend/tests/vendorFulfilment.test.js",
+      "sha256": "311765dd985bf407a481a7c56d88facbfb686dab677fa7949179637fe9f27eeb",
+      "bytes": 8669,
+      "mode": 420,
+      "classification": "verification_source"
+    },
+    {
+      "path": "backend/tests/vendorInvoices.test.js",
+      "sha256": "53128979f502a7557e31caef2abf5cb1af4bfa05ae233798ccb74cd524a589e3",
+      "bytes": 18148,
+      "mode": 420,
+      "classification": "verification_source"
+    },
+    {
+      "path": "backend/tests/vendorLoginRateLimit.test.js",
+      "sha256": "4bf852a986a2fb7800c64b2bfc1689450b7d55d56ad46ac599e635cb6d99fc84",
+      "bytes": 951,
+      "mode": 420,
+      "classification": "verification_source"
+    },
+    {
+      "path": "backend/tests/vendorMealCamera.test.js",
+      "sha256": "ec4604927106b9732d85c6b09da17f783d75a541ae1acf96873532a3a9dd5d5a",
+      "bytes": 1277,
+      "mode": 420,
+      "classification": "verification_source"
+    },
+    {
+      "path": "backend/tests/vendorMealScanCompatibility.test.js",
+      "sha256": "02164c2fd33c8d6a04c021c6c145ac52f2103913ce8989ae172087a9fbe2b6cc",
+      "bytes": 7685,
+      "mode": 420,
+      "classification": "verification_source"
+    },
+    {
+      "path": "backend/tests/vendorMealScanRouter.test.js",
+      "sha256": "90880098019e889a640c80ff07001d5b93795f553bee7049c9d844fd0ed3949a",
+      "bytes": 1871,
+      "mode": 420,
+      "classification": "verification_source"
+    },
+    {
+      "path": "backend/tests/vendorMealScanning.test.js",
+      "sha256": "92af8d83df2ad9e331379a5f3d00facd8c1736c5aaa11fa56ddedcfc4629df5d",
+      "bytes": 13950,
+      "mode": 420,
+      "classification": "verification_source"
+    },
+    {
+      "path": "backend/tests/vendorNavigationPolicy.test.js",
+      "sha256": "18b2b5abb6773788556756a71cd78237101880f5c72f3f89ec382b300c7e9ba6",
+      "bytes": 2272,
+      "mode": 420,
+      "classification": "verification_source"
+    },
+    {
+      "path": "backend/tests/vendorOwnerRecovery.test.js",
+      "sha256": "405ecd35f1b7e13b6084992f9c80aab145172fad1c536afb604c48f733c8242d",
+      "bytes": 7374,
+      "mode": 420,
+      "classification": "verification_source"
+    },
+    {
+      "path": "backend/tests/vendorPaymentRouter.test.js",
+      "sha256": "7a09f1f508dfb4baa48070a485b335a524b68bc2eb38f516eef155acc668624f",
+      "bytes": 2022,
+      "mode": 420,
+      "classification": "verification_source"
+    },
+    {
+      "path": "backend/tests/vendorPayments.test.js",
+      "sha256": "0e3877d6ddb04b2468436de58bba8721839901a4783ce628a822bdd69008f28c",
+      "bytes": 14948,
+      "mode": 420,
+      "classification": "verification_source"
+    },
+    {
+      "path": "backend/tests/vendorPlatform.test.js",
+      "sha256": "f42faca5c10e2781386b33d4e7ab08e7ffb065430f234464915bfdbbd5c783bd",
+      "bytes": 9065,
+      "mode": 420,
+      "classification": "verification_source"
+    },
+    {
+      "path": "backend/tests/vendorPlatformGuard.test.js",
+      "sha256": "77b388909706430e2e7394d32469e4f58f3b1923babcf3920911a1d75e238860",
+      "bytes": 1767,
+      "mode": 420,
+      "classification": "verification_source"
+    },
+    {
+      "path": "backend/tests/vendorPlatformMigration.test.js",
+      "sha256": "c85af20c8bedbf350d2ccb0928772dff69d2bf69ee7ef2b59b829b2c0246faf9",
+      "bytes": 5746,
+      "mode": 420,
+      "classification": "verification_source"
+    },
+    {
+      "path": "backend/tests/vendorReleaseRuntime.test.js",
+      "sha256": "ef6922bfd484db7bde8dd6e5492562cad509f7add3c6787f64e0857a29d0c508",
+      "bytes": 3167,
+      "mode": 420,
+      "classification": "verification_source"
+    },
+    {
+      "path": "backend/tests/vendorReviewFixturePdf.test.js",
+      "sha256": "b1e973d4bab36d2495491140aac52ffa604eefeb51a77564e7920777a4cfcc9b",
+      "bytes": 704,
+      "mode": 420,
+      "classification": "verification_source"
+    },
+    {
+      "path": "backend/tests/vendorScanReportRouter.test.js",
+      "sha256": "ca5a025ab83eba5be18644de595228fd7ef4d47a018188559fa5eaa08f60a6b4",
+      "bytes": 1894,
+      "mode": 420,
+      "classification": "verification_source"
+    },
+    {
+      "path": "backend/tests/vendorScanReports.test.js",
+      "sha256": "fee0d5bb257590f88401c1b56e6d85e1059350fe812a730f1ef03117670a6ba9",
+      "bytes": 13361,
+      "mode": 420,
+      "classification": "verification_source"
+    },
+    {
+      "path": "backend/tests/vendorServiceStaff.test.js",
+      "sha256": "184170530365300b5d758cbbb889ceb82ebda46ff320b5ceaef99cc36151f37d",
+      "bytes": 7832,
+      "mode": 420,
+      "classification": "verification_source"
+    },
+    {
+      "path": "backend/tests/vendorServiceStaffRouter.test.js",
+      "sha256": "3f2b7357f217de4f0df1b55c365d713165705ff3ef947f10d39b004d111c951d",
+      "bytes": 1522,
+      "mode": 420,
+      "classification": "verification_source"
+    },
+    {
+      "path": "backend/tests/vendorSessionSecurity.test.js",
+      "sha256": "f01274c7a32d7c76b9983828d7d8ff962b9c4e1442f44c1a95f8bafd3a7907eb",
+      "bytes": 10058,
+      "mode": 420,
+      "classification": "verification_source"
+    },
+    {
+      "path": "backend/tests/vendorSignupCompatibility.test.js",
+      "sha256": "a334decb09986797f7ced38b47998437cd7605bf58d3f3a1a299b52af3c167a9",
+      "bytes": 6442,
+      "mode": 420,
+      "classification": "verification_source"
+    },
+    {
+      "path": "backend/tests/vendorStaffAssignmentRouter.test.js",
+      "sha256": "71f8368b8c8035703233db9cf25795965af33ec5fbcbef908d8b1b7bf0f21370",
+      "bytes": 1909,
+      "mode": 420,
+      "classification": "verification_source"
+    },
+    {
+      "path": "backend/tests/vendorStaffAssignments.test.js",
+      "sha256": "e79d2e30d346159e57e5330565397b780015a7a5c91860313282df54ad3605a0",
+      "bytes": 12620,
+      "mode": 420,
+      "classification": "verification_source"
+    },
+    {
+      "path": "backend/tests/vendorStaffCheckin.test.js",
+      "sha256": "ef9d040f1ea635fbf1420610e30c9c4ff13f8b059d466cecc6ec30fc997bcf71",
+      "bytes": 12817,
+      "mode": 420,
+      "classification": "verification_source"
+    },
+    {
+      "path": "backend/tests/vendorStaffCheckinRouter.test.js",
+      "sha256": "023d1623d9a15233681619273464dc38e49c18fcdf6524178c4544b05edccb55",
+      "bytes": 3474,
+      "mode": 420,
+      "classification": "verification_source"
+    },
+    {
+      "path": "backend/tests/vendorStaffCheckinService.test.js",
+      "sha256": "ffeb202221fc8d64d4cf126c4fe59e89b9640306f7f2ccac11e75a50fa5ef1f8",
+      "bytes": 4236,
+      "mode": 420,
+      "classification": "verification_source"
+    },
+    {
+      "path": "backend/tests/vendorStaffCheckinStorage.test.js",
+      "sha256": "d25f92d9d8b0b72c2d5184050d168eef44d5ad3f3c6bdfa443174fff844660a5",
+      "bytes": 1677,
+      "mode": 420,
+      "classification": "verification_source"
+    },
+    {
+      "path": "backend/tests/vendorStaffLifecycle.test.js",
+      "sha256": "cd11e16b320ab97854a82e8ae4748ae1d9f2d3c629100b7d3f3ae52a131157f4",
+      "bytes": 13810,
+      "mode": 420,
+      "classification": "verification_source"
+    },
+    {
+      "path": "backend/tests/vendorStaffNativeAdapter.test.js",
+      "sha256": "9311da10a2a38787a6031aaa0d8239aada339c1b15bcb9bda7751c01cd1872ec",
+      "bytes": 1465,
+      "mode": 420,
+      "classification": "verification_source"
+    },
+    {
+      "path": "backend/tests/vendorStaffRouter.test.js",
+      "sha256": "74d6bb1022db532adad4d234a19d70b03b1dfbe566c2c1192449960f1e471371",
+      "bytes": 2090,
+      "mode": 420,
+      "classification": "verification_source"
+    },
+    {
+      "path": "backend/tests/vendorWeeklyLifecycle.test.js",
+      "sha256": "59be2f2d35c93f3930e1345bd6e5b2eda7fb5f04b6867124ab10e29df926766b",
+      "bytes": 11124,
+      "mode": 420,
+      "classification": "verification_source"
+    },
+    {
+      "path": "backend/tests/vendorWorkspace.test.js",
+      "sha256": "aecd74f52a003c7c973c2f34267daf233cdc6c8ce424f6f660aff90fa9dffa76",
+      "bytes": 11809,
+      "mode": 420,
+      "classification": "verification_source"
+    },
+    {
+      "path": "backend/vercel.json",
+      "sha256": "8376dc348b330a7b10cf0925b3e9f01485546cbba1c7f49cbd287c63a383699c",
+      "bytes": 254,
+      "mode": 420,
+      "classification": "build_or_deployment_configuration"
+    },
+    {
+      "path": "biome.json",
+      "sha256": "c49cf360689f2f05a189a837639157641f20373ede9b6987e4c5930fdce408bf",
+      "bytes": 1231,
+      "mode": 420,
+      "classification": "build_or_deployment_configuration"
+    },
+    {
+      "path": "docs/superpowers/plans/2026-11-20-vendor-platform.md",
+      "sha256": "f93333324b716516609caafe2aa739194b30765abf0e4b85ce7a7e16a8f40938",
+      "bytes": 32239,
+      "mode": 420,
+      "classification": "documentation_reference"
+    },
+    {
+      "path": "docs/superpowers/plans/2026-11-23-vendor-count-email.md",
+      "sha256": "c58cd83f24043000e093d7a8521c6c071569cb25c7903e1deab3d14b72273517",
+      "bytes": 2591,
+      "mode": 420,
+      "classification": "documentation_reference"
+    },
+    {
+      "path": "docs/superpowers/plans/2026-11-24-vendor-invoices.md",
+      "sha256": "f53e893dc2a9657c7636396062a7684ac846c605a86fd722e613bc91a12f754d",
+      "bytes": 3378,
+      "mode": 420,
+      "classification": "documentation_reference"
+    },
+    {
+      "path": "docs/superpowers/plans/2026-11-24-vendor-navigation.md",
+      "sha256": "67c5607ebd2de9e55d9163c73ef157686a8e1c1f756626420cce8f8b7a1870eb",
+      "bytes": 1923,
+      "mode": 420,
+      "classification": "documentation_reference"
+    },
+    {
+      "path": "docs/superpowers/plans/2026-11-24-vendor-payments.md",
+      "sha256": "3b73f8d33ee1041115284c9c88949af8758781ca71b43bf79170ee5bf5ac0542",
+      "bytes": 2771,
+      "mode": 420,
+      "classification": "documentation_reference"
+    },
+    {
+      "path": "docs/superpowers/plans/2026-11-24-vendor-staff-meal-scanning.md",
+      "sha256": "8a42101bb6e8b74e68c42058c56b96cbba11a0cac78fe31b42c22654fd32de62",
+      "bytes": 32962,
+      "mode": 420,
+      "classification": "documentation_reference"
+    },
+    {
+      "path": "docs/superpowers/plans/2026-11-25-vendor-workflow-revision.md",
+      "sha256": "189cfd31692739b0a6d639142f743816014e5ae00ab339b86019bf1deaa34836",
+      "bytes": 23690,
+      "mode": 420,
+      "classification": "documentation_reference"
+    },
+    {
+      "path": "docs/superpowers/plans/2026-12-01-service-staff-assignment.md",
+      "sha256": "6aca6f85d0c735071377e2a159aec99b31eeddf54cb67b8358d2477f5cbd7059",
+      "bytes": 15970,
+      "mode": 420,
+      "classification": "documentation_reference"
+    },
+    {
+      "path": "docs/superpowers/plans/2026-12-01-staff-service-checkin.md",
+      "sha256": "2c9fb82f108a508f3c490733cca0a32fcaa1061580e9608b0f803fc28ab0eee6",
+      "bytes": 17824,
+      "mode": 420,
+      "classification": "documentation_reference"
+    },
+    {
+      "path": "docs/superpowers/plans/2026-12-02-automatic-count-release.md",
+      "sha256": "9bde64588a9b657937a6aa6a4a8e7ca072ac35bdcf6d337a5c40734f9fc33a5a",
+      "bytes": 3236,
+      "mode": 420,
+      "classification": "documentation_reference"
+    },
+    {
+      "path": "docs/superpowers/plans/2026-12-06-vendor-production-rollout.md",
+      "sha256": "c36689198a92795d9d3a58c9f353373b5bc078a4bcd527bc8bbc62412f799ed7",
+      "bytes": 7999,
+      "mode": 420,
+      "classification": "documentation_reference"
+    },
+    {
+      "path": "docs/superpowers/specs/2026-11-20-vendor-platform-design.md",
+      "sha256": "c95d08385a4714f23db64860f3fc10742df0cb91c8861d765f8381cc721b2bd4",
+      "bytes": 39106,
+      "mode": 420,
+      "classification": "documentation_reference"
+    },
+    {
+      "path": "docs/superpowers/specs/2026-11-23-vendor-platform-review-checklist.md",
+      "sha256": "98b05e1b4cf3d4f2d538ca70a7c2e08d535a57f242208b8f2f781534e9f58e47",
+      "bytes": 26290,
+      "mode": 420,
+      "classification": "documentation_reference"
+    },
+    {
+      "path": "docs/superpowers/specs/2026-11-24-vendor-staff-meal-scanning.md",
+      "sha256": "136802db58b5d79b4659cb0a0f4d6cdd9ff660b8546354ecf3c30097504da8fe",
+      "bytes": 17201,
+      "mode": 420,
+      "classification": "documentation_reference"
+    },
+    {
+      "path": "docs/superpowers/specs/2026-11-25-vendor-workflow-revision.md",
+      "sha256": "419b463feccc1ef124a0ae3c9bf24aad542ff90ac877880fbd4a176fd8cf9621",
+      "bytes": 10037,
+      "mode": 420,
+      "classification": "documentation_reference"
+    },
+    {
+      "path": "docs/superpowers/specs/2026-12-01-service-staff-assignment.md",
+      "sha256": "dee85092dc80606b3c2949f58645b735fb48b1a4dbb17ab541cb0219c8a1795f",
+      "bytes": 9226,
+      "mode": 420,
+      "classification": "documentation_reference"
+    },
+    {
+      "path": "docs/superpowers/specs/2026-12-01-staff-service-checkin.md",
+      "sha256": "d23175c73b6123199a87d719b33736a484af83ad4e5582a436dfc54a08d26fc7",
+      "bytes": 12234,
+      "mode": 420,
+      "classification": "documentation_reference"
+    },
+    {
+      "path": "docs/superpowers/specs/2026-12-02-automatic-count-release.md",
+      "sha256": "1da80e2693a3d05a3a8a7fd067029b123effaf07468d2f5187fb7dc02c952f01",
+      "bytes": 2492,
+      "mode": 420,
+      "classification": "documentation_reference"
+    },
+    {
+      "path": "docs/vendor-login-owner-staff-selector.md",
+      "sha256": "45da7aa28e919af895581d2440a33ae7c91b538ff6cd648c61ea13290c0d8f17",
+      "bytes": 3175,
+      "mode": 420,
+      "classification": "documentation_reference"
+    },
+    {
+      "path": "docs/vendor-login-ui.md",
+      "sha256": "f1803a766cb8c193b621e57b40391f1336409f4a0c18f23c27a6f0b75fa7d0eb",
+      "bytes": 2385,
+      "mode": 420,
+      "classification": "documentation_reference"
+    },
+    {
+      "path": "docs/vendor-platform-approved-workflow.md",
+      "sha256": "042738b1f9d21a9b45199ec02a13ad989bfffb76ce4446542bcdb9b28f5f060c",
+      "bytes": 5124,
+      "mode": 420,
+      "classification": "documentation_reference"
+    },
+    {
+      "path": "docs/vendor-platform-auth-spike.md",
+      "sha256": "d7cedd90805fbf10979457f535c2214cb690b3a904f6feb212d710fc0893523c",
+      "bytes": 11159,
+      "mode": 420,
+      "classification": "documentation_reference"
+    },
+    {
+      "path": "docs/vendor-platform-database-compatibility-review.md",
+      "sha256": "401e31c076096c8f0f249599687857addda4a74cb45fcd107c77d0cdcfc4e29b",
+      "bytes": 17671,
+      "mode": 420,
+      "classification": "documentation_reference"
+    },
+    {
+      "path": "docs/vendor-platform-database-next-steps.md",
+      "sha256": "e4c3b63d7c36e65aab40af9efd52b849e8bf52d3350a9c70900f379081e4e793",
+      "bytes": 21961,
+      "mode": 420,
+      "classification": "documentation_reference"
+    },
+    {
+      "path": "docs/vendor-platform-database-package.md",
+      "sha256": "fa97338b761ef9eb0387c57df36effdaff4f027b929fdb341a4c9a06889b2af4",
+      "bytes": 19743,
+      "mode": 420,
+      "classification": "documentation_reference"
+    },
+    {
+      "path": "docs/vendor-platform-database-remaining-check.sql",
+      "sha256": "65eb4bfb63faf2bc7f84b44be897996169985e4eae14c66646d6c4f88a570d36",
+      "bytes": 8081,
+      "mode": 420,
+      "classification": "documentation_reference"
+    },
+    {
+      "path": "docs/vendor-platform-guest-compatibility.md",
+      "sha256": "95db598516ef858181d31b6d9bca4257f6917ab5217c3ff14301cf92f0f15034",
+      "bytes": 5879,
+      "mode": 420,
+      "classification": "documentation_reference"
+    },
+    {
+      "path": "docs/vendor-platform-handle-new-user.sql",
+      "sha256": "c58694c1eb038ea2ae11006b72d33d7f2a55e42dc7b8046039f57c5897e3e153",
+      "bytes": 3953,
+      "mode": 420,
+      "classification": "documentation_reference"
+    },
+    {
+      "path": "docs/vendor-platform-installation-checklist.md",
+      "sha256": "e248491e5775ccdd1c01e5723a2cfbba112f10ed3cacfb2a70f07d67d30e4615",
+      "bytes": 13367,
+      "mode": 420,
+      "classification": "documentation_reference"
+    },
+    {
+      "path": "docs/vendor-platform-issue-log.md",
+      "sha256": "71ec0cc2fbfe833f2db83fc84aa226e496482c879b452614a43a1ccbaae10a36",
+      "bytes": 16944,
+      "mode": 420,
+      "classification": "documentation_reference"
+    },
+    {
+      "path": "docs/vendor-platform-local-preview-guide.md",
+      "sha256": "45496a53e41b56caa17d626b08a58761643575e929d655d6913b616d065b7383",
+      "bytes": 32193,
+      "mode": 420,
+      "classification": "documentation_reference"
+    },
+    {
+      "path": "docs/vendor-platform-m5-stage-1.md",
+      "sha256": "41c909ff0a8435bb3027cc1be0a512e817e0fe6e5c2b8173176405d45979992b",
+      "bytes": 5735,
+      "mode": 420,
+      "classification": "documentation_reference"
+    },
+    {
+      "path": "docs/vendor-platform-migration-impact.md",
+      "sha256": "ac2315186508a312e5ff5b2b129238592ff1b132caa9599cc9310bcb2d0b8c91",
+      "bytes": 22815,
+      "mode": 420,
+      "classification": "documentation_reference"
+    },
+    {
+      "path": "docs/vendor-platform-migration-inventory.json",
+      "sha256": "eed3001460ac26c796eb8531829abd5ee7ab8aefb409ea8f5af47d3b293e77ed",
+      "bytes": 35126,
+      "mode": 420,
+      "classification": "documentation_reference"
+    },
+    {
+      "path": "docs/vendor-platform-migration-inventory.sha256",
+      "sha256": "6616fd3e159e963a459172df61c05246ab4b138a5e2bed8fe7358ab57e5bff15",
+      "bytes": 9219,
+      "mode": 420,
+      "classification": "documentation_reference"
+    },
+    {
+      "path": "docs/vendor-platform-milestone-1.md",
+      "sha256": "ad8828fc184154600b4eb0448f83136dc28cf7ced41ac3dddabd0db500fe9c33",
+      "bytes": 8807,
+      "mode": 420,
+      "classification": "documentation_reference"
+    },
+    {
+      "path": "docs/vendor-platform-milestone-2.md",
+      "sha256": "6545c653603932c14773b3a2145f630dbf4d15591a6943bd4aef84dbf4732657",
+      "bytes": 9756,
+      "mode": 420,
+      "classification": "documentation_reference"
+    },
+    {
+      "path": "docs/vendor-platform-milestone-3.md",
+      "sha256": "0ae07ff9ad750c8c623e2ba845fbb9718b1d80c1e968d073a1cfb66b9741c5bc",
+      "bytes": 5273,
+      "mode": 420,
+      "classification": "documentation_reference"
+    },
+    {
+      "path": "docs/vendor-platform-milestone-4.md",
+      "sha256": "4662e49b5c60de6e0146808ca24393c363b703a7ef450bb1c1607850a28397ac",
+      "bytes": 6596,
+      "mode": 420,
+      "classification": "documentation_reference"
+    },
+    {
+      "path": "docs/vendor-platform-milestone-5.md",
+      "sha256": "0abb8c2bbef44b8433bef0d3ee52d4a7bc6a46ba4b0df157d757084d2e271145",
+      "bytes": 7248,
+      "mode": 420,
+      "classification": "documentation_reference"
+    },
+    {
+      "path": "docs/vendor-platform-milestone-6.md",
+      "sha256": "2ef1efee343645609fb49812be3f0a55bdb61d42af74cec29b3c82f8a5a6874c",
+      "bytes": 10949,
+      "mode": 420,
+      "classification": "documentation_reference"
+    },
+    {
+      "path": "docs/vendor-platform-milestone-7.md",
+      "sha256": "8eb06017357ef288e78e46a242089c250cab0f922e31275d1d5da671dde70c8f",
+      "bytes": 10187,
+      "mode": 420,
+      "classification": "documentation_reference"
+    },
+    {
+      "path": "docs/vendor-platform-milestone-8.md",
+      "sha256": "be8600e6ef32cfd33ba5254a3f6b4dc918562e76f1916c901503ab9e54e8d933",
+      "bytes": 12055,
+      "mode": 420,
+      "classification": "documentation_reference"
+    },
+    {
+      "path": "docs/vendor-platform-milestone-9.md",
+      "sha256": "5146eb50e2852fe7821c3251b898b12b988375d4d337cc1d319f1d833f39a771",
+      "bytes": 11610,
+      "mode": 420,
+      "classification": "documentation_reference"
+    },
+    {
+      "path": "docs/vendor-platform-navigation.md",
+      "sha256": "3caeb01b86ae1edb9a5efd1c518ce0e3f66ee6f3a142a25a824c96ccfdcfbedd",
+      "bytes": 5708,
+      "mode": 420,
+      "classification": "documentation_reference"
+    },
+    {
+      "path": "docs/vendor-platform-production-preflight.sql",
+      "sha256": "91fcdf8de4912084dff67679c9ac242eeb0da7afbbfa29a1322f51f3abbd0d80",
+      "bytes": 3298,
+      "mode": 420,
+      "classification": "documentation_reference"
+    },
+    {
+      "path": "docs/vendor-platform-revision-milestone-1.md",
+      "sha256": "11c83459a185adbac72703abed0304bc4ace37231817f04a2ebeead26ffbd288",
+      "bytes": 12098,
+      "mode": 420,
+      "classification": "documentation_reference"
+    },
+    {
+      "path": "docs/vendor-platform-revision-milestone-2.md",
+      "sha256": "9649625e293183b7720c1326270afb54b660cf12c40de90c4943769103576c01",
+      "bytes": 14776,
+      "mode": 420,
+      "classification": "documentation_reference"
+    },
+    {
+      "path": "docs/vendor-platform-revision-milestone-3.md",
+      "sha256": "81b310a99999076d392d2ed2597186d8a740ae9082225bf8603bae4e6f9ea374",
+      "bytes": 12539,
+      "mode": 420,
+      "classification": "documentation_reference"
+    },
+    {
+      "path": "docs/vendor-platform-revision-milestone-4.md",
+      "sha256": "e9d3e7f4f60268ce96444dd303eef1e6fe5b5e57d0499905fac8e69656dcdf78",
+      "bytes": 17529,
+      "mode": 420,
+      "classification": "documentation_reference"
+    },
+    {
+      "path": "docs/vendor-platform-revision-milestone-5.md",
+      "sha256": "43ead651cfa67ebfc603704f4982d27706ef16db5f0913f6134e03545e19b1f3",
+      "bytes": 21817,
+      "mode": 420,
+      "classification": "documentation_reference"
+    },
+    {
+      "path": "docs/vendor-platform-rollout.md",
+      "sha256": "d20fcc5a20ae34db5f37d44a69a3a915ac32d03f8ff11afcaec76ed47a7eb475",
+      "bytes": 22291,
+      "mode": 420,
+      "classification": "documentation_reference"
+    },
+    {
+      "path": "docs/vendor-platform-service-staff.md",
+      "sha256": "1c2b4d9c2fc0ba19421d8fba44cd69f0a53322d0be96a37011d08fdc7bdf927c",
+      "bytes": 13593,
+      "mode": 420,
+      "classification": "documentation_reference"
+    },
+    {
+      "path": "docs/vendor-platform-staff-checkin.md",
+      "sha256": "fb5cfa61afe593c1057b2aab75d9122b6cdcbca5bc7243cf35d31935bf51797f",
+      "bytes": 16861,
+      "mode": 420,
+      "classification": "documentation_reference"
+    },
+    {
+      "path": "docs/vendor-platform-staff-milestone-1.md",
+      "sha256": "6deedf1791df271610c3614322d6b7afce28e02909e9467a1a65e40bd5500c6b",
+      "bytes": 12599,
+      "mode": 420,
+      "classification": "documentation_reference"
+    },
+    {
+      "path": "docs/vendor-platform-staff-milestone-2.md",
+      "sha256": "dea9ac122dac081d439787a904b4f55f9bbcd9eb1827ef80bdb6e1da5fdcf613",
+      "bytes": 11316,
+      "mode": 420,
+      "classification": "documentation_reference"
+    },
+    {
+      "path": "docs/vendor-platform-staff-milestone-3.md",
+      "sha256": "65406df66c7a6c61eb0fd91ddeb8dee9b131ba6d474a8b8334c9c9d9f4685f01",
+      "bytes": 22591,
+      "mode": 420,
+      "classification": "documentation_reference"
+    },
+    {
+      "path": "docs/vendor-platform-staff-milestone-4.md",
+      "sha256": "13912321bc121e5876dffb7583faa1a562ecdb9383ee76751d9b96ae3388e466",
+      "bytes": 17817,
+      "mode": 420,
+      "classification": "documentation_reference"
+    },
+    {
+      "path": "docs/vendor-platform-staff-roadmap.md",
+      "sha256": "0bb15278795c5efe1afd7c217a354b1c824776407a52715e7b221da8b2cd351f",
+      "bytes": 5598,
+      "mode": 420,
+      "classification": "documentation_reference"
+    },
+    {
+      "path": "docs/vendor-platform-web-e2e-checklist.md",
+      "sha256": "25708d5446a25ec5aa305eabef80864c48c515e30b6608b785056f5f74dddbba",
+      "bytes": 16872,
+      "mode": 420,
+      "classification": "documentation_reference"
+    },
+    {
+      "path": "frontend/index.html",
+      "sha256": "2fef53abc393a214030a7a708a26d7346dc14a1dee447a88be99c985383b7aec",
+      "bytes": 1349,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "frontend/local/vendor-app.jsx",
+      "sha256": "d5685d245332e149baf2f0b12a78a3776ea6fa335ec7274e51ae07162bab61b6",
+      "bytes": 1980,
+      "mode": 420,
+      "classification": "local_review_only_not_production_entry"
+    },
+    {
+      "path": "frontend/local/vendor-milestone.jsx",
+      "sha256": "304625cf19eee5c078c496d9932c9f80ff13b549ac81da82bc4f2e51c7725d34",
+      "bytes": 20681,
+      "mode": 420,
+      "classification": "local_review_only_not_production_entry"
+    },
+    {
+      "path": "frontend/package-lock.json",
+      "sha256": "f90ca058b4adb42fb1f70ef808b4d5d90f4a3ce3cd82b5aa052f2f859ff019cf",
+      "bytes": 127605,
+      "mode": 420,
+      "classification": "build_or_deployment_configuration"
+    },
+    {
+      "path": "frontend/package.json",
+      "sha256": "6accc59dca624955ae6bef590b12f3a4cb3f00388c0e3d131e3a045da49c18e1",
+      "bytes": 882,
+      "mode": 420,
+      "classification": "build_or_deployment_configuration"
+    },
+    {
+      "path": "frontend/postcss.config.js",
+      "sha256": "e32657baf631d7c5f4dc67b4b2ee0ec8e7d5b3c41860e09cddce7c0377cd80bc",
+      "bytes": 81,
+      "mode": 420,
+      "classification": "build_or_deployment_configuration"
+    },
+    {
+      "path": "frontend/public/Gemini_Generated_Image_67qm567qm567qm56-removebg-preview.png",
+      "sha256": "37ab5e95f11ff1c8b69dfd83a9fa5738ee2e0ddef3ffd2b554b11bf81b40c813",
+      "bytes": 45007,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "frontend/public/Gemini_Generated_Image_67qm567qm567qm56.png",
+      "sha256": "c98ebddc7dc7809dacc59640bfd26c257d0469884dcd464ded53f8dc8c259fa3",
+      "bytes": 4652617,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "frontend/public/TataFilter-Coffee-Machine.jpg",
+      "sha256": "dd20aaed7d896408a3e4b7bc54d544410fb39e9b8ed3d51a35d69fa39ba1e433",
+      "bytes": 33031,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "frontend/public/ccd.png",
+      "sha256": "f3da610cfbd2b7e389441507c3f7581eef970b06465ad376748a2a6259f2c4ee",
+      "bytes": 1134199,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "frontend/public/favicon.png",
+      "sha256": "db59a746d5f78133aa5d3bb16b924ab359498e7c128c7c9bb6704f8914d804d2",
+      "bytes": 941,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "frontend/public/icon-192.png",
+      "sha256": "a1ce825faeae75d2f935e8939bd4eba183cd6e45138beb15463764afe142aeb5",
+      "bytes": 5034,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "frontend/public/icon-512.png",
+      "sha256": "3eddfc2edc7bb3e4809f4c4d48877acd21c306c384386f0a0ac1ac42b3b7a9d4",
+      "bytes": 19207,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "frontend/public/logo-icon.png",
+      "sha256": "37ab5e95f11ff1c8b69dfd83a9fa5738ee2e0ddef3ffd2b554b11bf81b40c813",
+      "bytes": 45007,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "frontend/public/logo.png",
+      "sha256": "c42a951fcfdeca9bbe272434b9863134d3fea0eeebd81d9a3381de3757870054",
+      "bytes": 42215,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "frontend/public/logo.svg",
+      "sha256": "7b2209de1623f254d1fdfde8769783b0353c4d22f18fc158b9b1c9505269a920",
+      "bytes": 897,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "frontend/public/manifest.json",
+      "sha256": "2921432fa27ce1423123c734654c079d676b13d2f41e2b3343936f81d8751873",
+      "bytes": 485,
+      "mode": 420,
+      "classification": "build_or_deployment_configuration"
+    },
+    {
+      "path": "frontend/public/sfx/pay-success.mp3",
+      "sha256": "9c5c574f0e28dff457ec2ab18ef9cfdfd126fa1ed2432bd07ef0f7e8a41b4dd9",
+      "bytes": 10215,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "frontend/public/sfx/pay-whoosh.mp3",
+      "sha256": "795ef17a817c3ad4e9d03f9ae889cf8c23971682bd6dcd724414a9ceb4210ced",
+      "bytes": 6169,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "frontend/public/sw.js",
+      "sha256": "d0ae1945d7c784aa06f834c4025f2d9587322d728c7470f335f8025e02d9ae0f",
+      "bytes": 1498,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "frontend/src/App.jsx",
+      "sha256": "799e3b4f94269fd9cc2b220f39453b9080bdef2e233b7a1dd7abf33cd998ed4a",
+      "bytes": 18671,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "frontend/src/assets/aw-icon.png",
+      "sha256": "27a8848e3414ff1f2d3eff6d8cd019baa390cb6c95ace2ee47721f1ca2b15689",
+      "bytes": 298068,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "frontend/src/assets/cafeteria-card.jpg",
+      "sha256": "88d000437278c4bae8f1327218f05756c4d31eb292d856f3218dafd808f393ef",
+      "bytes": 121380,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "frontend/src/assets/snackify-coin.png",
+      "sha256": "71cfd2ee5eee590935a7b015142692af96d0ab63100d7928641dd9ae53dbfa18",
+      "bytes": 890595,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "frontend/src/components/AdminMealBookings.jsx",
+      "sha256": "07bcd27ae50f50e40a4f5582a4606b583df2cf4a5d632fcaafad8a29b6954540",
+      "bytes": 16894,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "frontend/src/components/CafeteriaCard.jsx",
+      "sha256": "dd895306eb04c38d854eac46beca14e1b308769860fb6fb1e373739ecaf9169b",
+      "bytes": 2558,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "frontend/src/components/CheckoutSuccess.jsx",
+      "sha256": "0b42e88e47d03ded17c0364fbf78037e2bd97f293f08e406a55eeabaee17a258",
+      "bytes": 9604,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "frontend/src/components/DailyMealReport.jsx",
+      "sha256": "740fff19d7090e4442d3272387bf5fc73cc291ab47612b0072c7b1109b921526",
+      "bytes": 14412,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "frontend/src/components/GuestMealDialog.jsx",
+      "sha256": "67df34de9e71f46bfc1753f4b8e60120f16f6f89ff46e5eb5c43ea72b2e2b3d7",
+      "bytes": 6311,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "frontend/src/components/HeaderNavigation.jsx",
+      "sha256": "37e83414c683f5913ed2724b2f76eba188b021867be63ec152c20db527151b25",
+      "bytes": 15415,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "frontend/src/components/ImpersonationBanner.jsx",
+      "sha256": "777459ea934af333a377a9376194908d82764b606032507b2e67657c4a492d69",
+      "bytes": 1681,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "frontend/src/components/InactivityLock.jsx",
+      "sha256": "d7b9bd03ef45d8c57672d36fdf602a0d937f8e7e5d01434524b02b92754e7e63",
+      "bytes": 9349,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "frontend/src/components/Layout.jsx",
+      "sha256": "ca5971a4a83c359e563548f0409622e27d8da20e572d101f67cd85df612942ef",
+      "bytes": 5430,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "frontend/src/components/MealCard.jsx",
+      "sha256": "1da2ad21379ce13925a8d2928583f78f550a7d0c443bead8cc66c510bafd8576",
+      "bytes": 11073,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "frontend/src/components/MealReviewPopup.jsx",
+      "sha256": "faaf718edfe7021862054751717e296b3d00971e250ac69d3bcc3c436983e851",
+      "bytes": 14357,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "frontend/src/components/NightMealBookingPopup.jsx",
+      "sha256": "7e3d4e174fde259cfef8efd68f194fca90e2ba3dd82867cbd6c81431baef676f",
+      "bytes": 9365,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "frontend/src/components/SnackCoin.jsx",
+      "sha256": "a7515c0bc458f5aa6dfe053a36bc78b39fd706e0f59b44c68e777a4db584a1b0",
+      "bytes": 793,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "frontend/src/components/SupportTicketModal.jsx",
+      "sha256": "a3abafd705d50daa6e27b4dda0404f93baaefe96c57b9a02b091ce82ca173e43",
+      "bytes": 3166,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "frontend/src/components/WakingUp.jsx",
+      "sha256": "c47d187ed7cc6393f313f125b84eed54d7411db8a22197bd87c70719053d1d9b",
+      "bytes": 2061,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "frontend/src/features/mealCheckin/MealQrPanel.jsx",
+      "sha256": "2fcb83d6b68c6e54a812ec0993d8a5d0966d1dc8e018b29b0607cc6fe79b601a",
+      "bytes": 1806,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "frontend/src/features/mealCheckin/VendorMealCheckinPage.jsx",
+      "sha256": "42e971a1d1f3521aa3d87012c9a3c0eb340ee6f9bd13eed8c883ff800d04118a",
+      "bytes": 28700,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "frontend/src/features/mealCheckin/VendorMealReport.jsx",
+      "sha256": "1b7087c0a65e1c44e6993b9df225844796b48c5d68fd7a46eca5ac167361787e",
+      "bytes": 16324,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "frontend/src/features/mealCheckin/VendorReviewInbox.jsx",
+      "sha256": "23a5a82747d802f811d8182d1e68635b12aaa22342b1dd4417d6ff23542a5ef9",
+      "bytes": 17848,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "frontend/src/features/vendorPlatform/CountEmailStatus.jsx",
+      "sha256": "cfc516200f73fbee0925ce6c9a1f458d7a49bdf7c87c8e755a3becdd3199819e",
+      "bytes": 3901,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "frontend/src/features/vendorPlatform/DailyOperationsView.jsx",
+      "sha256": "9edf2dfa3b2933f80dee8d9ece6820ec108aea9fa906a104c06983f1fb85a81d",
+      "bytes": 17032,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "frontend/src/features/vendorPlatform/DeliveryViews.jsx",
+      "sha256": "9a60fcf4237cf4b5fb5cca803efd54b31a809e5255d6e8c48ad44df5554e8a89",
+      "bytes": 6013,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "frontend/src/features/vendorPlatform/Entry.jsx",
+      "sha256": "80b30e36837355d73b7915509df9605a7459141cb4e1da1065cf17a73bcd7816",
+      "bytes": 4509,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "frontend/src/features/vendorPlatform/ExternalAccountGate.jsx",
+      "sha256": "ebadda93212a4325c54cdd9e4727025bbe9e36b1b990d5c9dc2d1b5a6d270c33",
+      "bytes": 863,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "frontend/src/features/vendorPlatform/InvoiceViews.jsx",
+      "sha256": "a4756ef2727af900a4e6f1cb24cf9606607aa5d9a3fe41fe3dc1600caa9b3bfb",
+      "bytes": 14594,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "frontend/src/features/vendorPlatform/LoginLayout.jsx",
+      "sha256": "c74b56a04d9c996590b6c4a412c419b920485b0b1f66ab9c6cf8dc76754a6bcb",
+      "bytes": 10724,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "frontend/src/features/vendorPlatform/MealScanView.jsx",
+      "sha256": "e3bbabd4f0e9e696e2cadfc89394f0f6e82cce9cad93015b7409e7fd35fd0676",
+      "bytes": 14081,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "frontend/src/features/vendorPlatform/Overview.jsx",
+      "sha256": "1f950793f37a57934bd86adb95fa24837127d72037038fa5001de627e13bd607",
+      "bytes": 299,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "frontend/src/features/vendorPlatform/OwnerStaffCheckins.jsx",
+      "sha256": "acc8078b8944a3ec160c31e65dbbe9392be803adf5e6f62e45b3dfe02fb7c10c",
+      "bytes": 4961,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "frontend/src/features/vendorPlatform/Pages.jsx",
+      "sha256": "a0ff82b44245a1f53759b13ebad766815ac683809db1258e58770eeb455bb3ad",
+      "bytes": 8395,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "frontend/src/features/vendorPlatform/PaymentPanel.jsx",
+      "sha256": "d2f50a592e97ea7a6d617d7c9aba60c0ce6c8d04482c7974039a5fb66db0278e",
+      "bytes": 7662,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "frontend/src/features/vendorPlatform/RecoveryAdmin.jsx",
+      "sha256": "8fd43274536f2b483c14c5025ccee6cbeaf6a199174c84887f65b6cf3cd06720",
+      "bytes": 1971,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "frontend/src/features/vendorPlatform/ScanComparisonView.jsx",
+      "sha256": "cbe3c91ebfe31c8aa908c19e786d27d610fbdc6d4c3fa4b8cea85b977d8c3176",
+      "bytes": 14612,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "frontend/src/features/vendorPlatform/ServiceStaffPanel.jsx",
+      "sha256": "a490fcdf5f6657305a0ebb1cc7d165e9be867cc567d9ae6df45f9d19a1140f95",
+      "bytes": 10791,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "frontend/src/features/vendorPlatform/ServiceViews.jsx",
+      "sha256": "832f17912d705ac7b8ef7d59d17badf2ec8a8c4ec92421d488668517817c575c",
+      "bytes": 25966,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "frontend/src/features/vendorPlatform/StaffAccessViews.jsx",
+      "sha256": "cf53b9796777e9791e8e7cbe787ab6d94146dca8eb771876c89f01400afc5ae9",
+      "bytes": 9450,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "frontend/src/features/vendorPlatform/StaffCheckinPanel.jsx",
+      "sha256": "43d4c5891d45fc92e9aa283920613dbb5fa1815e6f31a05d4818013c2f22895b",
+      "bytes": 9733,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "frontend/src/features/vendorPlatform/StaffPasswordChange.jsx",
+      "sha256": "5e92aba1e2cb0ca4dc2c59029c43c5de6aefc49563779c8c704ec2a5159cc805",
+      "bytes": 2584,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "frontend/src/features/vendorPlatform/StaffViews.jsx",
+      "sha256": "8dd37dac333bec30026cef153693e6bce7d69949d00c72ec1158cc56b37ea9dd",
+      "bytes": 6614,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "frontend/src/features/vendorPlatform/StatementView.jsx",
+      "sha256": "1a8a5cb129a3a28da81b2ad3f77003e3d3852cd937aef3e41445b66c5a38528d",
+      "bytes": 3990,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "frontend/src/features/vendorPlatform/VendorNavigation.jsx",
+      "sha256": "2b2ff471d3ae2a0872f4590cb61c8b9095d39629c96a6993bd750d242f25e379",
+      "bytes": 3064,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "frontend/src/features/vendorPlatform/VendorNavigationProvider.jsx",
+      "sha256": "7c4ed32047df7ad3f08f4f1b92b3a2467be83cd93f848823e3c77035ed7a6573",
+      "bytes": 1424,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "frontend/src/features/vendorPlatform/Views.jsx",
+      "sha256": "9e216c0a5e1832694477578dc7b61b1906414021a175a33c9c25ee6df962bd53",
+      "bytes": 19329,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "frontend/src/features/vendorPlatform/WeeklyDefaultsView.jsx",
+      "sha256": "ef88a67f4b0fc2ed7ede3f8d29634446db7b6f49941e22159e8cfd37d37f7be3",
+      "bytes": 26775,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "frontend/src/features/vendorPlatform/WeeklySetupView.jsx",
+      "sha256": "bb5f5780465f9795e0a5bf35db9fb68cc1d3652298bf2a5d87956abfb4707734",
+      "bytes": 704,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "frontend/src/features/vendorPlatform/WorkspaceViews.jsx",
+      "sha256": "c4d100378c6700c60bfe14d07845ed168ca64f8d1867872b702bace0f396d2b8",
+      "bytes": 14133,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "frontend/src/features/vendorPlatform/allocationClient.js",
+      "sha256": "7bff34d32bd7a0a90fa69cde649c810c8f784f905b1585ffc511f4d21b0767a0",
+      "bytes": 1986,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "frontend/src/features/vendorPlatform/client.js",
+      "sha256": "8fac0d2bec4f07554929aa84b114ff5998a7a321400ccf167d2f81642166a9fa",
+      "bytes": 4899,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "frontend/src/features/vendorPlatform/financialMoney.js",
+      "sha256": "0d79846633ad60fe380d6d84ac531635ce0ff58f17c0fafa51f1e23be4e8ac23",
+      "bytes": 236,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "frontend/src/features/vendorPlatform/invoiceClient.js",
+      "sha256": "97f5534ad26b031522d87e4f36964e98d9eab44b94d6f874db75a7732f35506b",
+      "bytes": 850,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "frontend/src/features/vendorPlatform/mealCameraSession.js",
+      "sha256": "bcd68cea77a5e5be2367c9d9884b466cda5acfec78ab6291640630c940969467",
+      "bytes": 1241,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "frontend/src/features/vendorPlatform/mealScanClient.js",
+      "sha256": "7849f6d9c9c9cbcf6b3a53bf3ff2c622517daf4f2130f2afd892593d2555445b",
+      "bytes": 1277,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "frontend/src/features/vendorPlatform/navigationPolicy.js",
+      "sha256": "576770caac4e9327e99ea76bd1e3b1f04858fe61f57733c4cc597d7f186d65f7",
+      "bytes": 3458,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "frontend/src/features/vendorPlatform/paymentClient.js",
+      "sha256": "afe4d37101f57a230f3fd94faa18d88410fb760340e9d54f23aa8164f25cfa22",
+      "bytes": 783,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "frontend/src/features/vendorPlatform/serviceStaff.css",
+      "sha256": "c19a2224c7cb439bbb1285c42e8c1cdf3c170439ef23926886b7ea7047904ae4",
+      "bytes": 928,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "frontend/src/features/vendorPlatform/serviceStaffLinks.js",
+      "sha256": "2c8bfa3c0d8378793aee935561fdce4e84aa476ca95a5088b0410a9bfe3e9d1f",
+      "bytes": 896,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "frontend/src/features/vendorPlatform/staffCheckinClient.js",
+      "sha256": "381e0ba3527bfba2cb75f3aeea95fa1e41e5e32dab1301d786f0fd6e5c6c07dd",
+      "bytes": 992,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "frontend/src/features/vendorPlatform/staffClient.js",
+      "sha256": "fe694e7c977a59472b631fdf18795984bc77fd7bbcf7a42d73f701c35367b08c",
+      "bytes": 1237,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "frontend/src/features/vendorPlatform/vendor.css",
+      "sha256": "4bc1dd31c7cb3cb26d348809daeec8d6ae815eae9cc8cabfc0a8fdd240f01238",
+      "bytes": 22191,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "frontend/src/features/vendorPlatform/workspace.css",
+      "sha256": "aedea0f7d8c0cc3bddc3a3cdac39de0b31383127b3ee50b6c79d23d0469bc69f",
+      "bytes": 1460,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "frontend/src/features/vendorPlatform/workspaceClient.js",
+      "sha256": "86a7a64218d3f5d7c292a436bff53ca929a589debd4ab54791eae5cb4034585c",
+      "bytes": 183,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "frontend/src/features/vendorPlatform/workspaceFilters.js",
+      "sha256": "5666d3f25afebade0c71759d661b2ff6e529ebbafe5b3dde10d80efdd1170538",
+      "bytes": 854,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "frontend/src/hooks/useAuth.js",
+      "sha256": "fe42ecdba2276d1f3343e169719a230a9d5d4a813882598268fd2db4343dccb9",
+      "bytes": 5600,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "frontend/src/index.css",
+      "sha256": "bb0fda6d3e220eb9b2408b96fd2020a0a29bf9f0db67e31fda078c8547d79ee8",
+      "bytes": 1803,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "frontend/src/lib/api.js",
+      "sha256": "4d76ac14057d2ab34cfca7abc431613bffca926c4f3428969f9efe073a188e4d",
+      "bytes": 18068,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "frontend/src/lib/culture.js",
+      "sha256": "a191655c5174a418c9bc1b00309283a6491ae2cb8d9850ab5b9d9de405985917",
+      "bytes": 1115,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "frontend/src/lib/impersonation.js",
+      "sha256": "49b87824a14d6b591d2d634ba353097c634776e73f771ce3e21a638ca0bf5063",
+      "bytes": 6074,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "frontend/src/lib/mealAttendancePdf.js",
+      "sha256": "d1221e72efb1771b57131200a968805c52a0d1b00af6d4219cdcbf590ec0511a",
+      "bytes": 9824,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "frontend/src/lib/push.js",
+      "sha256": "1edb1c68176e4900258aed5ae026cef137f2e7c1a2511688e38587a80a5645c9",
+      "bytes": 2321,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "frontend/src/lib/supabase.js",
+      "sha256": "2daddf4c1d4ef4940fa4c0bbbd56b72b2cc564a8463b1f68399a86e1af18105c",
+      "bytes": 470,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "frontend/src/main.jsx",
+      "sha256": "e2fe9630f5bb67953b02d6158b104c65d7b092ba4868b6efe0ed1962bcb8c648",
+      "bytes": 623,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "frontend/src/pages/Admin.jsx",
+      "sha256": "37456db77fcf7ef5d43fef5fa5cd45e0d03ddfce4cd6f14b49540d339cc336a8",
+      "bytes": 92187,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "frontend/src/pages/AuditLog.jsx",
+      "sha256": "ad5a4fec27872eda315c21353d6338d186f0ebb6aecafc9b23edcb45cac36172",
+      "bytes": 10395,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "frontend/src/pages/BillApproval.jsx",
+      "sha256": "78811d6e1097d1853b4679fac4efc3a3159b6866a7988ab0cbe3bc716be4788d",
+      "bytes": 17593,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "frontend/src/pages/BillUpload.jsx",
+      "sha256": "f940456b558ac2f14ec4439911cd331609ad40fc2e6de2698e44906e5adf919f",
+      "bytes": 8049,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "frontend/src/pages/Cafeteria.jsx",
+      "sha256": "a6f915b465dacaafb39401f1ec834fdf6c64fde70bd466d10fd9c27c022db2cf",
+      "bytes": 119616,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "frontend/src/pages/ConfirmVendor.jsx",
+      "sha256": "12bb5bd8a6ffd495a61b7bf851801403b38ff2029630b19bd7ddba060fb8f4cb",
+      "bytes": 2815,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "frontend/src/pages/Connections.jsx",
+      "sha256": "264b589ef039de2913831384e33d46db2bc6b118c74316b51f7899fe8f5fcea8",
+      "bytes": 5159,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "frontend/src/pages/DailyUpdate.jsx",
+      "sha256": "02417b4c89eea27040f60a2d8fe92cc9f455bc409bd98de76943fcdfb996e23a",
+      "bytes": 7772,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "frontend/src/pages/Dashboard.jsx",
+      "sha256": "f00abea52912eca2b82f99c73f8266fdf0ed6122c247e41c878dd7546c2159e4",
+      "bytes": 12313,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "frontend/src/pages/Finance.jsx",
+      "sha256": "1f53641ffa18425362bd20c849f931222e89cc86c4a4e8b24679805a3850430d",
+      "bytes": 21708,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "frontend/src/pages/Guest.jsx",
+      "sha256": "514c628c894acfac5b43d3214161f9a3cc62b248090817361c0fb04fe289b990",
+      "bytes": 43328,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "frontend/src/pages/LiveTracking.jsx",
+      "sha256": "23a3723a90808476f573baeff4846607ba6c75aca4d18b48484fe4af0f407208",
+      "bytes": 35379,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "frontend/src/pages/Login.jsx",
+      "sha256": "6fd562f6864e7db3edf51f6238854f1200b7e754f3c893943b7c2c3fbde73089",
+      "bytes": 28133,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "frontend/src/pages/ManualPurchases.jsx",
+      "sha256": "3354fa042ae05c21bc3ba49b54ff977880f015ec0e131cc50ec147c2c99c9d07",
+      "bytes": 19641,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "frontend/src/pages/MealAttendanceReport.jsx",
+      "sha256": "b8ec53977a59fd995bbbcef47cc3a269e38b10d078fd55d9b9313e6bb8f7de5c",
+      "bytes": 33238,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "frontend/src/pages/MealBooking.jsx",
+      "sha256": "1a29cc19268cd25ca8bd8c197fd141cbb79647a4f69a40b1b9eba13a2b38e3fa",
+      "bytes": 54408,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "frontend/src/pages/MealHistory.jsx",
+      "sha256": "9b091939f4f3eb9b016b55587d35cd4c6d21b1a860d579a15daab246319e9c19",
+      "bytes": 15142,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "frontend/src/pages/MealReviews.jsx",
+      "sha256": "e22ab0d1b3e3539dc1d14673856a84c13bbfe16c88176b2a7cbaa43580e620a0",
+      "bytes": 5720,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "frontend/src/pages/MealTokenDashboard.jsx",
+      "sha256": "a7df8ce744129493ba82a7d70b8250ce817a2bffdf7fb6f13226ddd4319c1628",
+      "bytes": 27490,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "frontend/src/pages/MfaReset.jsx",
+      "sha256": "1e02e23f98dd5b6650d296b77ccf1da79ce6fa343745e62c3c0b325fd3b9e71f",
+      "bytes": 8307,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "frontend/src/pages/MyMealBox.jsx",
+      "sha256": "cc89271a1d61db3978a5392b7aa9cb3ca59bfe1fe28c7bf4142ba61c9161004c",
+      "bytes": 28181,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "frontend/src/pages/Onboarding.jsx",
+      "sha256": "30670a078faa7496d11645c98d7218b860224c13c4655bd5628ffdfd7bef327d",
+      "bytes": 36363,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "frontend/src/pages/OrderHistory.jsx",
+      "sha256": "8ee00db7a0cb50dc4a8ce82dd31326270052ca65b88bf4f5c95fbcc4d55753e8",
+      "bytes": 21862,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "frontend/src/pages/Preferences.jsx",
+      "sha256": "a138e7d27aa53d884c3661a9139f463851afacdec854246bd8ce43dad4867407",
+      "bytes": 24571,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "frontend/src/pages/RequestQueue.jsx",
+      "sha256": "9eeaca45aaa99876ee22d8eb2175c41bdb52147ab0975cfb6b69331e0a444085",
+      "bytes": 14795,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "frontend/src/pages/RequestSubmit.jsx",
+      "sha256": "9b22951bc9d079238c8b20fbb246c80303b42dc2221d77de65848fd90829a7fb",
+      "bytes": 11112,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "frontend/src/pages/StaffView.jsx",
+      "sha256": "d03cb841a1d0d479cae236575cb1115468d85c0cce54a495014a93b83ef13844",
+      "bytes": 48119,
+      "mode": 420,
+      "classification": "production_source"
+    },
+    {
+      "path": "frontend/tailwind.config.js",
+      "sha256": "14551bd693959c5058b7868564f174665526024e020adbac329b8a8051bcf3db",
+      "bytes": 434,
+      "mode": 420,
+      "classification": "build_or_deployment_configuration"
+    },
+    {
+      "path": "frontend/tests/login-layout.test.mjs",
+      "sha256": "95e083f688eb64947248cb121f9e4c737847cd53d3e8981b6123df6de49070be",
+      "bytes": 2218,
+      "mode": 420,
+      "classification": "verification_source"
+    },
+    {
+      "path": "frontend/tests/vendor-platform/allocation.spec.js",
+      "sha256": "d277e5da45ed2502afb1abc52b8b5d321ebbe845a3d2cade8a35c6ca6356ef9e",
+      "bytes": 13741,
+      "mode": 420,
+      "classification": "verification_source"
+    },
+    {
+      "path": "frontend/tests/vendor-platform/automatic-release.spec.js",
+      "sha256": "8a6d79b8d010b1aab36be08ff49fec373556b27785d4fcb63bf5af0cf7c0d3b2",
+      "bytes": 6376,
+      "mode": 420,
+      "classification": "verification_source"
+    },
+    {
+      "path": "frontend/tests/vendor-platform/daily-operations.spec.js",
+      "sha256": "cad49d109111f93c48988705dc5792e065b5c4f19c9426ba43a9e01526c5994a",
+      "bytes": 11156,
+      "mode": 420,
+      "classification": "verification_source"
+    },
+    {
+      "path": "frontend/tests/vendor-platform/delivery.spec.js",
+      "sha256": "b41e7275b1b4877cb66d3884bb2b5850c7634b07daaaa4fcaa80be4df52a67ef",
+      "bytes": 1909,
+      "mode": 420,
+      "classification": "verification_source"
+    },
+    {
+      "path": "frontend/tests/vendor-platform/entry.spec.js",
+      "sha256": "837e28439033f599bee064cd42f82d2744dcc39fdba5fc19e8d0915a7f06977a",
+      "bytes": 5823,
+      "mode": 420,
+      "classification": "verification_source"
+    },
+    {
+      "path": "frontend/tests/vendor-platform/helpers/serviceStaffFixture.js",
+      "sha256": "50022628830609c2be9e864a61900e2d67fd1e752d01d41bfd855ce2044bd757",
+      "bytes": 4326,
+      "mode": 420,
+      "classification": "verification_source"
+    },
+    {
+      "path": "frontend/tests/vendor-platform/invoices.spec.js",
+      "sha256": "41306a3c02a4cb02d61a5705bfa718ad68f2fb097d5a04246340e94080e3c333",
+      "bytes": 15780,
+      "mode": 420,
+      "classification": "verification_source"
+    },
+    {
+      "path": "frontend/tests/vendor-platform/login-selector.spec.js",
+      "sha256": "094f84f9ef8661ae64ee2e99500b7894a1448f05c356ee4414707c4224bcedc5",
+      "bytes": 3483,
+      "mode": 420,
+      "classification": "verification_source"
+    },
+    {
+      "path": "frontend/tests/vendor-platform/milestone.spec.js",
+      "sha256": "e391a53cd48d859996fe6d330252551553dbecb486251736bc611a4c82f9f3cc",
+      "bytes": 5723,
+      "mode": 420,
+      "classification": "verification_source"
+    },
+    {
+      "path": "frontend/tests/vendor-platform/navigation.spec.js",
+      "sha256": "14a158eb9fae19af6ddc79cc32a0835e933126e45fa7baf18e37ee0e556d4f9b",
+      "bytes": 1274,
+      "mode": 420,
+      "classification": "verification_source"
+    },
+    {
+      "path": "frontend/tests/vendor-platform/review-navigation.spec.js",
+      "sha256": "6a864663bc08a0d23979c5882f4c9e1fe65c2b8fd11407c5e3e82017020144a6",
+      "bytes": 1922,
+      "mode": 420,
+      "classification": "verification_source"
+    },
+    {
+      "path": "frontend/tests/vendor-platform/revised-workflow.spec.js",
+      "sha256": "f8b8d22b8e508aaf1518a39dd71f2d5bb9444061ef3d587408a2348c885038ec",
+      "bytes": 7047,
+      "mode": 420,
+      "classification": "verification_source"
+    },
+    {
+      "path": "frontend/tests/vendor-platform/scan-comparison.spec.js",
+      "sha256": "91de2509b640d76dd679b1ec15c421b14748a55fa7b2c3d8099e5ba4f76ea4ed",
+      "bytes": 11724,
+      "mode": 420,
+      "classification": "verification_source"
+    },
+    {
+      "path": "frontend/tests/vendor-platform/scanning.spec.js",
+      "sha256": "bcca159ea78bb820b92439190f706af24a234f5a633d0ce097ccb878c2ed05d2",
+      "bytes": 9227,
+      "mode": 420,
+      "classification": "verification_source"
+    },
+    {
+      "path": "frontend/tests/vendor-platform/service-staff.spec.js",
+      "sha256": "e010e56efc59b4962c6f5d99ab209de95542848eda442b34218fb28b42a276a9",
+      "bytes": 13773,
+      "mode": 420,
+      "classification": "verification_source"
+    },
+    {
+      "path": "frontend/tests/vendor-platform/staff-assignments.spec.js",
+      "sha256": "4effdc60d2161c548697742019d1f5af04dad3d94a1cbb83a7bd795575f8b712",
+      "bytes": 8486,
+      "mode": 420,
+      "classification": "verification_source"
+    },
+    {
+      "path": "frontend/tests/vendor-platform/staff-checkin.spec.js",
+      "sha256": "2e260677e54d2435e0c761bdad0fb5ba85897bc82af80c9302eb431353cce3bd",
+      "bytes": 13441,
+      "mode": 420,
+      "classification": "verification_source"
+    },
+    {
+      "path": "frontend/tests/vendor-platform/staff.spec.js",
+      "sha256": "fb2be196ca867b36f1f213beb55fa5e36c183ab78baf0cf9d0f050951184d973",
+      "bytes": 7035,
+      "mode": 420,
+      "classification": "verification_source"
+    },
+    {
+      "path": "frontend/tests/vendor-platform/vendor-navigation.spec.js",
+      "sha256": "0976bd6b547c22abb8bdd976fb8cf187f60757e1e7f902eba9c055d3e487dc95",
+      "bytes": 3664,
+      "mode": 420,
+      "classification": "verification_source"
+    },
+    {
+      "path": "frontend/tests/vendor-platform/web-review.spec.js",
+      "sha256": "e48e6f83dda31bee4db7f3c463933e8ce8f7a2c71399c71744610c8e258c56a0",
+      "bytes": 22082,
+      "mode": 420,
+      "classification": "verification_source"
+    },
+    {
+      "path": "frontend/tests/vendor-platform/weekly-defaults.spec.js",
+      "sha256": "7e7bb976b300ef14450137271fbbef217f11689128bd6694228fc41abae8d3f5",
+      "bytes": 10719,
+      "mode": 420,
+      "classification": "verification_source"
+    },
+    {
+      "path": "frontend/vendor-app.html",
+      "sha256": "2bf0538529b60acf1747d373ed96d6b69da6f2c5139fc5b34f9dbcaa0accfda5",
+      "bytes": 354,
+      "mode": 420,
+      "classification": "local_review_only_not_production_entry"
+    },
+    {
+      "path": "frontend/vendor-local.html",
+      "sha256": "6a6a791a677865212b80f0cfb09e072d0531943e64ef28da7560b3351ced4424",
+      "bytes": 368,
+      "mode": 420,
+      "classification": "local_review_only_not_production_entry"
+    },
+    {
+      "path": "frontend/vendor-platform.playwright.config.js",
+      "sha256": "26227bc4f53479125c2009ae822fe83dea7b7f89328bfe741b9353c77252fe59",
+      "bytes": 693,
+      "mode": 420,
+      "classification": "verification_source"
+    },
+    {
+      "path": "frontend/vercel.json",
+      "sha256": "053aa3f510d0af35abf9edb739dd9f4afb62f532ebf498114c6af4fb46ba9c7b",
+      "bytes": 70,
+      "mode": 420,
+      "classification": "build_or_deployment_configuration"
+    },
+    {
+      "path": "frontend/vite.config.js",
+      "sha256": "9bb7b4cad77efdf727c86478374f6785483431909c257c1e047c17b78370c2f5",
+      "bytes": 283,
+      "mode": 420,
+      "classification": "build_or_deployment_configuration"
+    },
+    {
+      "path": "frontend/vite.vendor-local.config.js",
+      "sha256": "5e7e84b563ece3dc74dd5e6f845c19b9a3ce6ae9961eb20bcdfba50e1fceb261",
+      "bytes": 685,
+      "mode": 420,
+      "classification": "local_review_only_not_production_entry"
+    },
+    {
+      "path": "package-lock.json",
+      "sha256": "5d8a5864a6d62aea525adc1ff43d3fd2a34202c727c7440871fb66e76bc465d3",
+      "bytes": 102,
+      "mode": 420,
+      "classification": "build_or_deployment_configuration"
+    },
+    {
+      "path": "supabase/migrations/0001_init_schema.sql",
+      "sha256": "eab64c597fdf3ae60e2d911c6e79e15fd8535880df34560770c30a390416b2d7",
+      "bytes": 10679,
+      "mode": 420,
+      "classification": "baseline_sql_reference_not_application_order"
+    },
+    {
+      "path": "supabase/migrations/0002_auth_policy.sql",
+      "sha256": "142b3770c7b7dcbfcae128dd57f5e6ce650d7b9f0ab6ebdb11d6cd90e8447dc4",
+      "bytes": 2845,
+      "mode": 420,
+      "classification": "baseline_sql_reference_not_application_order"
+    },
+    {
+      "path": "supabase/migrations/0003_ai_summaries.sql",
+      "sha256": "c1d450b38c2fd1ea6ed93fa9fc7d06592bd77511e4264cf62b740a4246d549d3",
+      "bytes": 1252,
+      "mode": 420,
+      "classification": "baseline_sql_reference_not_application_order"
+    },
+    {
+      "path": "supabase/migrations/0004_requests.sql",
+      "sha256": "d967f4ffae2ea38eec77810e3bf2c097bf729ddd7521bc330ce2b10091a2691e",
+      "bytes": 3567,
+      "mode": 420,
+      "classification": "baseline_sql_reference_not_application_order"
+    },
+    {
+      "path": "supabase/migrations/0005_facility_management_core.sql",
+      "sha256": "742dadb507d25bd49c7732a657cf9f0ae38817743361e28a3df0adac263bdb03",
+      "bytes": 5993,
+      "mode": 420,
+      "classification": "baseline_sql_reference_not_application_order"
+    },
+    {
+      "path": "supabase/migrations/0006_advanced_ai_hospitality.sql",
+      "sha256": "da2ff9780667e220c3125fb9e4aa1fc929e4d8b02f709c09adc3c11747e430e0",
+      "bytes": 5343,
+      "mode": 420,
+      "classification": "baseline_sql_reference_not_application_order"
+    },
+    {
+      "path": "supabase/migrations/0007_self_learning_ai_brain.sql",
+      "sha256": "02343cbd5cef25f33d01f77264bd031c0974dfa9f788827eccceb6e772830f83",
+      "bytes": 3809,
+      "mode": 420,
+      "classification": "baseline_sql_reference_not_application_order"
+    },
+    {
+      "path": "supabase/migrations/0008_staff_inventory_lockdown.sql",
+      "sha256": "ddf0e9e89b1ae3b25e95bae2a0af0f41265c4d3177321b1ae493b92815de44d7",
+      "bytes": 1109,
+      "mode": 420,
+      "classification": "baseline_sql_reference_not_application_order"
+    },
+    {
+      "path": "supabase/migrations/0009_email_otp_profile_fix.sql",
+      "sha256": "a638d6f27fc1728f9da5e50c4ef09ca43e6736581907fe3d527f2c026a30b855",
+      "bytes": 1728,
+      "mode": 420,
+      "classification": "baseline_sql_reference_not_application_order"
+    },
+    {
+      "path": "supabase/migrations/0010_fix_cafeteria_prefs_and_status_enum.sql",
+      "sha256": "72027609c19bf638c2d7f5f4126e0ed0f5a17c16a9596cf34f5817994f5505ef",
+      "bytes": 993,
+      "mode": 420,
+      "classification": "baseline_sql_reference_not_application_order"
+    },
+    {
+      "path": "supabase/migrations/0011_fix_view_and_cron.sql",
+      "sha256": "3574906a6d4ea7a51c76cac289c96def0034952eab7b2cac9e4c8ffeb4184aa4",
+      "bytes": 1846,
+      "mode": 420,
+      "classification": "baseline_sql_reference_not_application_order"
+    },
+    {
+      "path": "supabase/migrations/0012_meal_box_system.sql",
+      "sha256": "d9dde183f3ee299a69ec5b50dff9786708d37e8b83b1488207d0e8d3ea367767",
+      "bytes": 5961,
+      "mode": 420,
+      "classification": "baseline_sql_reference_not_application_order"
+    },
+    {
+      "path": "supabase/migrations/0013_manual_purchases.sql",
+      "sha256": "b5979c17c9f5d154563b5c8ba8d589bd8d5f8ffe1321ea2a4767f4fa96daa24e",
+      "bytes": 5790,
+      "mode": 420,
+      "classification": "baseline_sql_reference_not_application_order"
+    },
+    {
+      "path": "supabase/migrations/0014_purchase_confirmation.sql",
+      "sha256": "499733732d7ec7df9077ec007653f0b86280812f4567e07e460f7bc689a7d6cd",
+      "bytes": 626,
+      "mode": 420,
+      "classification": "baseline_sql_reference_not_application_order"
+    },
+    {
+      "path": "supabase/migrations/0015_add_tone_to_view.sql",
+      "sha256": "46057216b4290f86ee72cb021845ffd34af6ad20f7f77e637f36353cbbee022c",
+      "bytes": 1042,
+      "mode": 420,
+      "classification": "baseline_sql_reference_not_application_order"
+    },
+    {
+      "path": "supabase/migrations/0016_add_order_number.sql",
+      "sha256": "9843d5c066aa4c3742d64a2d95751c1398224ce4d67f35198f17e18460c9c627",
+      "bytes": 4047,
+      "mode": 420,
+      "classification": "baseline_sql_reference_not_application_order"
+    },
+    {
+      "path": "supabase/migrations/0017_enforce_unique_meal_booking.sql",
+      "sha256": "006cab7f6790350edbea865c097406b99e69d69c14a0f32511c6fba833562684",
+      "bytes": 1930,
+      "mode": 420,
+      "classification": "baseline_sql_reference_not_application_order"
+    },
+    {
+      "path": "supabase/migrations/0018_configure_sandwich_spread_items.sql",
+      "sha256": "192d721cac265ad6a1d5859d9233c1438400ecee19102d14409a93bc1d29680e",
+      "bytes": 7975,
+      "mode": 420,
+      "classification": "baseline_sql_reference_not_application_order"
+    },
+    {
+      "path": "supabase/migrations/0019_add_daily_usage_and_cover.sql",
+      "sha256": "10c4c1267939dafcd213e95ff7487c2dbc2ffeb461d2d090b3f773279d6e3052",
+      "bytes": 3225,
+      "mode": 420,
+      "classification": "baseline_sql_reference_not_application_order"
+    },
+    {
+      "path": "supabase/migrations/0020_cover_threshold_3days.sql",
+      "sha256": "2e48df516c1c1f23114193904fcfb119e8642f8092f7a1350243cf5e35a88053",
+      "bytes": 1944,
+      "mode": 420,
+      "classification": "baseline_sql_reference_not_application_order"
+    },
+    {
+      "path": "supabase/migrations/0022_product_forecasts.sql",
+      "sha256": "ffe560fa548617553076d1bc85f8c1fc56012fa195171b5e782b81aa85f31548",
+      "bytes": 2381,
+      "mode": 420,
+      "classification": "baseline_sql_reference_not_application_order"
+    },
+    {
+      "path": "supabase/migrations/0023_stock_takes.sql",
+      "sha256": "7ad49d79abd8a0c90eeeee013d23577d39f899ee228152fa229dc9dcfe4205d5",
+      "bytes": 1227,
+      "mode": 420,
+      "classification": "baseline_sql_reference_not_application_order"
+    },
+    {
+      "path": "supabase/migrations/0024_product_conversion_master.sql",
+      "sha256": "0dffc427ce7b055ba5e9438e1d726685af0e66281d8308e0c83f343198d96bce",
+      "bytes": 13318,
+      "mode": 420,
+      "classification": "baseline_sql_reference_not_application_order"
+    },
+    {
+      "path": "supabase/migrations/0026_enrollment_otps.sql",
+      "sha256": "a67d8f7970f7aeb36af81d49fffdfccdcb36faae21db3747db7a674aaf29612a",
+      "bytes": 977,
+      "mode": 420,
+      "classification": "baseline_sql_reference_not_application_order"
+    },
+    {
+      "path": "supabase/migrations/0027_auth_enrollment_transactions.sql",
+      "sha256": "edf908bffd7e67e9e6b01d9feaa93e9f5d6251bd09518102572f96e387a0edf3",
+      "bytes": 4101,
+      "mode": 420,
+      "classification": "baseline_sql_reference_not_application_order"
+    },
+    {
+      "path": "supabase/migrations/0028_auth_login_transactions.sql",
+      "sha256": "ff17c84aa551462002261386bb0b474e02dd4cfed8da9dabbfc0feda26d2bd71",
+      "bytes": 3324,
+      "mode": 420,
+      "classification": "baseline_sql_reference_not_application_order"
+    },
+    {
+      "path": "supabase/migrations/0029_profiles_active_status.sql",
+      "sha256": "5e3cae0bec7fedda125169e2fb5edb4d3ac8cb0e9a7f5bcf8495ab4f6cf2de19",
+      "bytes": 825,
+      "mode": 420,
+      "classification": "baseline_sql_reference_not_application_order"
+    },
+    {
+      "path": "supabase/migrations/0030_mix_fruit_jam_hide_raw_inventory.sql",
+      "sha256": "c94ccff7932c7e2118309675995ecf6a639184c440cdbfa548f388d34c11879e",
+      "bytes": 3011,
+      "mode": 420,
+      "classification": "baseline_sql_reference_not_application_order"
+    },
+    {
+      "path": "supabase/migrations/0031_mfa_reset_logs.sql",
+      "sha256": "cec1e9b4eb00f21cec1b7581b17eee29536550b7742216272744e4fb34452fc6",
+      "bytes": 926,
+      "mode": 420,
+      "classification": "baseline_sql_reference_not_application_order"
+    },
+    {
+      "path": "supabase/migrations/0032_add_onion_slices_to_meal_bookings.sql",
+      "sha256": "a9fe421243ec7a750fe47f2dcf8b65a1a829fa9896ac5023e37978c0d1cced23",
+      "bytes": 150,
+      "mode": 420,
+      "classification": "baseline_sql_reference_not_application_order"
+    },
+    {
+      "path": "supabase/migrations/0033_add_food_to_request_category.sql",
+      "sha256": "30b6c3d3fc2d0d003ed4bdef3da651f87b81d4816b79cf7da7fcf6b3c36e9b09",
+      "bytes": 349,
+      "mode": 420,
+      "classification": "baseline_sql_reference_not_application_order"
+    },
+    {
+      "path": "supabase/migrations/0034_meal_booking_reminder_cron.sql",
+      "sha256": "431e6f698a0395dd399aa5a205ec2b9c074db2d283eb9734e442eba2ba530840",
+      "bytes": 639,
+      "mode": 420,
+      "classification": "baseline_sql_reference_not_application_order"
+    },
+    {
+      "path": "supabase/migrations/0035_meal_booking_reminder_final_cron.sql",
+      "sha256": "abd63dc19056154123e6994d228b994ebbc662b7f5f39546d5a4bd6fb2481b52",
+      "bytes": 652,
+      "mode": 420,
+      "classification": "baseline_sql_reference_not_application_order"
+    },
+    {
+      "path": "supabase/migrations/0036_meal_booking_night_report_cron.sql",
+      "sha256": "37f4683a166d416334ef5abc367e3a226f27f622f3cad73c0d8d4002569b5c41",
+      "bytes": 654,
+      "mode": 420,
+      "classification": "baseline_sql_reference_not_application_order"
+    },
+    {
+      "path": "supabase/migrations/0037_add_office_supplies_categories.sql",
+      "sha256": "7ee5c657c72e62b381363f961947da47ecef21bf48e7094c4707ad2b4e0cf7a7",
+      "bytes": 1485,
+      "mode": 420,
+      "classification": "baseline_sql_reference_not_application_order"
+    },
+    {
+      "path": "supabase/migrations/0038_meal_skip_reminder_cron.sql",
+      "sha256": "27534bfd0a408e9f7e82bd4f55da96298d6a36f8d8cb4d90f4a32aec2e723d3b",
+      "bytes": 639,
+      "mode": 420,
+      "classification": "baseline_sql_reference_not_application_order"
+    },
+    {
+      "path": "supabase/migrations/0039_meal_booking_confirmation_cron.sql",
+      "sha256": "12cf9529bc92471fc9292a4236a57aee80170a666798bf191bc6d59400438e26",
+      "bytes": 667,
+      "mode": 420,
+      "classification": "baseline_sql_reference_not_application_order"
+    },
+    {
+      "path": "supabase/migrations/0040_sync_cabin_cron.sql",
+      "sha256": "8ecebdd30fcf14202bb564c2d7300bdf61d733c814488fd1ae577ca7bcb99a0e",
+      "bytes": 634,
+      "mode": 420,
+      "classification": "baseline_sql_reference_not_application_order"
+    },
+    {
+      "path": "supabase/migrations/0041_guest_meal_columns.sql",
+      "sha256": "97ccccf57596fbc3f9feae2e1cdc46fd353594f301695d1d21d026f80d8806e0",
+      "bytes": 416,
+      "mode": 420,
+      "classification": "baseline_sql_reference_not_application_order"
+    },
+    {
+      "path": "supabase/migrations/0041_meal_booking_night_shift_report_cron.sql",
+      "sha256": "ad346ad4cd85b3a21981ae33285cc4e4a67e4d2596c87de825f7e2378ea86388",
+      "bytes": 686,
+      "mode": 420,
+      "classification": "baseline_sql_reference_not_application_order"
+    },
+    {
+      "path": "supabase/migrations/0042_token_items_and_usage.sql",
+      "sha256": "c955718ed1c49ff07d60be576b2cbadcacbc52e17e64a8bf9b0b6f860e538f57",
+      "bytes": 19138,
+      "mode": 420,
+      "classification": "baseline_sql_reference_not_application_order"
+    },
+    {
+      "path": "supabase/migrations/0043_cafeteria_card_number.sql",
+      "sha256": "984469e3c0d7a006cd731e0b0e53a467cbd2832c6f38b3da1e45767c98b2923a",
+      "bytes": 572,
+      "mode": 420,
+      "classification": "baseline_sql_reference_not_application_order"
+    },
+    {
+      "path": "supabase/migrations/0044_cafeteria_card_style.sql",
+      "sha256": "aa3a6e4b79938a23666b0030203ae06c556bb2f15ce6922bd5b50306766117ed",
+      "bytes": 241,
+      "mode": 420,
+      "classification": "baseline_sql_reference_not_application_order"
+    },
+    {
+      "path": "supabase/migrations/0045_preferred_name_self_edit.sql",
+      "sha256": "fcef8c3a969a6bb61d1de105b849dbba2310ed4b586e4971ab6710fec77311c9",
+      "bytes": 805,
+      "mode": 420,
+      "classification": "baseline_sql_reference_not_application_order"
+    },
+    {
+      "path": "supabase/migrations/0045_token_price_db_only.sql",
+      "sha256": "09bdcd7dc347b944eaa73745db4f223f280535d2791e47223347381068aadd02",
+      "bytes": 732,
+      "mode": 420,
+      "classification": "baseline_sql_reference_not_application_order"
+    },
+    {
+      "path": "supabase/migrations/0046_cafeteria_card_alnum.sql",
+      "sha256": "327ddbfc9757c680be463dc87f9ca79bf7bcb3fe6aad5a0f4f64a2e80a9fe435",
+      "bytes": 351,
+      "mode": 420,
+      "classification": "baseline_sql_reference_not_application_order"
+    },
+    {
+      "path": "supabase/migrations/0046_token_item_water.sql",
+      "sha256": "210e7d1c544bf7d805f9ca549d66d4d04bb6ad6f916dd0f2505373833a038ec1",
+      "bytes": 2136,
+      "mode": 420,
+      "classification": "baseline_sql_reference_not_application_order"
+    },
+    {
+      "path": "supabase/migrations/0047_coin_prices_grant_and_one_meal.sql",
+      "sha256": "bafad01ddda0d0851c56c7837ae9357daafc9a92d3959d59fbf75ce0e88fad21",
+      "bytes": 6680,
+      "mode": 420,
+      "classification": "baseline_sql_reference_not_application_order"
+    },
+    {
+      "path": "supabase/migrations/0048_meal_reviews.sql",
+      "sha256": "efda814083ad050f668de62d1c35ed611ead0edf72eb5a2c8a03736373067ddb",
+      "bytes": 1609,
+      "mode": 420,
+      "classification": "baseline_sql_reference_not_application_order"
+    },
+    {
+      "path": "supabase/migrations/0049_pantry_item_fields_and_seed.sql",
+      "sha256": "02855b40c68396d6eabdda214ca6f693d8cf4c6bfd18bb6c8e916a1d2f8eb598",
+      "bytes": 3169,
+      "mode": 420,
+      "classification": "baseline_sql_reference_not_application_order"
+    },
+    {
+      "path": "supabase/migrations/0050_cleanup_duplicate_avocado_salsa.sql",
+      "sha256": "9e0707ee442d2f6286a609e9ebd8f3937a85857a126a04c9f939380c909cfafc",
+      "bytes": 1806,
+      "mode": 420,
+      "classification": "baseline_sql_reference_not_application_order"
+    },
+    {
+      "path": "supabase/migrations/0051_daily_consumption_report_recipients.sql",
+      "sha256": "7e857adc9d221ae44de3bf34d9c5e5127b3a66c26bdc7193010b9a1ad78cd88a",
+      "bytes": 230,
+      "mode": 420,
+      "classification": "baseline_sql_reference_not_application_order"
+    },
+    {
+      "path": "supabase/migrations/0052_meal_confirmation_delivery_tracking.sql",
+      "sha256": "8036ea8241bb234ae335fa3ccf07c7bf522d0e38a96245560d32689f3b57968f",
+      "bytes": 235,
+      "mode": 420,
+      "classification": "baseline_sql_reference_not_application_order"
+    },
+    {
+      "path": "supabase/migrations/0053_mail_recipients.sql",
+      "sha256": "a388e2c58c45b23115c2d94c14c2be3bf8a5dbfae6208d0aba99368bf8ebee94",
+      "bytes": 3349,
+      "mode": 420,
+      "classification": "baseline_sql_reference_not_application_order"
+    },
+    {
+      "path": "supabase/migrations/0054_meal_checkins.sql",
+      "sha256": "4e6c3f1de8a6af69fadafeaa69a2b7f4d96620ca4ec5c812f788b69139770fb7",
+      "bytes": 1157,
+      "mode": 420,
+      "classification": "baseline_sql_reference_not_application_order"
+    },
+    {
+      "path": "supabase/migrations/0055_meal_service_menus.sql",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "mode": 420,
+      "classification": "baseline_sql_reference_not_application_order"
+    },
+    {
+      "path": "supabase/migrations/0056_add_vendor_role.sql",
+      "sha256": "39cfa7feaafb885cfb9317c14b2f4f0b731d74d5becee6896e1840f5b52e76c5",
+      "bytes": 62,
+      "mode": 420,
+      "classification": "baseline_sql_reference_not_application_order"
+    },
+    {
+      "path": "supabase/migrations/0057_allow_vendor_email_domains.sql",
+      "sha256": "83c77dcf79bbd86dce131a1a26466bbf267c5f5a1ecebd8234a918f9f4539714",
+      "bytes": 2127,
+      "mode": 420,
+      "classification": "baseline_sql_reference_not_application_order"
+    },
+    {
+      "path": "supabase/migrations/0058_vendor_pending_invitations.sql",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "mode": 420,
+      "classification": "baseline_sql_reference_not_application_order"
+    },
+    {
+      "path": "supabase/migrations/0059_profiles_meals_blocked.sql",
+      "sha256": "bd77a8f52be2f3818f44526d7725563ef2c1b59ecba47ea7b85989f0691c2517",
+      "bytes": 1001,
+      "mode": 420,
+      "classification": "baseline_sql_reference_not_application_order"
+    },
+    {
+      "path": "supabase/migrations/0060_admin_meal_skip.sql",
+      "sha256": "ccfd95cc1066eb640f662456efe035135e76a6f54576f86b1dd5bf35d0f7704a",
+      "bytes": 9821,
+      "mode": 420,
+      "classification": "baseline_sql_reference_not_application_order"
+    },
+    {
+      "path": "supabase/migrations/0061_vendor_business_memberships.sql",
+      "sha256": "d804d9bdffb5e4d0f7484dca9eea292c1b768fe8d5b65ae06f871705c5afc957",
+      "bytes": 10463,
+      "mode": 420,
+      "classification": "migration_candidate"
+    },
+    {
+      "path": "supabase/migrations/0062_vendor_service_allocation.sql",
+      "sha256": "cee4d269ab32a93fad5010becd95c64d00d2ffa4e7eb062fa50cd6700b257190",
+      "bytes": 23295,
+      "mode": 420,
+      "classification": "migration_candidate"
+    },
+    {
+      "path": "supabase/migrations/0064_vendor_owner_fulfilment.sql",
+      "sha256": "46508458295b330ad44bdbb5e4625266bad19725f611f3e44ef076d848fe1284",
+      "bytes": 7921,
+      "mode": 420,
+      "classification": "migration_candidate"
+    },
+    {
+      "path": "supabase/migrations/0065_vendor_operations_delivery.sql",
+      "sha256": "cebe11b46986c7e7b09da011f7e18282bd4b2313664bbcd524d37caea7557128",
+      "bytes": 11890,
+      "mode": 420,
+      "classification": "migration_candidate"
+    },
+    {
+      "path": "supabase/migrations/0066_vendor_count_email.sql",
+      "sha256": "9b89e361aaa86377bc86bf8eda435ab988c31474d655df949292202b64b4ac91",
+      "bytes": 12446,
+      "mode": 420,
+      "classification": "migration_candidate"
+    },
+    {
+      "path": "supabase/migrations/0067_vendor_owner_session_security.sql",
+      "sha256": "ff50d3ddb192e67454746cbaf3b672583f0e750d8868e37427c32021f2bd789f",
+      "bytes": 16256,
+      "mode": 420,
+      "classification": "migration_candidate"
+    },
+    {
+      "path": "supabase/migrations/0068_vendor_invoices.sql",
+      "sha256": "9d2c4ac73dcdeca5cc831a0c12114caa329e8e2879a06bfb25d02353d58746e9",
+      "bytes": 25865,
+      "mode": 420,
+      "classification": "migration_candidate"
+    },
+    {
+      "path": "supabase/migrations/0069_vendor_payments.sql",
+      "sha256": "f55d45044e9df000823234b796baffdd408afb869e987b1e33c93d6491376e5d",
+      "bytes": 23312,
+      "mode": 420,
+      "classification": "migration_candidate"
+    },
+    {
+      "path": "supabase/migrations/0070_vendor_staff_access.sql",
+      "sha256": "ee38974b0c958c53abe4f15201dd4acb985f52730181a033ab2d995670f3d4e3",
+      "bytes": 26608,
+      "mode": 420,
+      "classification": "migration_candidate"
+    },
+    {
+      "path": "supabase/migrations/0071_vendor_staff_assignments.sql",
+      "sha256": "ab1ade843d22c59a2bdb2d50a865aebd8af9497dbef91f02288d152189557e32",
+      "bytes": 17703,
+      "mode": 420,
+      "classification": "migration_candidate"
+    },
+    {
+      "path": "supabase/migrations/0072_vendor_meal_scan_sides.sql",
+      "sha256": "d34cfffa422f1c64c686c95344bb1e7a2198f00ec852b7f7d625d7a27ea3f67c",
+      "bytes": 31460,
+      "mode": 420,
+      "classification": "migration_candidate"
+    },
+    {
+      "path": "supabase/migrations/0073_vendor_scan_reporting.sql",
+      "sha256": "0ad5c76840f33c65694062053f2a4417fbb59f9e638558ba0e673d6e86f62272",
+      "bytes": 14640,
+      "mode": 420,
+      "classification": "migration_candidate"
+    },
+    {
+      "path": "supabase/migrations/0074_vendor_weekly_lifecycle.sql",
+      "sha256": "f0f5a8769a224337c79ae65073e291b5a302a9493ae067658f34a4a17570c51b",
+      "bytes": 15775,
+      "mode": 420,
+      "classification": "migration_candidate"
+    },
+    {
+      "path": "supabase/migrations/0075_vendor_role_workspaces.sql",
+      "sha256": "0f79b11761340aa60556c87b8401998921ac9296fe1ca95c30ad2414a558fb8b",
+      "bytes": 6491,
+      "mode": 420,
+      "classification": "migration_candidate"
+    },
+    {
+      "path": "supabase/migrations/0076_vendor_service_staff_read.sql",
+      "sha256": "5bf9e16cb4441be81f0e4dccc613d3f2549b381bb8abcd66938d25e29142506a",
+      "bytes": 3667,
+      "mode": 420,
+      "classification": "migration_candidate"
+    },
+    {
+      "path": "supabase/migrations/0077_vendor_automatic_release.sql",
+      "sha256": "e5f77b573b9d6f55db0f9caed3d4ef16315f706349e835656e0144f70f7296b3",
+      "bytes": 22607,
+      "mode": 420,
+      "classification": "migration_candidate"
+    },
+    {
+      "path": "supabase/migrations/0078_vendor_staff_service_checkin.sql",
+      "sha256": "0da8be025839473f025499b4f973a227e6b067721ca719eaca7245b5efacf05e",
+      "bytes": 25191,
+      "mode": 420,
+      "classification": "migration_candidate"
+    },
+    {
+      "path": "vercel.json",
+      "sha256": "53871801bbfcf9e1799b48e3a34d5f6f24b093ec237c3cd6222b4a05505578a8",
+      "bytes": 817,
+      "mode": 420,
+      "classification": "build_or_deployment_configuration"
+    }
+  ]
+}

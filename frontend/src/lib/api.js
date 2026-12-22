@@ -216,6 +216,22 @@ export const api = {
     request(`/api/admin/meal-bookings/${encodeURIComponent(id)}/skip`, {
       method: 'POST', headers: { 'Idempotency-Key': requestId }, body: JSON.stringify(body),
     }),
+  previewEmailAnnouncement: (body) =>
+    request('/api/admin/email-announcements/preview', { method: 'POST', body: JSON.stringify(body) }),
+  testEmailAnnouncement: (body) =>
+    request('/api/admin/email-announcements/test', { method: 'POST', body: JSON.stringify(body) }),
+  sendEmailAnnouncement: (body) =>
+    request('/api/admin/email-announcements/send', { method: 'POST', body: JSON.stringify(body) }),
+  mealTokenReconciliation: (date, shift, options) =>
+    request(`/api/admin/meal-token-reconciliation?${new URLSearchParams({ date, shift })}`, options),
+  missedMealDashboard: (date, shift, options) =>
+    request(`/api/admin/meal-token-reconciliation/dashboard?${new URLSearchParams({ date, shift })}`, options),
+  syncHrmsMissedMeals: (body) =>
+    request('/api/admin/meal-token-reconciliation/sync-hrms', { method: 'POST', body: JSON.stringify(body) }),
+  applyMealTokenReconciliation: (body) =>
+    request('/api/admin/meal-token-reconciliation', { method: 'POST', body: JSON.stringify(body) }),
+  retryMealRestrictionEmail: (body) =>
+    request('/api/admin/meal-token-reconciliation/retry-email', { method: 'POST', body: JSON.stringify(body) }),
   dailyMealReportPdf: (date, shift) =>
     request(`/api/admin/daily-meal-report/pdf?${new URLSearchParams({ date, shift })}`, { responseType: 'blob', expectedContentType: 'application/pdf' }),
   dailyMealReportImage: (date, shift) =>
@@ -334,6 +350,8 @@ export const api = {
      request(`/api/cafeteria/items/${id}`, { method: 'PATCH', body: JSON.stringify(body) }),
    resetCafeteriaItemQuotas: (id) =>
      request(`/api/cafeteria/items/${id}/reset-quotas`, { method: 'POST' }),
+   deleteCafeteriaItem: (id) =>
+     request(`/api/cafeteria/items/${id}`, { method: 'DELETE' }),
    selfPickupStatus: () => request('/api/cafeteria/self-pickup-status'),
   applyOBLeave: (body) =>
     request('/api/cafeteria/ob-leave', { method: 'POST', body: JSON.stringify(body) }),
@@ -373,8 +391,8 @@ export const api = {
   // Meal Box System
   myMealToken: (date) => request(`/api/meal-print/my-token?date=${date}`),
   mealCheckinQr: (date) => request(`/api/meal-checkin/my-qr?date=${encodeURIComponent(date)}`),
-  mealCheckinScan: (body) =>
-    request('/api/meal-checkin/scan', { method: 'POST', body: JSON.stringify(body) }),
+  mealCheckinScan: (body, requestKey) =>
+    request('/api/meal-checkin/scan', { method: 'POST', body: JSON.stringify(body), ...(requestKey ? {headers:{'Idempotency-Key':requestKey}} : {}) }),
   mealCheckinSummary: (date, shift = 'all') =>
     request(`/api/meal-checkin/summary?date=${encodeURIComponent(date)}&shift=${encodeURIComponent(shift)}`),
   mealPrintStatus: (date) => request(`/api/meal-print/status?date=${date}`),
