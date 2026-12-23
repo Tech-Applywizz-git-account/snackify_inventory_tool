@@ -7,6 +7,12 @@ import {
   isBlockedMealDate,
   isYearEndResumeReminderDay,
 } from '../src/lib/blockedMealDates.js';
+import {
+  getAllowedActions,
+  getNextWorkingDay,
+  resolveMealBookingRange,
+} from '../src/lib/mealBookingPolicy.js';
+import { menuForDate } from '../src/lib/mealMenu.js';
 
 test('office holiday range 24 Dec 2026 – 3 Jan 2027 is blocked', () => {
   for (const date of [
@@ -98,4 +104,24 @@ test('4 Jan booking reminders run on 23 Dec and then every 2 days', () => {
   for (const date of ['2026-12-22', '2026-12-24', '2026-12-26', '2027-01-01', '2027-01-03']) {
     assert.equal(isYearEndResumeReminderDay(date), false, date);
   }
+});
+
+test('booking policy skips the year-end holiday and opens 4 Jan on 23 Dec', () => {
+  const morning = new Date('2026-12-23T09:50:00+05:30');
+  assert.equal(getNextWorkingDay(morning), '2027-01-04');
+  assert.equal(getAllowedActions('2027-01-04', 'morning', morning).reason, 'open');
+  assert.equal(getAllowedActions('2026-12-24', 'morning', morning).reason, 'blocked');
+  assert.deepEqual(menuForDate('2026-12-24'), []);
+  assert.deepEqual(menuForDate('2027-01-04'), ['veg']);
+
+  const holidayEvening = new Date('2026-12-28T21:00:00+05:30');
+  assert.equal(getAllowedActions('2027-01-04', 'morning', holidayEvening).reason, 'open');
+  assert.equal(getAllowedActions('2027-01-04', 'night', holidayEvening).reason, 'open');
+});
+
+test('meal booking range continues past the expired 31 Dec 2026 ceiling', () => {
+  assert.equal(resolveMealBookingRange().active_until, '2027-12-31');
+  assert.equal(resolveMealBookingRange({ active_until: '2026-12-31' }).active_until, '2027-12-31');
+  assert.equal(resolveMealBookingRange({ active_until: '2028-06-30' }).active_until, '2028-06-30');
+  assert.equal(resolveMealBookingRange({ active_from: '2026-05-20' }).active_from, '2026-05-20');
 });

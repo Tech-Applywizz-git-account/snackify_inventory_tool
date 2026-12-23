@@ -13,6 +13,7 @@ CREATE TABLE IF NOT EXISTS public.meal_served_items (
 );
 
 ALTER TABLE public.meal_served_items
+
   ADD COLUMN IF NOT EXISTS meal_date date,
   ADD COLUMN IF NOT EXISTS shift text,
   ADD COLUMN IF NOT EXISTS item_name text,
