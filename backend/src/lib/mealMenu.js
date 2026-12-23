@@ -1,3 +1,5 @@
+import { BLOCKED_MEAL_DATES } from './blockedMealDates.js';
+
 // Shared employee/vendor menu rules. Clients obtain choices from the backend.
 export const DAY_OPTIONS = Object.freeze({
   1: ['veg'],
@@ -6,7 +8,7 @@ export const DAY_OPTIONS = Object.freeze({
   4: ['veg', 'egg'],
   5: ['veg', 'non_veg'],
 });
-export const BLOCKED_MEAL_DATES = new Set(['2026-09-05', '2026-09-06', '2026-09-07']);
+export { BLOCKED_MEAL_DATES };
 export function validMealDate(value) {
   return (
     /^\d{4}-\d{2}-\d{2}$/.test(value || '') &&
