@@ -1,6 +1,7 @@
 import {
+  MEAL_BOOKING_ACTIVE_FROM, MEAL_BOOKING_ACTIVE_UNTIL,
   getAllowedActions, getISTParts, getMealDateDay, getNextWorkingDay, getNightWindowMeta,
-  getOptionsForDate, isWorkingDay,
+  getOptionsForDate, isWorkingDay, resolveMealBookingRange,
 } from '../lib/mealBookingPolicy.js';
 import { Router } from 'express';
 import { supabaseAdmin } from '../lib/supabase.js';
@@ -12,9 +13,7 @@ import {
   YEAR_END_RESUME_BOOKING,
   getBlockedMealDateError,
   getYearEndResumeBookingMessage,
-  getYearEndResumeMealActions,
   isBlockedMealDate,
-  isYearEndResumeBookingDateActive,
 } from '../lib/blockedMealDates.js';
 
 const router = Router();
@@ -561,16 +560,18 @@ router.get('/settings', async (_req, res, next) => {
 
 async function getSettings() {
   const { data } = await supabaseAdmin.from('meal_settings').select('*').limit(1).single();
+  const settings = data || {
+    cutoff_time: '18:00',
+    skip_cutoff_time: '20:00',
+    cost_per_veg: 80,
+    cost_per_non_veg: 120,
+    cost_per_egg: 100,
+    active_from: MEAL_BOOKING_ACTIVE_FROM,
+    active_until: MEAL_BOOKING_ACTIVE_UNTIL,
+  };
   return {
-    ...(data || {
-      cutoff_time: '18:00',
-      skip_cutoff_time: '20:00',
-      cost_per_veg: 80,
-      cost_per_non_veg: 120,
-      cost_per_egg: 100,
-      active_from: '2026-05-20',
-      active_until: '2026-12-31',
-    }),
+    ...settings,
+    ...resolveMealBookingRange(settings),
     require_review_to_book_meals: getRequireReviewToBookMeals(),
   };
 }
