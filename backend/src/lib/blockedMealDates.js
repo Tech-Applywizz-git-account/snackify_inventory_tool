@@ -54,14 +54,18 @@ export function isYearEndResumeBookingDateActive(todayStr) {
   return value >= YEAR_END_RESUME_BOOKING.openDate && value <= YEAR_END_RESUME_BOOKING.closeDate;
 }
 
-/** 3:30 PM booking reminders for 4 Jan: 23 Dec, then every 2 days through 2 Jan. */
+/** 3:30 PM booking reminders for 4 Jan: disabled to stop holiday advance emails. */
 export const YEAR_END_RESUME_REMINDER = {
+  enabled: false,
   firstDate: '2026-12-23',
   lastDate: '2027-01-02',
   intervalDays: 2,
 };
 
 export function isYearEndResumeReminderDay(todayStr) {
+  if (!YEAR_END_RESUME_REMINDER.enabled) {
+    return false;
+  }
   const value = String(todayStr || '');
   if (value < YEAR_END_RESUME_REMINDER.firstDate || value > YEAR_END_RESUME_REMINDER.lastDate) {
     return false;

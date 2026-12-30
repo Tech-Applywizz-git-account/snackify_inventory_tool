@@ -91,9 +91,9 @@ test('4 Jan 2027 night-shift booking stays open from 23 Dec 6 PM to 4 Jan 12 AM'
   );
 });
 
-test('4 Jan booking reminders run on 23 Dec and then every 2 days', () => {
+test('4 Jan advance booking reminders are disabled during holiday dates', () => {
   for (const date of ['2026-12-23', '2026-12-25', '2026-12-27', '2026-12-29', '2026-12-31', '2027-01-02']) {
-    assert.equal(isYearEndResumeReminderDay(date), true, date);
+    assert.equal(isYearEndResumeReminderDay(date), false, date);
   }
   for (const date of ['2026-12-22', '2026-12-24', '2026-12-26', '2027-01-01', '2027-01-03']) {
     assert.equal(isYearEndResumeReminderDay(date), false, date);
